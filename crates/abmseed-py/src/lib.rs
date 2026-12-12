@@ -25,6 +25,38 @@ fn random_sample(seed: u64, tick: u64, agent: u32, stream: u32, bound: u32) -> P
     Ok(m::sample(seed, tick, agent, stream, bound))
 }
 
+/// Draw one value per agent, preserving input order and duplicate IDs.
+#[pyfunction]
+fn random_draws(py: Python<'_>, seed: u64, tick: u64, agents: Vec<u32>, stream: u32) -> Vec<u64> {
+    py.detach(|| {
+        agents
+            .into_iter()
+            .map(|agent| m::draw(seed, tick, agent, stream))
+            .collect()
+    })
+}
+
+/// Sample one bounded value per agent, preserving input order and duplicate IDs.
+#[pyfunction]
+fn random_samples(
+    py: Python<'_>,
+    seed: u64,
+    tick: u64,
+    agents: Vec<u32>,
+    stream: u32,
+    bound: u32,
+) -> PyResult<Vec<u32>> {
+    if bound == 0 {
+        return Err(PyValueError::new_err("bound must be positive"));
+    }
+    Ok(py.detach(|| {
+        agents
+            .into_iter()
+            .map(|agent| m::sample(seed, tick, agent, stream, bound))
+            .collect()
+    }))
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -211,6 +243,8 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(random_draw, module)?)?;
     module.add_function(wrap_pyfunction!(random_sample, module)?)?;
+    module.add_function(wrap_pyfunction!(random_draws, module)?)?;
+    module.add_function(wrap_pyfunction!(random_samples, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())

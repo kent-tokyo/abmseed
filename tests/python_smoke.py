@@ -8,6 +8,16 @@ seed = 2**64 - 1
 assert str(a.random_draw(seed, 7, 3, 9)) == expected["random_draw"]
 assert a.random_sample(seed, 7, 3, 9, 17) == expected["random_sample"]
 assert a.random_sample(seed, 7, 3, 9, 1) == 0
+agents = [3, 1, 3, 2**32 - 1]
+assert a.random_draws(seed, 7, agents, 9) == [a.random_draw(seed, 7, agent, 9) for agent in agents]
+assert a.random_samples(seed, 7, agents, 9, 17) == [a.random_sample(seed, 7, agent, 9, 17) for agent in agents]
+assert a.random_draws(seed, 7, [], 9) == []
+try:
+    a.random_samples(seed, 7, [], 9, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero batch random bound accepted")
 try:
     a.random_sample(seed, 7, 3, 9, 0)
 except ValueError:
