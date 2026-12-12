@@ -4,6 +4,22 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+queue = a.EventQueue()
+assert len(queue) == 0 and queue.peek() is None and queue.now == 0
+first = queue.schedule(5, 1, "first")
+cancelled = queue.schedule(4, 0, "cancel")
+priority = queue.schedule(5, 0, "priority")
+assert queue.peek() == (4, 0, cancelled, "cancel") and queue.now == 0
+assert queue.cancel(cancelled) == "cancel" and queue.cancel(cancelled) is None
+assert queue.pop() == (5, 0, priority, "priority")
+assert queue.pop() == (5, 1, first, "first") and queue.now == 5
+assert queue.pop() is None and len(queue) == 0
+try:
+    queue.schedule(4, 0, "past")
+except ValueError:
+    pass
+else:
+    raise AssertionError("event in the past accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
