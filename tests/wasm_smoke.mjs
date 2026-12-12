@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, paired_bootstrap } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const paired = JSON.parse(paired_bootstrap(Float64Array.of(10,20,50), Float64Array.of(12,22,52), 17n, 0.95, 100));
+assert.deepEqual(paired, {mean: 2, lower: 2, upper: 2, observations: 3, confidence: 0.95, resamples: 100, seed: "17"});
+assert.throws(() => paired_bootstrap(Float64Array.of(1,2), Float64Array.of(1), 17n, 0.95, 100), /invalid paired/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
