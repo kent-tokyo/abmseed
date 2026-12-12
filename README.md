@@ -1,19 +1,25 @@
 # abmseed
 
-経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。レジストリには未公開です。
+English · [日本語](README_ja.md)
 
-macOS arm64でkrABMaga 0.6.2と同じ256×256の分居モデルを100ステップ実行したところ、直列の中央値はabmseed 23.3 ms、krABMaga 299.8 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
+abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is under development. Evaluation builds are available through GitHub Actions.
 
-## まず実験を動かす
+On macOS arm64, abmseed ran a 256×256 Schelling segregation model for 100 steps in 23.3 ms, compared with 299.8 ms for krABMaga 0.6.2. Both timings are medians from serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 
-Rust 2024対応の安定版ツールチェーンを使います。RustコアとモデルだけならPythonやNode.jsは不要です。
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
+```
+
+## Run an experiment
+
+Use a stable Rust toolchain that supports Edition 2024. The Rust core and models can run on their own.
 
 ```sh
 cargo test --locked
 cargo run --release --locked -p abmseed-models --features parallel --example paired > paired.json
 ```
 
-分居モデルで転居の基準を30%と40%に変え、同じ初期配置100組から100ステップ進めます。結果には各組の差、平均差、ペア単位で1000回再標本化した95%区間、差が最大の試行で最初に行動が分かれた個体が含まれます。seedはJSONで精度を失わないよう十進文字列で保存します。
+The paired experiment runs the Schelling model for 100 steps at satisfaction thresholds of 30% and 40%, using the same 100 initial grids in both conditions. The output includes the difference for each pair, the mean difference, a 95% interval based on 1,000 bootstrap resamples of whole pairs, and the first agent whose decision diverged in the pair with the largest absolute difference. Seeds are stored as decimal strings to preserve precision in JSON.
 
 ```rust
 use abmseed_models::{Model, Schelling};
@@ -27,24 +33,24 @@ fn main() -> Result<(), &'static str> {
 }
 ```
 
-格子は上下と左右の端をつなぎます。周囲8区画の住民に占める同属性の割合が基準未満なら、開始時点の空き区画から転居先を一つ選びます。競合時は乱数で決めた1人だけが移動します。隣人のいない住民は移動せず、割合の平均から除外します。入居率は整数の百分率で人数は切り捨てます。盤面は行優先のバイト列で、0が空き、1と2がグループです。
+The grid wraps in both directions. Each resident looks at the occupied cells among its eight neighbors. If the share of neighbors in the same group falls below the threshold, the resident picks a cell that was vacant at the start of the step. When several residents pick the same cell, a random draw selects one to move. Residents without neighbors stay put and are excluded from the average share. Occupancy is an integer percentage, and the resident count is rounded down. The grid is a row-major byte array with `0` for vacant cells and `1` and `2` for the two groups.
 
 ## Rust API
 
-| パッケージ | 主な機能 |
+| Package | Main features |
 | --- | --- |
-| abmseed | 自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約 |
-| abmseed-models | `Schelling`、`Exchange`、`Market`、`compare` |
-| abmseed-py | PyO3によるPython拡張 |
-| abmseed-wasm | ESモジュール、型定義、オプションのブラウザデモ |
+| abmseed | `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling |
+| abmseed-models | `Schelling`, `Exchange`, `Market`, and `compare` |
+| abmseed-py | Python extension built with PyO3 |
+| abmseed-wasm | ES module, type declarations, and an optional browser demo |
 
-自作の同期モデルでは `Model::step` で1回更新し、`observe` で集計します。離散イベントには `Schedule<T>` を使います。小さい時刻、低い優先度番号、登録順に取り出します。予約時に返る `Ticket` は発行したキューだけで使用してください。
+In a synchronous model, implement `Model::step` to advance the state and `observe` to return statistics. Use `Schedule<T>` for discrete events. The queue orders events by ascending time, ascending numeric priority, and insertion order. Use each `Ticket` with the queue that issued it.
 
-`parallel` 有効時の `sweep` は独立した試行を並列化します。分居モデルで個体の行動案を並列計算する場合は `set_parallel(true)` を使います。スレッド数は `RAYON_NUM_THREADS` で指定します。乱数の用途と個体IDを固定し、処理順によって抽選結果が変わらないようにしています。
+With the `parallel` feature enabled, `sweep` runs independent trials concurrently. In the Schelling model, `set_parallel(true)` parallelizes the computation of individual agents' proposed moves. Set the thread count with `RAYON_NUM_THREADS`. Random draws are keyed by purpose and agent ID, so changing the order of execution leaves those draws unchanged.
 
-## Pythonからの利用
+## Python
 
-Python 3.10以降とmaturinを使います。開発用の仮想環境にインストールしてください。
+Use Python 3.10 or later and maturin. Install the wheel in a virtual environment.
 
 ```sh
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
@@ -63,9 +69,9 @@ print(ab.exchange(1000, 1, 17, 100))
 print(ab.market(100, 500, 17, 1000))
 ```
 
-盤面をNumPyで扱う場合は、`np.frombuffer(grid, dtype=np.uint8).reshape(256, 256)` で読み取り専用の配列として参照できます。更新可能な配列が必要なときは `.copy()` を使います。メモリに余裕がない環境で対比較を実行するときは、PythonやRustの起動前に `RAYON_NUM_THREADS=1` を指定すると、同時に実行する試行を1つに抑えられます。
+With NumPy imported as `np`, use `np.frombuffer(grid, dtype=np.uint8).reshape(256, 256)` to view the grid as a read-only array. Call `.copy()` for a writable array. To limit memory use during paired experiments, set `RAYON_NUM_THREADS=1` before starting Python or Rust to run one trial at a time.
 
-## ブラウザとWasm
+## Browser and WebAssembly
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -74,7 +80,7 @@ cargo install wasm-bindgen-cli --version 0.2.125 --locked
 npm pack ./target/web --pack-destination target
 ```
 
-`target/abmseed-demo.html` はWasmを内蔵したデモです。Webサーバーで配信する場合は `target/demo/` 全体を使えます。ライブラリだけを使う場合は `target/web/` のESモジュールを読み込みます。
+`target/abmseed-demo.html` is a standalone demo with embedded WebAssembly. To serve the split demo over HTTP, use the entire `target/demo/` directory. For library use, import the ES module in `target/web/`.
 
 ```js
 import init, { Schelling } from "./abmseed.js";
@@ -85,11 +91,11 @@ const cells = town.snapshot();
 town.free();
 ```
 
-seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算をブラウザで行うときは、1回の呼び出しを短くします。例えば `step(10)` を呼んだ後、次の呼び出しまで `await new Promise(requestAnimationFrame)` で描画を待てます。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
+Seeds are `BigInt` values and grids are `Uint8Array` values. The WebAssembly build runs on one thread. For long browser simulations, keep each call short. For example, call `step(10)` and yield to the browser with `await new Promise(requestAnimationFrame)` before the next call. Python and WebAssembly can configure the built-in models. To expose a custom model, add it to the relevant bindings and rebuild them.
 
-## 評価版の配布物を試す
+## Try an evaluation build
 
-[GitHub Actions](https://github.com/kent-tokyo/abmseed/actions/workflows/ci.yml) で、試すコミットに対応する成功済みの実行を開きます。macOS arm64 は `abmseed-macos-latest`、Linux x86_64 は `abmseed-ubuntu-24.04` をダウンロードして展開してください。wheelはPython 3.10以降で利用できます。
+Open the successful [GitHub Actions run](https://github.com/kent-tokyo/abmseed/actions/workflows/ci.yml) for the commit you want to try. Download and extract `abmseed-macos-latest` for macOS arm64 or `abmseed-ubuntu-24.04` for Linux x86_64. The wheel supports Python 3.10 or later.
 
 ```sh
 python3 -m venv .venv
@@ -98,9 +104,9 @@ python3 -m venv .venv
 npm install ./abmseed-wasm-0.1.0.tgz
 ```
 
-デモは `abmseed-demo.html` をブラウザで直接開けます。Rustから使う場合は、配布物と同じコミットをチェックアウトし、`cargo test --locked` で確かめてください。
+Open `abmseed-demo.html` directly in your browser. To try the Rust API, check out the commit that produced the artifacts and run `cargo test --locked`.
 
-## 検証と現状
+## Verification and project status
 
 ```sh
 cargo test --workspace --all-features --locked
@@ -110,15 +116,15 @@ python tests/python_smoke.py
 node tests/wasm_smoke.mjs
 ```
 
-最後の2本はビルド済みのwheelとWasmをRustの実行結果と照合します。PythonとJavaScriptは利用例とテスト、生成された接続コードに使っています。モデル、実験、ブラウザの盤面描画はRustで実装しています。
+The last two commands check the built wheel and WebAssembly module against the Rust reference output. Rust implements the models, experiments, and browser grid rendering. Python and JavaScript are used in examples, tests, and generated bindings.
 
-- [競合比較と次の12週間の実装計画](docs/competitive-roadmap.md)
-- [計測条件・検証結果](docs/measurements.md)
-- [開発計画](docs/abm-plan.md) にあるAPIの例は設計案です。現在使える呼び出しはこのREADMEを参照してください。
+- [Competitive evaluation and 12-week roadmap (Japanese)](docs/competitive-roadmap.md)
+- [Benchmark setup and verification results (Japanese)](docs/measurements.md)
+- [Original development plan (Japanese)](docs/abm-plan.md). Its API examples describe proposed designs. Use this README for current API calls.
 
-## 連続空間の群れモデル（試作）
+## Continuous-space flocking prototype
 
-`abmseed_models::Flock` は2次元の周期境界上で、近隣への接近、速度の一致、近距離での分離を同期更新します。近傍探索には格子で区切った空間索引を使います。Pythonでは次のように実行できます。
+`abmseed_models::Flock` models cohesion, alignment, and separation on a two-dimensional periodic domain with synchronous updates. A grid-based spatial index finds nearby agents.
 
 ```python
 import abmseed
@@ -129,13 +135,13 @@ print(flock.step(10))
 print(flock.snapshot())
 ```
 
-引数は順に幅、高さ、近傍半径、分離半径、最大速度、時間刻み、個体の `(x, y, vx, vy)` です。個体は点として扱い、分離は近接を避ける速度調整です。重なりを防ぐ衝突解決、障害物や出口、避難行動は未対応です。群衆の安全性や避難時間を評価するモデルとしては検証していません。
+The arguments are width, height, neighborhood radius, separation radius, maximum speed, time step, and the agents' `(x, y, vx, vy)` values. Agents are points, and separation adjusts their velocity when they get close. The prototype lacks collision resolution, obstacles, exits, and evacuation behavior. It has yet to be validated for assessing crowd safety or evacuation times.
 
-## 対比較と実験の再生
+## Paired comparisons and replay
 
-Rustの `compare_models` は任意の `Model` に対して同じseedの2条件を実行します。`examples/exchange_comparison.rs` は富の交換条件を変更する例です。重複seedは個別に保持し、欠測や非有限の差は区間計算から除外します。
+Rust's `compare_models` runs two conditions of any `Model` with matching seeds. The [wealth exchange example](crates/abmseed-models/examples/exchange_comparison.rs) varies its transfer rules. Repeated seeds remain separate observations. Missing or non-finite differences are excluded from the interval calculation.
 
-分居モデルは実験条件を記録して再生できます。
+You can record and replay a Schelling experiment.
 
 ```python
 import abmseed
@@ -148,13 +154,13 @@ share_b = result["treatment"]["same_neighbor_share"]
 print(share_b - share_a if share_a is not None and share_b is not None else None)
 ```
 
-記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
+An experiment record stores the format and engine versions, random number scheme, update method, and FNV-1a fingerprint of the initial grid. The fingerprint provides a non-cryptographic reproducibility check. The decision and movement traces locate the first observed differences.
 
-独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、送金条件を変えたときのジニ係数の差と95%区間を計算できます。例では重複seedを別々に残し、欠測の件数も表示します。
+The independent Cargo project in `examples/external_model` defines its own model. Run `cargo run --manifest-path examples/external_model/Cargo.toml` to compute the change in the Gini coefficient and its 95% interval when the transfer rule changes. The example preserves repeated seeds and reports how many pairs have missing observations.
 
-## 障害物のある群集モデル
+## Crowd model with obstacles
 
-`Crowd` は各歩行者を円として扱い、指定した経由点を順に進みます。最後の点に到達すると退出時刻が記録されます。長方形の歩行領域内で、障害物と交差する経路は初期化時に拒否します。移動中は他の歩行者と重なる経路を止めます。
+`Crowd` represents pedestrians as circles that follow a sequence of waypoints. The model records the exit time when a pedestrian reaches the last waypoint. At initialization, it rejects routes that intersect obstacles in the rectangular walking area. During the simulation, it blocks moves that would overlap another pedestrian.
 
 ```python
 import json
@@ -167,20 +173,19 @@ print(crowd.step(20))
 print(crowd.snapshot())
 ```
 
-Wasmでも `new Crowd(configJson, peopleJson)` で同じシナリオを作成できます。 `step` と `snapshot` はJSON文字列を返します。Rustでは `abmseed_models::Crowd::new` に `CrowdConfig` と `Vec<Pedestrian>` を渡します。
+In WebAssembly, create the same scenario with `new Crowd(configJson, peopleJson)`. Its `step` and `snapshot` methods return JSON strings. In Rust, pass a `CrowdConfig` and a `Vec<Pedestrian>` to `abmseed_models::Crowd::new`.
 
-経由点は利用者が与えます。障害物の角では余裕を持たせた長方形で通過可否を判定します。衝突判定は全個体を調べ、混雑時には通行が止まることがあります。実施設の避難時間の予測については要検証です。
+Supply the waypoints yourself. The model tests clearance around obstacles using expanded rectangles. Collision checks consider every pedestrian, and pedestrians may get stuck in congested areas. Using this model to predict evacuation times in real buildings requires further validation.
 
-RustのCLIから記録をファイルに保存して再生できます。
+The Rust Schelling example can save an experiment record to a file and replay it.
 
 ```sh
 cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
 cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json
 ```
 
+The external model example also shows how to bind a custom Rust model to Python and WebAssembly. After installing maturin in a virtual environment and setting up the WebAssembly toolchain, run `./examples/external_model/verify-bindings.sh` to compare the final balances after 100 steps and the event processing order across all three environments.
 
-外部crateのモデルをPythonとWasmに組み込む例もあります。仮想環境でmaturinを導入し、Wasmのビルド環境を用意してから `./examples/external_model/verify-bindings.sh` を実行すると、外部モデルの100ステップ後の全残高を3環境で照合できます。
+## License
 
-## ライセンス
-
-[MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-APACHE) のいずれかを選んで利用できます。
+Choose either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
