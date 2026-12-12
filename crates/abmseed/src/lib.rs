@@ -1,6 +1,8 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+mod statistics;
+pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
 pub trait Model {
     type Output;
