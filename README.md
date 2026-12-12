@@ -143,7 +143,7 @@ from pathlib import Path
 import abmseed
 
 scenario = json.loads(Path("tests/crowd.json").read_text())
-crowd = abmseed.Crowd(json.dumps(scenario["config"]), json.dumps(scenario["people"]))
+crowd = abmseed.Crowd.from_data(scenario["config"], scenario["people"])
 print(crowd.step(20))
 print(crowd.snapshot())
 ```

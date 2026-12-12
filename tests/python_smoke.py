@@ -38,6 +38,15 @@ else:
 
 crowd_case = json.loads(Path("tests/crowd.json").read_text())
 crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+crowd_from_data = a.Crowd.from_data(crowd_case["config"], crowd_case["people"])
 assert crowd.step(20) == expected["crowd"]
+assert crowd_from_data.step(20) == expected["crowd"]
 assert crowd.snapshot() == expected["crowd_states"]
+assert crowd_from_data.snapshot() == expected["crowd_states"]
+try:
+    a.Crowd.from_data({}, [])
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid crowd configuration accepted")
 print("Python matches Rust")

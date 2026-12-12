@@ -178,6 +178,14 @@ impl Crowd {
             .map_err(|err| PyValueError::new_err(err.to_string()))?;
         Ok(Self(value(m::Crowd::new(config, people))?))
     }
+    /// Create a crowd from Python dictionaries and lists.
+    #[staticmethod]
+    fn from_data(config: &Bound<'_, PyAny>, people: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json = config.py().import("json")?;
+        let config_json: String = json.call_method1("dumps", (config,))?.extract()?;
+        let people_json: String = json.call_method1("dumps", (people,))?.extract()?;
+        Self::new(&config_json, &people_json)
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
