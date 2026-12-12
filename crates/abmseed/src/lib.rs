@@ -3,6 +3,8 @@
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod online_statistics;
 pub use online_statistics::OnlineStatistics;
+mod statistics;
+pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
 pub trait Model {
     type Output;
@@ -13,6 +15,18 @@ pub trait Model {
             self.step();
         }
         self.observe()
+    }
+
+    /// Observe after each completed step, passing the one-based step number.
+    /// A zero-step run does not call the observer or change model state.
+    fn run_observed(&mut self, steps: u32, mut observer: impl FnMut(u32, Self::Output))
+    where
+        Self: Sized,
+    {
+        for step in 1..=steps {
+            self.step();
+            observer(step, self.observe());
+        }
     }
 }
 
@@ -138,5 +152,25 @@ mod tests {
         assert_eq!(paired_interval(&[], 4), None);
         assert_eq!(paired_interval(&[0.5; 10], 4), Some((0.5, 0.5, 0.5)));
         assert_eq!(sweep(&[3, 1, 3], |s| s + 1), [4, 2, 4]);
+    }
+    #[test]
+    fn observed_run_records_each_completed_step() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(5);
+        let mut observations = Vec::new();
+        counter.run_observed(0, |step, value| observations.push((step, value)));
+        assert_eq!(counter.observe(), 5);
+        counter.run_observed(3, |step, value| observations.push((step, value)));
+        assert_eq!(observations, [(1, 6), (2, 7), (3, 8)]);
+        assert_eq!(counter.observe(), 8);
     }
 }
