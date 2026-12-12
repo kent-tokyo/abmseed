@@ -72,6 +72,35 @@ fn compare(
         }))?),
     )
 }
+
+/// Estimate a percentile bootstrap interval for the mean of finite observations.
+#[pyfunction]
+fn bootstrap_mean(
+    py: Python<'_>,
+    values: Vec<f64>,
+    seed: u64,
+    confidence: f64,
+    resamples: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = py
+        .detach(|| m::bootstrap_mean_interval(&values, seed, confidence, resamples))
+        .ok_or_else(|| {
+            PyValueError::new_err("invalid observations, confidence, or resample count")
+        })?;
+    decoded(
+        py,
+        serde_json::json!({
+            "mean": result.mean,
+            "lower": result.lower,
+            "upper": result.upper,
+            "observations": result.observations,
+            "confidence": result.confidence,
+            "resamples": result.resamples,
+            "seed": seed.to_string(),
+        })
+        .to_string(),
+    )
+}
 #[pyfunction]
 fn exchange(
     py: Python<'_>,
@@ -194,6 +223,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(bootstrap_mean, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
