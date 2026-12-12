@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 
 /// A directed simple graph with stable node IDs and sorted adjacency.
 #[derive(Clone, Debug, Default)]
@@ -32,6 +32,36 @@ impl DirectedGraph {
     }
     pub fn predecessors(&self, node: u32) -> Option<&BTreeSet<u32>> {
         self.incoming.get(node as usize).and_then(Option::as_ref)
+    }
+
+    /// Find a shortest directed path with ties resolved by ascending neighbor ID.
+    /// Return `Ok(None)` when no path exists, and an error for invalid IDs.
+    pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, &'static str> {
+        if self.successors(start).is_none() || self.successors(end).is_none() {
+            return Err("invalid node ID");
+        }
+        let mut previous = vec![None; self.outgoing.len()];
+        previous[start as usize] = Some(start);
+        let mut queue = VecDeque::from([start]);
+        while let Some(node) = queue.pop_front() {
+            if node == end {
+                let mut path = vec![end];
+                let mut current = end;
+                while current != start {
+                    current = previous[current as usize].unwrap();
+                    path.push(current);
+                }
+                path.reverse();
+                return Ok(Some(path));
+            }
+            for &neighbor in self.successors(node).unwrap() {
+                if previous[neighbor as usize].is_none() {
+                    previous[neighbor as usize] = Some(node);
+                    queue.push_back(neighbor);
+                }
+            }
+        }
+        Ok(None)
     }
     /// Insert a directed edge, returning false if it already exists.
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, &'static str> {
@@ -142,5 +172,22 @@ mod tests {
         assert_eq!(graph.edge_count(), 1);
         assert!(graph.successors(1).unwrap().contains(&0));
         assert!(graph.predecessors(1).unwrap().is_empty());
+    }
+    #[test]
+    fn shortest_path_follows_edge_direction_and_survives_removal() {
+        let mut graph = DirectedGraph::new();
+        for _ in 0..5 {
+            graph.add_node().unwrap();
+        }
+        for (a, b) in [(0, 2), (2, 3), (0, 1), (1, 3)] {
+            graph.add_edge(a, b).unwrap();
+        }
+        assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 1, 3])));
+        assert_eq!(graph.shortest_path(3, 0), Ok(None));
+        assert_eq!(graph.shortest_path(0, 0), Ok(Some(vec![0])));
+        graph.remove_node(1);
+        assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 2, 3])));
+        assert!(graph.shortest_path(0, 1).is_err());
+        assert_eq!(graph.shortest_path(0, 4), Ok(None));
     }
 }
