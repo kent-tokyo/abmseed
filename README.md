@@ -63,6 +63,8 @@ print(ab.exchange(1000, 1, 17, 100))
 print(ab.market(100, 500, 17, 1000))
 ```
 
+イベントをPythonで組み立てる例は `examples/python/event_market.py` にあります。
+
 ## ブラウザとWasm
 
 ```sh

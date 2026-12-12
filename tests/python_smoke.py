@@ -1,5 +1,6 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
+import runpy
 from pathlib import Path
 import abmseed as a
 
@@ -56,4 +57,6 @@ crowd_case = json.loads(Path("tests/crowd.json").read_text())
 crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 assert crowd.step(20) == expected["crowd"]
 assert crowd.snapshot() == expected["crowd_states"]
+event_example = runpy.run_path("examples/python/event_market.py")
+assert event_example["run"]() == {"stock": 0, "sales": [{"time": 1, "buyer": 0}, {"time": 3, "buyer": 1}], "final_time": 3}
 print("Python matches Rust")
