@@ -2,7 +2,10 @@
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod statistics;
-pub use statistics::{MeanInterval, bootstrap_mean_interval};
+pub use statistics::{
+    MeanInterval, PairedEffectSize, bootstrap_mean_interval, paired_bootstrap_interval,
+    paired_effect_size,
+};
 
 pub trait Model {
     type Output;
