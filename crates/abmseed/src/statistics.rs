@@ -28,39 +28,49 @@ pub fn paired_effect_size(baseline: &[f64], treatment: &[f64]) -> Option<PairedE
         return None;
     }
     let mut differences = Vec::with_capacity(baseline.len());
-    let mut scale = 0.0_f64;
+    let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
     for (&a, &b) in baseline.iter().zip(treatment) {
         let difference = b - a;
         if !a.is_finite() || !b.is_finite() || !difference.is_finite() {
             return None;
         }
-        scale = scale.max(difference.abs());
+        min = min.min(difference);
+        max = max.max(difference);
         differences.push(difference);
     }
-    if scale == 0.0 {
+    if min == max {
         return None;
     }
+    // Retain the low bits of differences clustered around a large offset.
+    let origin = if min < 0.0 && max > 0.0 {
+        0.0
+    } else {
+        min.midpoint(max)
+    };
+    let scale = (max - origin).max(origin - min);
     let n = differences.len() as f64;
     let mean = differences
         .iter()
-        .map(|difference| (difference / scale) / n)
-        .sum::<f64>();
+        .map(|difference| (difference - origin) / scale)
+        .sum::<f64>()
+        / n;
     let variance = differences
         .iter()
         .map(|difference| {
-            let delta = difference / scale - mean;
+            let delta = (difference - origin) / scale - mean;
             (delta * delta) / (n - 1.0)
         })
         .sum::<f64>();
-    let sd = variance.sqrt();
+    let sd = variance.sqrt() * scale;
     if sd == 0.0 {
         return None;
     }
+    let mean_difference = mean.mul_add(scale, origin).clamp(min, max);
     let result = PairedEffectSize {
         observations: differences.len(),
-        mean_difference: mean * scale,
-        sample_stddev: sd * scale,
-        cohen_dz: mean / sd,
+        mean_difference,
+        sample_stddev: sd,
+        cohen_dz: mean_difference / sd,
     };
     if !result.mean_difference.is_finite()
         || !result.sample_stddev.is_finite()
@@ -195,6 +205,19 @@ mod tests {
         assert!(paired_bootstrap_interval(&[f64::MAX], &[-f64::MAX], 7, 0.95, 100).is_none());
         assert!(paired_bootstrap_interval(&[f64::NAN], &[1.0], 7, 0.95, 100).is_none());
     }
+    #[test]
+    fn paired_effect_preserves_small_spreads_and_rejects_constants() {
+        let shifted = [0.0, 2.0, 4.0, 6.0].map(|x| 1e16 + x);
+        for sign in [1.0, -1.0] {
+            let effect = paired_effect_size(&[0.0; 4], &shifted.map(|x| x * sign)).unwrap();
+            let sd = (20.0_f64 / 3.0).sqrt();
+            assert!((effect.sample_stddev - sd).abs() < 1e-14);
+            assert!((effect.cohen_dz / (sign * 1e16 / sd) - 1.0).abs() < 1e-14);
+        }
+        assert!(paired_effect_size(&[0.0; 10], &[3.0; 10]).is_none());
+        assert!(paired_effect_size(&[0.0; 2], &[-f64::MAX, f64::MAX]).is_none());
+    }
+
     #[test]
     fn paired_effect_size_uses_sample_standard_deviation() {
         let result = paired_effect_size(&[1.0, 1.0, 1.0], &[2.0, 3.0, 4.0]).unwrap();
