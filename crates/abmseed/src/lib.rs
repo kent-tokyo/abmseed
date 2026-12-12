@@ -1,6 +1,6 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
-pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+pub use abmseed_core::{Graph, Grid, Schedule, Ticket, draw, sample};
 
 pub trait Model {
     type Output;

@@ -1,6 +1,8 @@
 //! Deterministic primitives shared by native and wasm32 simulations.
 #![forbid(unsafe_code)]
 use std::collections::BTreeMap;
+mod graph;
+pub use graph::Graph;
 
 /// SplitMix64 finalizer. The random stream is part of the replay format.
 fn mix(mut z: u64) -> u64 {
