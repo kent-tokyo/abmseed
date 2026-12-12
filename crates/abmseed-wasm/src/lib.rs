@@ -72,6 +72,12 @@ pub fn error_metrics(simulated: Vec<f64>, observed: Vec<f64>) -> Result<String, 
     )
 }
 
+/// Sample quantiles using linear interpolation at rank p * (n - 1).
+#[wasm_bindgen]
+pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {
+    Ok(m::quantiles(&values, &probabilities)?)
+}
+
 fn series<M: Model>(model: &mut M, steps: u32) -> String
 where
     M::Output: serde::Serialize,
