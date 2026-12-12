@@ -54,6 +54,19 @@ except ValueError:
 else:
     raise AssertionError("invalid exchange population accepted")
 assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
+sweep = a.schelling_sweep(15, 18, 80, [30, 40, 30], [17, seed, 17], 10)
+for threshold, replicas in sweep:
+    for seed_text, stats in replicas:
+        assert stats == a.Schelling(15, 18, 80, threshold, int(seed_text)).step(10)
+assert [row[0] for row in sweep] == [30, 40, 30]
+assert [row[0] for row in sweep[0][1]] == ["17", str(seed), "17"]
+for thresholds, seeds in [([], [17]), ([30], []), ([101], [17])]:
+    try:
+        a.schelling_sweep(15, 18, 80, thresholds, seeds, 10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid sweep accepted")
 try:
     a.Schelling(2, 3, 80, 40, seed)
 except ValueError as exc:

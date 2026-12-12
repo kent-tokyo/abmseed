@@ -114,6 +114,39 @@ fn compare(
         }))?),
     )
 }
+
+/// Run each threshold with each seed, retaining input order and duplicates.
+#[pyfunction]
+fn schelling_sweep(
+    py: Python<'_>,
+    width: u32,
+    height: u32,
+    density: u8,
+    thresholds: Vec<u8>,
+    seeds: Vec<u64>,
+    steps: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    if thresholds.is_empty() || seeds.is_empty() {
+        return Err(PyValueError::new_err(
+            "thresholds and seeds must be nonempty",
+        ));
+    }
+    let results = value(py.detach(|| {
+        thresholds
+            .iter()
+            .map(|&threshold| {
+                m::sweep(&seeds, |seed| {
+                    let mut town = m::Schelling::new(width, height, density, threshold, seed)?;
+                    Ok((seed.to_string(), town.run(steps)))
+                })
+                .into_iter()
+                .collect::<Result<Vec<_>, &'static str>>()
+                .map(|replicas| (threshold, replicas))
+            })
+            .collect::<Result<Vec<_>, &'static str>>()
+    }))?;
+    decoded(py, m::json(&results))
+}
 #[pyfunction]
 fn exchange(
     py: Python<'_>,
@@ -273,6 +306,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(schelling_sweep, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;

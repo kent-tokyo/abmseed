@@ -62,10 +62,13 @@ history = town.step_series(20)  # 各ステップ終了後の統計
 grid_array = town.snapshot_numpy()  # NumPyの読み取り専用配列、形状は(height, width)
 positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
+print(ab.schelling_sweep(100, 100, 80, [20, 40, 60], [17, 18], 100))
 print(ab.exchange(1000, 1, 17, 100))
 print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))
 ```
+
+`schelling_sweep` は閾値とseedの全組み合わせを実行し、閾値ごとに `[閾値, [[seedの文字列, 結果], ...]]` を入力順で返します。
 
 `exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
 
