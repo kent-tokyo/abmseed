@@ -10,6 +10,12 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Sample quantiles using linear interpolation at rank p * (n - 1).
+#[pyfunction]
+fn quantiles(py: Python<'_>, values: Vec<f64>, probabilities: Vec<f64>) -> PyResult<Vec<f64>> {
+    value(py.detach(|| m::quantiles(&values, &probabilities)))
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -194,6 +200,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(quantiles, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())

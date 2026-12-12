@@ -4,6 +4,14 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+assert a.quantiles([9, 1, 5, 3], [1, 0.5, 0.25, 0]) == [9, 4, 2.5, 1]
+for values, probabilities in [([], [0.5]), ([1], [1.1]), ([float("nan")], [0.5])]:
+    try:
+        a.quantiles(values, probabilities)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid quantile input accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
