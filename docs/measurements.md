@@ -100,6 +100,22 @@ cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
 
 同じ直列比較を1024×1024でも実施した。中央値はabmseedが436.314 ms、krABMagaの独自格子版が6646.703 msだった。この回は別ジョブが一部の測定と重なったため、[大規模ケースの生データ](krabmaga-timings-1024.txt)は予備結果として扱う。krABMagaの試行内並列は未計測。
 
+### 1024²の直列比較を10組で再計測
+
+Apple M4、macOS 27.0.1、Rust 1.100.0のreleaseビルドで、計測コードは `b9bb0f4`。入居率80%、閾値40%、seed 17、100ステップで、初期化から最終集計までを測った。盤面、個体位置、統計を照合してから10組を計時した。
+
+| 実装 | 実行時間の中央値 | abmseedとの速度比の中央値［95%区間］ |
+| --- | ---: | ---: |
+| abmseed | 0.866 s | — |
+| krABMagaのスケジューラーとabmseedの格子 | 12.712 s | 14.66倍［13.69、18.19］ |
+| krABMagaのスケジューラーとkrABMagaの格子 | 16.223 s | 17.88倍［16.51、37.06］ |
+
+独自格子版の所要時間は14.034〜42.697秒と幅があった。この回の絶対時間は組による変動が大きい。速度比は同じ組の時間から算出し、組を保って1万回再標本化した。[時間の全標本](krabmaga-serial-1024-m4.txt)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 1024
+```
+
 ### 入荷と注文の離散イベント
 
 ```sh

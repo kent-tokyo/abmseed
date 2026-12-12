@@ -178,6 +178,49 @@ fn independent_transition_matches_full_trajectories() {
     }
 }
 
+#[test]
+fn transfers_match_independent_balances_and_wealth_statistics() {
+    use abmseed::sample;
+    use abmseed_models::{Exchange, Model};
+
+    const POPULATION: usize = 8;
+    let seed = 73;
+    for minimum in [1, 2] {
+        let mut model = Exchange::new(POPULATION as u32, minimum, seed).unwrap();
+        let mut balances = [10; POPULATION];
+        for tick in 0..100 {
+            let mut next = balances;
+            for (sender, balance) in balances.into_iter().enumerate() {
+                if balance >= minimum {
+                    let receivers: Vec<_> = (0..POPULATION).filter(|&id| id != sender).collect();
+                    let draw = sample(seed, tick, sender as u32, 4, receivers.len() as u32);
+                    next[sender] -= 1;
+                    next[receivers[draw as usize]] += 1;
+                }
+            }
+
+            model.step();
+            assert_eq!(model.balances(), next, "minimum={minimum}, tick={tick}");
+            let total: u64 = next.iter().sum();
+            let absolute_differences: u64 = next
+                .iter()
+                .flat_map(|&a| next.iter().map(move |&b| a.abs_diff(b)))
+                .sum();
+            let expected_gini =
+                absolute_differences as f64 / (2.0 * POPULATION as f64 * total as f64);
+            let statistics = model.observe();
+            assert_eq!(statistics.tick, tick + 1);
+            assert_eq!(statistics.total, total);
+            assert_eq!(
+                statistics.empty,
+                next.iter().filter(|&&value| value == 0).count()
+            );
+            assert!((statistics.gini - expected_gini).abs() <= 1e-12);
+            balances = next;
+        }
+    }
+}
+
 #[cfg(feature = "parallel")]
 #[test]
 fn large_parallel_vacancy_scan_preserves_trajectories() {
