@@ -1,5 +1,7 @@
 # abmseed 開発計画
 
+初期実装後の作業順と合格条件は[競合比較と次の12週間の実装計画](competitive-roadmap.md)を参照。以下は当初の設計案。
+
 2026年12月12日改訂 ｜ 経済・社会研究向けエージェントベースモデル（ABM）基盤
 
 開発リポジトリは [kent-tokyo/abmseed](https://github.com/kent-tokyo/abmseed)。
