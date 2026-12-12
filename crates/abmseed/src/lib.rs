@@ -63,6 +63,20 @@ pub fn sweep<T: Send>(seeds: &[u64], run: impl Fn(u64) -> T + Sync + Send) -> Ve
     seeds.iter().copied().map(run).collect()
 }
 
+/// Run every parameter set with every seed. The outer vector follows parameter
+/// order and each inner vector follows seed order, including duplicates.
+/// Replicas for each parameter set use the same execution strategy as [`sweep`].
+pub fn sweep_parameters<P: Sync, T: Send>(
+    parameters: &[P],
+    seeds: &[u64],
+    run: impl Fn(&P, u64) -> T + Sync + Send,
+) -> Vec<Vec<T>> {
+    parameters
+        .iter()
+        .map(|parameter| sweep(seeds, |seed| run(parameter, seed)))
+        .collect()
+}
+
 /// Paired mean and percentile interval, resampling whole pairs.
 pub fn paired_interval(differences: &[f64], seed: u64) -> Option<(f64, f64, f64)> {
     let n = u32::try_from(differences.len()).ok()?;
@@ -175,6 +189,25 @@ mod tests {
         assert_eq!(paired_interval(&[0.5; 10], 4), Some((0.5, 0.5, 0.5)));
         assert_eq!(sweep(&[3, 1, 3], |s| s + 1), [4, 2, 4]);
     }
+
+    #[test]
+    fn parameter_sweep_preserves_both_orders_and_duplicates() {
+        let results = sweep_parameters(&[20, 10, 20], &[3, 1, 3], |p, s| (*p, s));
+        assert_eq!(
+            results,
+            vec![
+                vec![(20, 3), (20, 1), (20, 3)],
+                vec![(10, 3), (10, 1), (10, 3)],
+                vec![(20, 3), (20, 1), (20, 3)]
+            ]
+        );
+        assert!(sweep_parameters::<u32, u64>(&[], &[1], |_, s| s).is_empty());
+        assert_eq!(
+            sweep_parameters(&[1, 2], &[], |_, s| s),
+            vec![Vec::<u64>::new(), Vec::new()]
+        );
+    }
+
     #[test]
     fn observed_run_records_each_completed_step() {
         struct Counter(u32);
