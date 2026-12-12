@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 mod schelling;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
-pub use schelling::{Decision, Schelling, Stats};
+pub use schelling::{Decision, Schelling, SchellingCheckpoint, Stats};
 mod economy;
 pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
 use serde::Serialize;
