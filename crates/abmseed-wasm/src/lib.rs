@@ -87,6 +87,25 @@ pub fn weighted_error_metrics(
     )
 }
 
+/// Bootstrap matched treatment-minus-baseline differences, returning JSON.
+#[wasm_bindgen]
+pub fn paired_bootstrap(
+    baseline: Vec<f64>,
+    treatment: Vec<f64>,
+    seed: u64,
+    confidence: f64,
+    resamples: u32,
+) -> Result<String, String> {
+    let result = m::paired_bootstrap_interval(&baseline, &treatment, seed, confidence, resamples)
+        .ok_or("invalid paired observations or bootstrap settings")?;
+    Ok(
+        serde_json::json!({"mean": result.mean, "lower": result.lower, "upper": result.upper,
+        "observations": result.observations, "confidence": result.confidence,
+        "resamples": result.resamples, "seed": seed.to_string()})
+        .to_string(),
+    )
+}
+
 /// Sample quantiles using linear interpolation at rank p * (n - 1).
 #[wasm_bindgen]
 pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {

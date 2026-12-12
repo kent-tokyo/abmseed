@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, weighted_error_metrics, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
+import init, { Crowd, paired_bootstrap, weighted_error_metrics, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
 import { MajorityGrid } from "../examples/web/majority_grid.mjs";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
@@ -132,6 +132,9 @@ assert.ok(Math.abs(weighted.bias - 1.25) < 1e-15);
 assert.ok(Math.abs(weighted.mae - 1.75) < 1e-15);
 assert.ok(Math.abs(weighted.rmse - Math.sqrt(13/4)) < 1e-15);
 assert.throws(() => weighted_error_metrics(Float64Array.of(1), Float64Array.of(1), Float64Array.of(0)), /positive/);
+const paired = JSON.parse(paired_bootstrap(Float64Array.of(10,20,50), Float64Array.of(12,22,52), 17n, 0.95, 100));
+assert.deepEqual(paired, {mean: 2, lower: 2, upper: 2, observations: 3, confidence: 0.95, resamples: 100, seed: "17"});
+assert.throws(() => paired_bootstrap(Float64Array.of(1,2), Float64Array.of(1), 17n, 0.95, 100), /invalid paired/);
 const seed = 2n ** 64n - 1n;
 const flock = new Flock(10,10,2,1,1,0.1,Float64Array.of(1,1,0.5,0, 2,2,0,0.5));
 flock.step(17);
