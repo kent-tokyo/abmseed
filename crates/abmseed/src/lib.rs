@@ -2,8 +2,8 @@
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod parameter_grid;
-pub use parameter_grid::ParameterGrid;
 mod statistics;
+pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
 pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
 pub trait Model {
