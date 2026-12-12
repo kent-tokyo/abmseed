@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod schelling;
+pub use abmseed::PeriodicSpace2D;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use schelling::{Decision, Schelling, Stats};
 mod economy;

@@ -10,6 +10,33 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Rectangular continuous space with periodic boundaries.
+#[pyclass(module = "abmseed")]
+struct PeriodicSpace2D(m::PeriodicSpace2D);
+
+#[pymethods]
+impl PeriodicSpace2D {
+    #[new]
+    fn new(width: f64, height: f64) -> PyResult<Self> {
+        Ok(Self(value(m::PeriodicSpace2D::new(width, height))?))
+    }
+    fn wrap(&self, point: [f64; 2]) -> PyResult<(f64, f64)> {
+        let [x, y] = value(self.0.wrap(point))?;
+        Ok((x, y))
+    }
+    fn distance(&self, a: [f64; 2], b: [f64; 2]) -> PyResult<f64> {
+        value(self.0.distance(a, b))
+    }
+    fn within_radius(
+        &self,
+        center: [f64; 2],
+        points: Vec<[f64; 2]>,
+        radius: f64,
+    ) -> PyResult<Vec<usize>> {
+        value(self.0.within_radius(center, &points, radius))
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -189,6 +216,7 @@ impl Crowd {
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<PeriodicSpace2D>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
