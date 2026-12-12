@@ -32,6 +32,32 @@ impl OnlineStatistics {
         Ok(())
     }
 
+    /// Combine independent aggregates. On overflow, this aggregate is unchanged.
+    pub fn merge(&mut self, other: &Self) -> Result<(), &'static str> {
+        if other.count == 0 {
+            return Ok(());
+        }
+        if self.count == 0 {
+            *self = other.clone();
+            return Ok(());
+        }
+        let count = self
+            .count
+            .checked_add(other.count)
+            .ok_or("observation count overflow")?;
+        let delta = other.mean - self.mean;
+        let weight = other.count as f64 / count as f64;
+        let mean = self.mean + delta * weight;
+        let m2 = self.m2 + other.m2 + delta * delta * (self.count as f64 * weight);
+        if !mean.is_finite() || !m2.is_finite() {
+            return Err("statistics overflow");
+        }
+        self.count = count;
+        self.mean = mean;
+        self.m2 = m2;
+        Ok(())
+    }
+
     pub fn count(&self) -> u64 {
         self.count
     }
@@ -73,5 +99,40 @@ mod tests {
         assert_eq!(stats.mean(), Some(1.0));
         assert_eq!(stats.sample_variance(), None);
         assert_eq!(stats.population_variance(), Some(0.0));
+    }
+    #[test]
+    fn merge_matches_sequential_statistics_and_handles_empty_inputs() {
+        let mut left = OnlineStatistics::new();
+        let mut right = OnlineStatistics::new();
+        let mut all = OnlineStatistics::new();
+        for (index, value) in [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]
+            .into_iter()
+            .enumerate()
+        {
+            all.push(value).unwrap();
+            if index < 3 {
+                left.push(value).unwrap();
+            } else {
+                right.push(value).unwrap();
+            }
+        }
+        left.merge(&right).unwrap();
+        assert_eq!(left.count(), all.count());
+        assert!((left.mean().unwrap() - all.mean().unwrap()).abs() < 1e-12);
+        assert!((left.sample_variance().unwrap() - all.sample_variance().unwrap()).abs() < 1e-12);
+        left.merge(&OnlineStatistics::new()).unwrap();
+        let mut empty = OnlineStatistics::new();
+        empty.merge(&left).unwrap();
+        assert_eq!(empty.mean(), left.mean());
+    }
+    #[test]
+    fn merge_overflow_does_not_modify_state() {
+        let mut a = OnlineStatistics::new();
+        let mut b = OnlineStatistics::new();
+        a.push(f64::MAX).unwrap();
+        b.push(-f64::MAX).unwrap();
+        assert!(a.merge(&b).is_err());
+        assert_eq!(a.count(), 1);
+        assert_eq!(a.mean(), Some(f64::MAX));
     }
 }
