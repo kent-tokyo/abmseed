@@ -1,6 +1,8 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+mod quantile;
+pub use quantile::quantiles;
 
 pub trait Model {
     type Output;
