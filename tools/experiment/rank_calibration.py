@@ -14,6 +14,9 @@ def rank(scored, limit):
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError('limit must be a positive integer')
     values = scored['scores']
+    indices = [row['index'] for row in values]
+    if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in indices) or len(set(indices)) != len(indices):
+        raise ValueError('score indices must be unique nonnegative integers')
     eligible = []
     for row in values:
         val = row['mean_absolute_error']

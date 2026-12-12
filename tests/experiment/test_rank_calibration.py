@@ -10,6 +10,8 @@ class Ranking(unittest.TestCase):
         self.assertEqual([r['index'] for r in result['ranked']], [1, 3])
         self.assertEqual(result['excluded'], 1)
         with self.assertRaises(ValueError): rank(data, 0)
+        duplicate = dict(data, scores=[rows[0], rows[0]])
+        with self.assertRaisesRegex(ValueError, 'indices'): rank(duplicate, 1)
         rows[0]['mean_absolute_error'] = float('nan')
         with self.assertRaises(ValueError): rank(data, 1)
 
