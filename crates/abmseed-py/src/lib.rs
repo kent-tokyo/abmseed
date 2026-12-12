@@ -23,6 +23,14 @@ impl Graph {
     fn add_node(&mut self) -> PyResult<u32> {
         value(self.0.add_node())
     }
+    /// Remove a node and all its incident edges without reusing its ID.
+    fn remove_node(&mut self, node: u32) -> bool {
+        self.0.remove_node(node)
+    }
+    /// Return a shortest path, None if disconnected, or an error for an invalid ID.
+    fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
+        value(self.0.shortest_path(start, end))
+    }
     fn add_edge(&mut self, a: u32, b: u32) -> PyResult<bool> {
         value(self.0.add_edge(a, b))
     }
