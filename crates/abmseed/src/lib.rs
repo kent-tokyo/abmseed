@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod parameter_grid;
-pub use parameter_grid::ParameterGrid;
+pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
 
 pub trait Model {
     type Output;
