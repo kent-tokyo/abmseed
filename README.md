@@ -64,6 +64,7 @@ grid_array = town.snapshot_numpy()  # NumPyの読み取り専用配列、形状�
 positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.schelling_sweep(100, 100, 80, [20, 40, 60], [17, 18], 100))
+print(ab.bootstrap_mean([0.3, 0.4, 0.5], seed=17, confidence=0.95, resamples=1000))
 print(ab.exchange(1000, 1, 17, 100))
 print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))

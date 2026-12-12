@@ -164,6 +164,17 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid flock checkpoint accepted")
+interval = a.bootstrap_mean([4.0, 4.0], seed, 0.95, 100)
+assert interval == {"mean": 4.0, "lower": 4.0, "upper": 4.0,
+                    "observations": 2, "confidence": 0.95, "resamples": 100, "seed": str(seed)}
+assert a.bootstrap_mean([1.0, 3.0, 5.0], 17, 0.9, 100) == a.bootstrap_mean([1.0, 3.0, 5.0], 17, 0.9, 100)
+for values, confidence, resamples in [([], 0.95, 100), ([float("nan")], 0.95, 100), ([1.0], 1.0, 100), ([1.0], 0.95, 0)]:
+    try:
+        a.bootstrap_mean(values, 17, confidence, resamples)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid bootstrap input accepted")
 try:
     a.Schelling(2, 3, 80, 40, seed)
 except ValueError as exc:
