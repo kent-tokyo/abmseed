@@ -8,6 +8,22 @@ assert a.__version__ == version("abmseed")
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
+sampled_town = a.Schelling(19, 13, 80, 45, seed)
+step_town = a.Schelling(19, 13, 80, 45, seed)
+assert sampled_town.step_sampled(7, 3) == [[3, step_town.step(3)], [6, step_town.step(3)]]
+step_town.step(1)
+assert sampled_town.snapshot() == step_town.snapshot()
+try:
+    sampled_town.step_sampled(1, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero observation interval accepted")
+assert sampled_town.snapshot() == step_town.snapshot()
+boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
+sampled_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
+step_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
+assert sampled_flock.step_sampled(4, 2) == [[2, step_flock.step(2)], [4, step_flock.step(2)]]
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
 positions_before = small.agent_positions()
@@ -22,6 +38,14 @@ assert list(small.snapshot()) == expected["small"]
 assert town.step(100) == expected["stats"]
 assert list(town.snapshot()) == expected["cells"]
 assert a.market(7, 5, 17, 100) == expected["market"]
+market = a.Market(7, 5, 17)
+assert market.run_events(100) == expected["market"]
+market = a.Market(2, 0, 9)
+assert market.leave(1) and not market.leave(1)
+market.restock(0, 1)
+assert market.next_event() == {"time": "0", "event": {"Restock": 1}}
+assert market.leave(0)
+assert market.next_event() is None
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
 exchange = a.Exchange(64, 2, 17)
 assert exchange.step(100) == expected["exchange"]
@@ -59,6 +83,16 @@ else:
 record = a.create_record(256, 256, 80, [30, 40], 75, 2)
 assert record["seed"] == "75"
 replay = a.replay_record(record)
+envelope = a.create_envelope(record, "a" * 40, True)
+assert envelope["source_dirty"] is True and envelope["source_revision"] == "a" * 40
+assert a.replay_envelope(json.loads(json.dumps(envelope))) == replay
+envelope["source_revision"] = "invalid"
+try:
+    a.replay_envelope(envelope)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid source revision accepted")
 assert replay["first_decision"]["baseline"]["id"] == 4
 assert replay["first_decision"]["tick"] == 1
 record["rng"] = "unsupported"
@@ -70,6 +104,9 @@ else:
     raise AssertionError("incompatible record accepted")
 
 crowd_case = json.loads(Path("tests/crowd.json").read_text())
+sampled_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+step_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+assert sampled_crowd.step_sampled(4, 2) == [[2, step_crowd.step(2)], [4, step_crowd.step(2)]]
 crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 crowd_from_data = a.Crowd.from_data(crowd_case["config"], crowd_case["people"])
 assert crowd.step(20) == expected["crowd"]

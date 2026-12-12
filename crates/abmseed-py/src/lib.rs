@@ -10,6 +10,17 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+fn sampled<M: Model>(model: &mut M, steps: u32, interval: u32) -> Result<String, &'static str>
+where
+    M::Output: serde::Serialize,
+{
+    let mut results = Vec::new();
+    model.run_sampled(steps, interval, |step, observation| {
+        results.push((step, observation))
+    })?;
+    Ok(m::json(&results))
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -41,6 +52,18 @@ impl Schelling {
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    /// Return [relative step, statistics] at each observation interval.
+    fn step_sampled<'py>(
+        &mut self,
+        py: Python<'py>,
+        steps: u32,
+        interval: u32,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        decoded(
+            py,
+            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+        )
     }
     fn step_traced<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.step_traced())))
@@ -153,6 +176,33 @@ fn market(
         }))?),
     )
 }
+
+/// Stateful market with scheduled restocks and individual event processing.
+#[pyclass(module = "abmseed")]
+struct Market(m::Market);
+#[pymethods]
+impl Market {
+    #[new]
+    fn new(buyers: u32, stock: u32, seed: u64) -> PyResult<Self> {
+        Ok(Self(value(m::Market::new(buyers, stock, seed))?))
+    }
+    fn restock(&mut self, time: u64, quantity: u32) -> PyResult<()> {
+        value(self.0.restock(time, quantity))?;
+        Ok(())
+    }
+    fn leave(&mut self, id: u32) -> bool {
+        self.0.leave(id)
+    }
+    fn next_event<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let event = value(self.0.next_event())?
+            .map(|(time, event)| serde_json::json!({"time": time.to_string(), "event": event}));
+        decoded(py, m::json(&event))
+    }
+    fn run_events<'py>(&mut self, py: Python<'py>, limit: u32) -> PyResult<Bound<'py, PyAny>> {
+        let stats = value(py.detach(|| self.0.run_events(limit)))?;
+        decoded(py, m::json(&stats))
+    }
+}
 #[pyclass(module = "abmseed")]
 struct Flock(m::Flock);
 #[pymethods]
@@ -183,6 +233,18 @@ impl Flock {
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    /// Return [relative step, statistics] at each observation interval.
+    fn step_sampled<'py>(
+        &mut self,
+        py: Python<'py>,
+        steps: u32,
+        interval: u32,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        decoded(
+            py,
+            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+        )
     }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))
@@ -221,6 +283,42 @@ fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<B
     let result = value(py.detach(|| record.replay()))?;
     decoded(py, m::json(&result))
 }
+
+/// Attach caller-supplied source provenance to an experiment record.
+#[pyfunction]
+fn create_envelope<'py>(
+    py: Python<'py>,
+    record: &Bound<'py, PyAny>,
+    revision: String,
+    dirty: bool,
+) -> PyResult<Bound<'py, PyAny>> {
+    let json: String = py
+        .import("json")?
+        .call_method1("dumps", (record,))?
+        .extract()?;
+    let record: m::ExperimentRecord =
+        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    decoded(
+        py,
+        m::json(&value(m::ExperimentEnvelope::new(record, revision, dirty))?),
+    )
+}
+
+/// Replay an envelope after validating its format and source revision syntax.
+#[pyfunction]
+fn replay_envelope<'py>(
+    py: Python<'py>,
+    envelope: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let json: String = py
+        .import("json")?
+        .call_method1("dumps", (envelope,))?
+        .extract()?;
+    let envelope: m::ExperimentEnvelope =
+        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = value(py.detach(|| envelope.replay()))?;
+    decoded(py, m::json(&result))
+}
 #[pyclass(module = "abmseed")]
 struct Crowd(m::Crowd);
 #[pymethods]
@@ -244,6 +342,18 @@ impl Crowd {
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
+    /// Return [relative step, statistics] at each observation interval.
+    fn step_sampled<'py>(
+        &mut self,
+        py: Python<'py>,
+        steps: u32,
+        interval: u32,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        decoded(
+            py,
+            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+        )
+    }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))
     }
@@ -254,10 +364,13 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Exchange>()?;
+    module.add_class::<Market>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
+    module.add_function(wrap_pyfunction!(create_envelope, module)?)?;
+    module.add_function(wrap_pyfunction!(replay_envelope, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;

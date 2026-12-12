@@ -1,6 +1,8 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+mod statistics;
+pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
 pub trait Model {
     type Output;
@@ -23,6 +25,30 @@ pub trait Model {
             self.step();
             observer(step, self.observe());
         }
+    }
+
+    /// Observe after each multiple of `interval` completed steps.
+    /// A zero interval is rejected before the model is changed. The last step
+    /// is observed only when it is a multiple of the interval.
+    fn run_sampled(
+        &mut self,
+        steps: u32,
+        interval: u32,
+        mut observer: impl FnMut(u32, Self::Output),
+    ) -> Result<(), &'static str>
+    where
+        Self: Sized,
+    {
+        if interval == 0 {
+            return Err("observation interval must be positive");
+        }
+        for step in 1..=steps {
+            self.step();
+            if step % interval == 0 {
+                observer(step, self.observe());
+            }
+        }
+        Ok(())
     }
 }
 
@@ -168,5 +194,35 @@ mod tests {
         counter.run_observed(3, |step, value| observations.push((step, value)));
         assert_eq!(observations, [(1, 6), (2, 7), (3, 8)]);
         assert_eq!(counter.observe(), 8);
+    }
+    #[test]
+    fn sampled_run_observes_requested_steps_and_rejects_zero_interval() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(0);
+        let mut history = Vec::new();
+        assert!(
+            counter
+                .run_sampled(5, 0, |step, value| history.push((step, value)))
+                .is_err()
+        );
+        assert_eq!(counter.observe(), 0);
+        counter
+            .run_sampled(7, 3, |step, value| history.push((step, value)))
+            .unwrap();
+        assert_eq!(history, [(3, 3), (6, 6)]);
+        assert_eq!(counter.observe(), 7);
+        counter
+            .run_sampled(0, 1, |step, value| history.push((step, value)))
+            .unwrap();
+        assert_eq!(history.len(), 2);
     }
 }
