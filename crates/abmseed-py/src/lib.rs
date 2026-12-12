@@ -758,6 +758,42 @@ fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<B
     let result = value(py.detach(|| record.replay()))?;
     decoded(py, m::json(&result))
 }
+
+/// Attach caller-supplied source provenance to an experiment record.
+#[pyfunction]
+fn create_envelope<'py>(
+    py: Python<'py>,
+    record: &Bound<'py, PyAny>,
+    revision: String,
+    dirty: bool,
+) -> PyResult<Bound<'py, PyAny>> {
+    let json: String = py
+        .import("json")?
+        .call_method1("dumps", (record,))?
+        .extract()?;
+    let record: m::ExperimentRecord =
+        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    decoded(
+        py,
+        m::json(&value(m::ExperimentEnvelope::new(record, revision, dirty))?),
+    )
+}
+
+/// Replay an envelope after validating its format and source revision syntax.
+#[pyfunction]
+fn replay_envelope<'py>(
+    py: Python<'py>,
+    envelope: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let json: String = py
+        .import("json")?
+        .call_method1("dumps", (envelope,))?
+        .extract()?;
+    let envelope: m::ExperimentEnvelope =
+        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = value(py.detach(|| envelope.replay()))?;
+    decoded(py, m::json(&result))
+}
 #[pyclass(module = "abmseed")]
 struct Crowd(m::Crowd);
 #[pymethods]
@@ -820,6 +856,8 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
+    module.add_function(wrap_pyfunction!(create_envelope, module)?)?;
+    module.add_function(wrap_pyfunction!(replay_envelope, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(schelling_sweep, module)?)?;
     module.add_function(wrap_pyfunction!(self_check, module)?)?;
