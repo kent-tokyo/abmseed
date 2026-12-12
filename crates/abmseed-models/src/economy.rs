@@ -1,5 +1,5 @@
 use abmseed::{Model, Schedule, Ticket, sample};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub struct Exchange {
     balance: Vec<u64>,
@@ -7,6 +7,18 @@ pub struct Exchange {
     minimum: u64,
     seed: u64,
     tick: u64,
+}
+
+/// Versioned state of an exchange simulation after a completed step.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExchangeCheckpoint {
+    pub format_version: u32,
+    pub engine_version: String,
+    pub balances: Vec<u64>,
+    /// Decimal strings preserve all bits in JSON consumers.
+    pub minimum: String,
+    pub seed: String,
+    pub tick: String,
 }
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Wealth {
@@ -16,6 +28,48 @@ pub struct Wealth {
     pub gini: f64,
 }
 impl Exchange {
+    pub fn checkpoint(&self) -> ExchangeCheckpoint {
+        ExchangeCheckpoint {
+            format_version: 1,
+            engine_version: env!("CARGO_PKG_VERSION").into(),
+            balances: self.balance.clone(),
+            minimum: self.minimum.to_string(),
+            seed: self.seed.to_string(),
+            tick: self.tick.to_string(),
+        }
+    }
+
+    pub fn from_checkpoint(checkpoint: ExchangeCheckpoint) -> Result<Self, &'static str> {
+        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
+        {
+            return Err("incompatible checkpoint version");
+        }
+        let minimum = checkpoint
+            .minimum
+            .parse()
+            .map_err(|_| "invalid checkpoint minimum")?;
+        let seed = checkpoint
+            .seed
+            .parse()
+            .map_err(|_| "invalid checkpoint seed")?;
+        let tick = checkpoint
+            .tick
+            .parse()
+            .map_err(|_| "invalid checkpoint tick")?;
+        let population =
+            u32::try_from(checkpoint.balances.len()).map_err(|_| "invalid population")?;
+        let total = checkpoint
+            .balances
+            .iter()
+            .try_fold(0u64, |sum, &balance| sum.checked_add(balance));
+        if total != Some(u64::from(population) * 10) {
+            return Err("invalid checkpoint balances");
+        }
+        let mut exchange = Self::new(population, minimum, seed)?;
+        exchange.balance = checkpoint.balances;
+        exchange.tick = tick;
+        Ok(exchange)
+    }
     pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Self, &'static str> {
         if !(2..=4_194_304).contains(&population) || minimum == 0 {
             return Err("invalid population or minimum");
