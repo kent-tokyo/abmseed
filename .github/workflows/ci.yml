@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - run: python scripts/check-package-versions.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -37,6 +38,13 @@ jobs:
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
       - run: npm pack ./target/web --pack-destination target
+      - name: Verify the installed npm package
+        run: |
+          consumer="$RUNNER_TEMP/abmseed-node"
+          mkdir "$consumer"
+          npm install --prefix "$consumer" --offline --ignore-scripts --no-audit --no-fund "$PWD"/target/abmseed-wasm-*.tgz
+          cp tests/npm_package_smoke.mjs "$consumer/verify.mjs"
+          ABMSEED_REFERENCE="$PWD/target/reference.json" ABMSEED_LICENSE_DIR="$PWD" node "$consumer/verify.mjs"
       - name: Retain build outputs
         uses: actions/upload-artifact@v4
         with:
