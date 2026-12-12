@@ -333,6 +333,18 @@ impl Graph {
     pub fn add_node(&mut self) -> Result<u32, String> {
         Ok(self.0.add_node()?)
     }
+    /// Remove a node and its edges, preserving remaining IDs.
+    pub fn remove_node(&mut self, node: u32) -> bool {
+        self.0.remove_node(node)
+    }
+    /// Return a shortest path or undefined for disconnected nodes.
+    pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, String> {
+        Ok(self.0.shortest_path(start, end)?)
+    }
+    /// JSON array of components, ordered by ascending node IDs.
+    pub fn connected_components(&self) -> String {
+        m::json(&self.0.connected_components())
+    }
     pub fn add_edge(&mut self, a: u32, b: u32) -> Result<bool, String> {
         Ok(self.0.add_edge(a, b)?)
     }
@@ -378,6 +390,14 @@ impl DirectedGraph {
     }
     pub fn remove_node(&mut self, node: u32) -> bool {
         self.0.remove_node(node)
+    }
+    /// Follow outgoing edges to a shortest path, or undefined if disconnected.
+    pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, String> {
+        Ok(self.0.shortest_path(start, end)?)
+    }
+    /// JSON array of components after ignoring edge direction.
+    pub fn weakly_connected_components(&self) -> String {
+        m::json(&self.0.weakly_connected_components())
     }
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, String> {
         Ok(self.0.add_edge(from, to)?)

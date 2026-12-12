@@ -244,6 +244,18 @@ impl Graph {
     fn add_node(&mut self) -> PyResult<u32> {
         value(self.0.add_node())
     }
+    /// Remove a node and all its incident edges without reusing its ID.
+    fn remove_node(&mut self, node: u32) -> bool {
+        self.0.remove_node(node)
+    }
+    /// Return a shortest path, None if disconnected, or an error for an invalid ID.
+    fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
+        value(self.0.shortest_path(start, end))
+    }
+    /// Return connected components in ascending node-ID order.
+    fn connected_components(&self) -> Vec<Vec<u32>> {
+        self.0.connected_components()
+    }
     fn add_edge(&mut self, a: u32, b: u32) -> PyResult<bool> {
         value(self.0.add_edge(a, b))
     }
@@ -280,6 +292,14 @@ impl DirectedGraph {
     }
     fn remove_node(&mut self, node: u32) -> bool {
         self.0.remove_node(node)
+    }
+    /// Follow outgoing edges to a shortest path, or None if disconnected.
+    fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
+        value(self.0.shortest_path(start, end))
+    }
+    /// Return components after ignoring edge direction.
+    fn weakly_connected_components(&self) -> Vec<Vec<u32>> {
+        self.0.weakly_connected_components()
     }
     fn add_edge(&mut self, from: u32, to: u32) -> PyResult<bool> {
         value(self.0.add_edge(from, to))

@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import init, {Graph} from "../../target/web/abmseed.js";
+await init({module_or_path: readFileSync("target/web/abmseed_bg.wasm")});
+const graph = new Graph();
+for (let i = 0; i < 5; i++) assert.equal(graph.add_node(), i);
+for (const [a, b] of [[0, 2], [2, 3], [0, 1], [1, 3]]) graph.add_edge(a, b);
+assert.deepEqual(Array.from(graph.shortest_path(0, 3)), [0, 1, 3]);
+assert.equal(graph.shortest_path(0, 4), undefined);
+assert.equal(graph.remove_node(1), true);
+assert.equal(graph.remove_node(1), false);
+assert.deepEqual(Array.from(graph.shortest_path(0, 3)), [0, 2, 3]);
+assert.throws(() => graph.shortest_path(0, 1));
+assert.equal(graph.add_node(), 5);
+graph.free();
