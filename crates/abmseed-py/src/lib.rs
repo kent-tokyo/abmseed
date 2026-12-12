@@ -2,12 +2,42 @@
 use abmseed_models as m;
 use m::Model;
 use pyo3::types::PyBytes;
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::{
+    exceptions::{PyOverflowError, PyValueError},
+    prelude::*,
+};
 fn value<T>(r: Result<T, &'static str>) -> PyResult<T> {
     r.map_err(PyValueError::new_err)
 }
 fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
+}
+
+/// Minimize a Python objective over numeric parameter combinations.
+#[pyfunction]
+fn grid_search<'py>(
+    py: Python<'py>,
+    axes: Vec<Vec<f64>>,
+    objective: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    if axes.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(PyValueError::new_err("parameter values must be finite"));
+    }
+    let result = m::grid_search(axes, |parameters| {
+        objective.call1((parameters.to_vec(),))?.extract::<f64>()
+    })
+    .map_err(|error| match error {
+        m::GridSearchError::Evaluation(error) => error,
+        m::GridSearchError::NonFiniteScore => {
+            PyValueError::new_err("objective score must be finite")
+        }
+        m::GridSearchError::CountOverflow => PyOverflowError::new_err("candidate count overflow"),
+    })?;
+    let result = result.map(|result| {
+        serde_json::json!({"parameters": result.parameters,
+        "score": result.score, "evaluated": result.evaluated})
+    });
+    decoded(py, m::json(&result))
 }
 
 #[pyclass(module = "abmseed")]
@@ -194,6 +224,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(grid_search, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
