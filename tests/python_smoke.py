@@ -21,6 +21,17 @@ for action in expected["actions"]:
 assert list(small.snapshot()) == expected["small"]
 assert town.step(100) == expected["stats"]
 assert list(town.snapshot()) == expected["cells"]
+checkpoint = json.loads(json.dumps(town.checkpoint()))
+resumed = a.Schelling.from_checkpoint(checkpoint)
+assert resumed.step(10) == town.step(10)
+assert resumed.snapshot() == town.snapshot()
+checkpoint["positions"][0] = 2**32 - 1
+try:
+    a.Schelling.from_checkpoint(checkpoint)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid checkpoint accepted")
 assert a.market(7, 5, 17, 100) == expected["market"]
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
 seeds = [17, seed, 17]
