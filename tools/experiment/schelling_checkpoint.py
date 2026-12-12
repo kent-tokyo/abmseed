@@ -17,7 +17,18 @@ def restore(envelope):
         raise ValueError('invalid checkpoint envelope')
     if type(payload['format_version']) is not int or payload['format_version'] != 1 or payload['kind'] != 'schelling-checkpoint':
         raise ValueError('unsupported checkpoint envelope')
-    return abmseed.Schelling.from_checkpoint(payload['checkpoint'])
+    checkpoint = payload['checkpoint']
+    fields = {'format_version','engine_version','width','height','cells','positions','seed','tick','threshold','moves'}
+    if not isinstance(checkpoint, dict) or set(checkpoint) != fields:
+        raise ValueError('invalid checkpoint fields')
+    for field in ('seed', 'tick'):
+        value = checkpoint[field]
+        if not isinstance(value, str) or not value.isascii() or not value.isdecimal():
+            raise ValueError(f'{field} must be canonical u64 text')
+        number = int(value)
+        if not 0 <= number < 2**64 or str(number) != value:
+            raise ValueError(f'{field} must be canonical u64 text')
+    return abmseed.Schelling.from_checkpoint(checkpoint)
 
 
 def create(width, height, density, threshold, seed):
