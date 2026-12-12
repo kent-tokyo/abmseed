@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Flock, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Exchange, Flock, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
@@ -33,6 +33,18 @@ assert.throws(() => Schelling.from_checkpoint(JSON.stringify(invalidCheckpoint))
 resumed.free();
 assert.deepEqual(JSON.parse(market(7, 5, 17n, 100)), expected.market);
 assert.deepEqual(JSON.parse(exchange(64, 2n, 17n, 100)), expected.exchange);
+const economy = new Exchange(64, 2n, 17n);
+assert.deepEqual(JSON.parse(economy.step(100)), expected.exchange);
+assert.equal([...economy.balances()].reduce((a, b) => a + b, 0n), 640n);
+const economyCheckpoint = economy.checkpoint();
+const restoredEconomy = Exchange.from_checkpoint(economyCheckpoint);
+assert.deepEqual(JSON.parse(restoredEconomy.step(10)), JSON.parse(economy.step(10)));
+assert.deepEqual([...restoredEconomy.balances()], [...economy.balances()]);
+const invalidEconomy = JSON.parse(economyCheckpoint);
+invalidEconomy.balances[0] += 1;
+assert.throws(() => Exchange.from_checkpoint(JSON.stringify(invalidEconomy)), /invalid checkpoint balances/);
+economy.free();
+restoredEconomy.free();
 assert.deepEqual(JSON.parse(compare(15,18,80,Uint8Array.of(30,40),BigUint64Array.of(17n,seed),10)),expected.comparison);
 assert.throws(() => new Schelling(2,3,80,40,seed), /invalid grid dimensions/);
 small.free();
