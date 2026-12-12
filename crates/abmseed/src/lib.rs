@@ -12,6 +12,18 @@ pub trait Model {
         }
         self.observe()
     }
+
+    /// Observe after each completed step, passing the one-based step number.
+    /// A zero-step run does not call the observer or change model state.
+    fn run_observed(&mut self, steps: u32, mut observer: impl FnMut(u32, Self::Output))
+    where
+        Self: Sized,
+    {
+        for step in 1..=steps {
+            self.step();
+            observer(step, self.observe());
+        }
+    }
 }
 
 /// Results always follow the input order, including repeated seeds.
@@ -168,5 +180,26 @@ mod tests {
             sweep_parameters(&[1, 2], &[], |_, s| s),
             vec![Vec::<u64>::new(), Vec::new()]
         );
+    }
+
+    #[test]
+    fn observed_run_records_each_completed_step() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(5);
+        let mut observations = Vec::new();
+        counter.run_observed(0, |step, value| observations.push((step, value)));
+        assert_eq!(counter.observe(), 5);
+        counter.run_observed(3, |step, value| observations.push((step, value)));
+        assert_eq!(observations, [(1, 6), (2, 7), (3, 8)]);
+        assert_eq!(counter.observe(), 8);
     }
 }
