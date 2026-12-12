@@ -17,6 +17,22 @@ except ValueError:
     pass
 else:
     raise AssertionError("zero random bound accepted")
+sampled_town = a.Schelling(19, 13, 80, 45, seed)
+step_town = a.Schelling(19, 13, 80, 45, seed)
+assert sampled_town.step_sampled(7, 3) == [[3, step_town.step(3)], [6, step_town.step(3)]]
+step_town.step(1)
+assert sampled_town.snapshot() == step_town.snapshot()
+try:
+    sampled_town.step_sampled(1, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero observation interval accepted")
+assert sampled_town.snapshot() == step_town.snapshot()
+boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
+sampled_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
+step_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
+assert sampled_flock.step_sampled(4, 2) == [[2, step_flock.step(2)], [4, step_flock.step(2)]]
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
 positions_before = small.agent_positions()
@@ -65,6 +81,9 @@ else:
     raise AssertionError("incompatible record accepted")
 
 crowd_case = json.loads(Path("tests/crowd.json").read_text())
+sampled_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+step_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+assert sampled_crowd.step_sampled(4, 2) == [[2, step_crowd.step(2)], [4, step_crowd.step(2)]]
 crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 crowd_from_data = a.Crowd.from_data(crowd_case["config"], crowd_case["people"])
 assert crowd.step(20) == expected["crowd"]
