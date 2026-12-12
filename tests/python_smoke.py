@@ -170,6 +170,14 @@ except ValueError:
     pass
 else:
     raise AssertionError("zero total weight accepted")
+paired = a.paired_bootstrap([10, 20, 50], [12, 22, 52], 17, 0.95, 100)
+assert paired == {"mean": 2.0, "lower": 2.0, "upper": 2.0, "observations": 3, "confidence": 0.95, "resamples": 100, "seed": "17"}
+try:
+    a.paired_bootstrap([1, 2], [1], 17, 0.95, 100)
+except ValueError:
+    pass
+else:
+    raise AssertionError("unmatched paired observations accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
