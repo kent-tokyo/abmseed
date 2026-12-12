@@ -22,3 +22,15 @@ def restore(envelope):
 
 def create(width, height, density, threshold, seed):
     return capture(abmseed.Schelling(width, height, density, threshold, seed))
+
+
+def advance(envelope, steps):
+    """Restore, advance, and return a fresh envelope and final statistics."""
+    if isinstance(steps, bool) or not isinstance(steps, int) or not 0 <= steps <= 2**32-1:
+        raise ValueError('steps must fit in u32')
+    model = restore(envelope)
+    tick = int(model.checkpoint()['tick'])
+    if tick + steps > 2**64-1:
+        raise ValueError('tick would overflow')
+    statistics = model.step(steps)
+    return {'checkpoint':capture(model), 'statistics':statistics}
