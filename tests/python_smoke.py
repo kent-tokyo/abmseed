@@ -4,6 +4,20 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+graph = a.DirectedGraph()
+assert [graph.add_node() for _ in range(3)] == [0, 1, 2]
+assert graph.add_edge(2, 1) and graph.add_edge(0, 1) and graph.add_edge(1, 0)
+assert not graph.add_edge(0, 1)
+assert graph.predecessors(1) == [0, 2] and graph.successors(1) == [0]
+assert graph.remove_node(1) and not graph.remove_node(1)
+assert graph.node_count == 2 and graph.edge_count == 0
+assert graph.successors(0) == [] and graph.add_node() == 3
+try:
+    graph.add_edge(1, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("removed graph node accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
