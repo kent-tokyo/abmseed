@@ -143,7 +143,7 @@ BTreeMapとヒープ試作を比較した10万件・取消率50%・時刻分散�
 | Mesa 3.5.3 | 32²、20試行、100ステップ | 1.985 ms | 1.785 s |
 | mesa-frames | 32²、20試行、100ステップ | 2.342 ms | 1.125 s |
 
-NumPyは10回、Mesaとmesa-framesは3回の中央値。Mesaは `SingleGrid`、mesa-framesは `AgentSet` と `Grid` を使用した。mesa-framesの複数中心の近傍取得では中心ごとの対応を失うケースを確認したため、近傍の展開にPolarsの結合を使った。Polarsの内部スレッドは1本に固定した。Mesaとmesa-framesの値は小規模の予備測定であり、256²での性能差は未測定。[NumPy](numpy-comparison.csv)・[Mesa](mesa-pilot.csv)・[mesa-frames](mesa-frames-pilot.csv)
+NumPyは10回、Mesaとmesa-framesは3回の中央値。Mesaは `SingleGrid`、mesa-framesは `AgentSet` と `Grid` を使用した。mesa-framesの複数中心の近傍取得では中心ごとの対応を失うケースを確認したため、近傍の展開にPolarsの結合を使った。Polarsの内部スレッドは1本に固定した。Mesaとmesa-framesの値は小規模の予備測定。256²の結果は[200試行の追加計測](#mesa系ライブラリでの200試行)を参照。[NumPy](numpy-comparison.csv)・[Mesa](mesa-pilot.csv)・[mesa-frames](mesa-frames-pilot.csv)
 
 ```sh
 python -m pip install -r comparison/python/requirements.txt
@@ -206,7 +206,7 @@ cargo run --release --locked -p benchmarks --bin async_schelling
 cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market
 ```
 
-Mesaとmesa-framesでは、256²でseed 0の2条件を各100ステップ動かす追加の検証も行った。毎ステップおよび両条件の最終盤面がRustと一致した。1回の予備計測で、Mesaは16.880秒（比較時のabmseedは31.8 ms）、mesa-framesは3.334秒（同27.5 ms）。別ジョブが同時に動いていたため、速度の比は参考値。200試行を実測したのはNumPyとの比較のみ。[Mesa](mesa-256-single.csv)・[mesa-frames](mesa-frames-256-single.csv)
+Mesaとmesa-framesでは、256²でseed 0の2条件を各100ステップ動かす追加の検証も行った。毎ステップおよび両条件の最終盤面がRustと一致した。1回の予備計測で、Mesaは16.880秒（比較時のabmseedは31.8 ms）、mesa-framesは3.334秒（同27.5 ms）。別ジョブが同時に動いていたため、速度の比は参考値。[Mesa](mesa-256-single.csv)・[mesa-frames](mesa-frames-256-single.csv)
 
 ### 1024²・100ステップでの並列実行の追加検証
 
@@ -223,3 +223,22 @@ abmseedはこの回の直列に対し4スレッドで約2.11倍。krABMagaの直
 ```sh
 cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 1024 --within-run 100 1
 ```
+
+### Mesa系ライブラリでの200試行
+
+macOS 27.0.1 arm64、Python 3.13.6、比較ハーネスは `8979dc8`。同じ初期盤面から、seed 0〜99の各100ステップを満足条件30%と40%の両方で実行した。指定seedの途中の状態に加え、200試行すべてで最終盤面と統計を照合した。初期盤面の生成を除き、モデル作成から盤面と統計の取得まで計時した。
+
+| 比較先 | 両エンジンの並列設定 | abmseed | 比較先 |
+| --- | --- | ---: | ---: |
+| Mesa 3.5.3 | 4プロセス | 1.320 s | 467.040 s |
+| mesa-frames `8abb26f` | 4スレッド | 1.243 s | 270.364 s |
+
+Mesaの計時には子プロセスへの入力と結果の転送を含む。mesa-framesではPolars 2.2.0の内部スレッドを1本に固定した。いずれも1組の予備計測で、一部の時間に別の検証も動いていた。[Mesaの生データ](mesa-200.csv)・[mesa-framesの生データ](mesa-frames-200.csv)
+
+```sh
+python comparison/python/schelling.py --backend mesa --executor process --samples 1
+POLARS_MAX_THREADS=1 python comparison/python/schelling.py --backend mesa-frames --executor thread --samples 1
+python comparison/python/summarize_timings.py docs/mesa-200.csv docs/mesa-frames-200.csv docs/numpy-comparison.csv
+```
+
+NumPyとの10組の比較では、ペアごとの速度比の中央値が3.37倍、95%区間が3.32〜3.40倍だった。Mesaとmesa-framesの定常時の速度比を推定するには、それぞれ同じ手順で `--samples 10` 以上の計測が必要。

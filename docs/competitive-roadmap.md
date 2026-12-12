@@ -107,5 +107,5 @@ C2の受け入れ例は初回実験のseed 75。個体4の隣人は8人中3人�
 | C1・C2 | 外部Rustクレートのモデル、分居モデルの版付き実験記録・再生を確認 |
 | C3・v0.3 | Flockingに加え、経由点付きの群集モデルを実装。群集シナリオの最終状態をRust・Python・Wasmで照合。外部モデルのバインディングも3環境で一致。ブラウザ操作はCIに追加 |
 | A1・A4〜A6 | krABMaga 0.6.2を固定。16²・256²の100ステップで両実装を照合し、256²で速度とピークRSSを計測。試行内並列1・2・4スレッドは256²で各100ステップを照合し、1024²でも100ステップを照合し、各スレッド数を1回ずつ計測 |
-| C4 | NumPyと200試行、Mesaとmesa-framesと小規模試行を照合。Agents.jl・Ark.jlは公開の逐次更新モデルを実測 |
+| C4 | NumPy・Mesa・mesa-framesと256²の200試行を照合し、同条件で計時。NumPyは10組、Mesaとmesa-framesは各1組の予備計測。Agents.jl・Ark.jlは公開の逐次更新モデルを実測 |
 | 評価版 | macOS arm64とLinux x86_64のwheel、WasmをCIで検証。Chromium・Firefoxのブラウザ操作をCIで確認。[第三者の利用実験](evaluation-protocol.md)は採点用ツールを検証済みで、参加者による計測が残る |
