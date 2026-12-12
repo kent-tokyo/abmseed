@@ -1,6 +1,8 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+mod statistics;
+pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
 pub trait Model {
     type Output;
@@ -11,6 +13,18 @@ pub trait Model {
             self.step();
         }
         self.observe()
+    }
+
+    /// Observe after each completed step, passing the one-based step number.
+    /// A zero-step run does not call the observer or change model state.
+    fn run_observed(&mut self, steps: u32, mut observer: impl FnMut(u32, Self::Output))
+    where
+        Self: Sized,
+    {
+        for step in 1..=steps {
+            self.step();
+            observer(step, self.observe());
+        }
     }
 }
 
@@ -164,5 +178,25 @@ mod tests {
         assert!((mean / large - 1.0 / 3.0).abs() < 1e-15);
         assert!(lower.is_finite() && upper.is_finite());
         assert_eq!(paired_interval(&[f64::INFINITY], 0), None);
+    }
+    #[test]
+    fn observed_run_records_each_completed_step() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(5);
+        let mut observations = Vec::new();
+        counter.run_observed(0, |step, value| observations.push((step, value)));
+        assert_eq!(counter.observe(), 5);
+        counter.run_observed(3, |step, value| observations.push((step, value)));
+        assert_eq!(observations, [(1, 6), (2, 7), (3, 8)]);
+        assert_eq!(counter.observe(), 8);
     }
 }
