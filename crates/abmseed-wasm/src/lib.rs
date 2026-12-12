@@ -3,6 +3,17 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Return Cohen's dz for matched treatment-minus-baseline differences as JSON.
+#[wasm_bindgen]
+pub fn paired_effect_size(baseline: Vec<f64>, treatment: Vec<f64>) -> Result<String, String> {
+    let result =
+        m::paired_effect_size(&baseline, &treatment).ok_or("invalid pairs or zero variance")?;
+    Ok(serde_json::json!({"observations": result.observations,
+        "mean_difference": result.mean_difference, "sample_stddev": result.sample_stddev,
+        "cohen_dz": result.cohen_dz})
+    .to_string())
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 

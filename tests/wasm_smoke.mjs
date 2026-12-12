@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, paired_effect_size } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const effect = JSON.parse(paired_effect_size(Float64Array.of(1,1,1), Float64Array.of(2,3,4)));
+assert.equal(effect.observations, 3);
+assert.ok(Math.abs(effect.mean_difference - 2) < 1e-15);
+assert.ok(Math.abs(effect.sample_stddev - 1) < 1e-15);
+assert.ok(Math.abs(effect.cohen_dz - 2) < 1e-15);
+assert.throws(() => paired_effect_size(Float64Array.of(0,0), Float64Array.of(1,1)), /zero variance/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
