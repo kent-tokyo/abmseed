@@ -154,6 +154,21 @@ Wasmでも `new Crowd(configJson, peopleJson)` で同じシナリオを作成で
 
 RustのCLIから記録をファイルに保存して再生できます。
 
+Pythonでは実行途中のSchellingモデルを保存し、同じバージョンで再開できます。チェックポイントには個体ID、seed、時刻、直前の移動数が含まれます。
+
+```python
+import json
+import abmseed
+
+town = abmseed.Schelling(100, 100, 80, 40, 17)
+town.step(50)
+with open("checkpoint.json", "w") as f:
+    json.dump(town.checkpoint(), f)
+with open("checkpoint.json") as f:
+    resumed = abmseed.Schelling.from_checkpoint(json.load(f))
+print(resumed.step(50))
+```
+
 ```sh
 cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
 cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json

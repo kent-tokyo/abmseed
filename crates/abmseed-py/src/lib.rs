@@ -35,6 +35,22 @@ impl Schelling {
     fn snapshot<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, self.0.snapshot())
     }
+    /// Return a JSON-serializable checkpoint with stable agent IDs.
+    fn checkpoint<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, m::json(&self.0.checkpoint()))
+    }
+    /// Restore a checkpoint previously returned by checkpoint().
+    #[staticmethod]
+    fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json: String = checkpoint
+            .py()
+            .import("json")?
+            .call_method1("dumps", (checkpoint,))?
+            .extract()?;
+        let checkpoint: m::SchellingCheckpoint = serde_json::from_str(&json)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        Ok(Self(value(m::Schelling::from_checkpoint(checkpoint))?))
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
