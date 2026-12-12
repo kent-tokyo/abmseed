@@ -58,6 +58,10 @@ impl Schelling {
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
     }
+    /// Row-major cell index for each stable agent ID.
+    pub fn agent_positions(&self) -> Vec<u32> {
+        self.0.agent_positions().to_vec()
+    }
     /// Serialize the current simulation state as JSON.
     pub fn checkpoint(&self) -> String {
         m::json(&self.0.checkpoint())
@@ -110,6 +114,31 @@ pub fn exchange(population: u32, minimum: u64, seed: u64, steps: u32) -> Result<
     Ok(m::json(
         &m::Exchange::new(population, minimum, seed)?.run(steps),
     ))
+}
+
+#[wasm_bindgen]
+pub struct Exchange(m::Exchange);
+
+#[wasm_bindgen]
+impl Exchange {
+    #[wasm_bindgen(constructor)]
+    pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Exchange, String> {
+        Ok(Self(m::Exchange::new(population, minimum, seed)?))
+    }
+    pub fn step(&mut self, steps: u32) -> String {
+        m::json(&self.0.run(steps))
+    }
+    pub fn balances(&self) -> Vec<u64> {
+        self.0.balances().to_vec()
+    }
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Exchange, String> {
+        let checkpoint: m::ExchangeCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Exchange::from_checkpoint(checkpoint)?))
+    }
 }
 #[wasm_bindgen]
 pub fn market(buyers: u32, stock: u32, seed: u64, events: u32) -> Result<String, String> {
@@ -166,6 +195,16 @@ impl Flock {
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
     }
+    /// Serialize the current flock state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a checkpoint created by the same engine version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Flock, String> {
+        let checkpoint: m::FlockCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Flock::from_checkpoint(checkpoint)?))
+    }
     pub fn neighbors(&self, id: usize) -> Result<Vec<u32>, String> {
         Ok(self
             .0
@@ -201,6 +240,24 @@ pub fn create_record(
 pub fn replay_record(record: &str) -> Result<String, String> {
     let record: m::ExperimentRecord = serde_json::from_str(record).map_err(|e| e.to_string())?;
     Ok(m::json(&record.replay()?))
+}
+
+/// Attach caller-supplied source provenance to a JSON experiment record.
+#[wasm_bindgen]
+pub fn create_envelope(record: &str, revision: String, dirty: bool) -> Result<String, String> {
+    let record: m::ExperimentRecord =
+        serde_json::from_str(record).map_err(|error| error.to_string())?;
+    Ok(m::json(&m::ExperimentEnvelope::new(
+        record, revision, dirty,
+    )?))
+}
+
+/// Replay a JSON envelope after validating its format and revision syntax.
+#[wasm_bindgen]
+pub fn replay_envelope(envelope: &str) -> Result<String, String> {
+    let envelope: m::ExperimentEnvelope =
+        serde_json::from_str(envelope).map_err(|error| error.to_string())?;
+    Ok(m::json(&envelope.replay()?))
 }
 
 #[cfg(feature = "demo")]
