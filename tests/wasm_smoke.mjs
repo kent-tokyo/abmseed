@@ -1,11 +1,23 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Flock, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
+const seriesTown = new Schelling(19, 13, 80, 45, seed);
+const stepTown = new Schelling(19, 13, 80, 45, seed);
+assert.deepEqual(JSON.parse(seriesTown.step_series(0)), []);
+assert.deepEqual(JSON.parse(seriesTown.step_series(4)), Array.from({length: 4}, () => JSON.parse(stepTown.step(1))));
+seriesTown.free();
+stepTown.free();
+const boids = Float64Array.of(1,1,0.5,0, 2,2,0,0.5);
+const seriesFlock = new Flock(10,10,2,1,1,0.1,boids);
+const stepFlock = new Flock(10,10,2,1,1,0.1,boids);
+assert.deepEqual(JSON.parse(seriesFlock.step_series(3)), Array.from({length: 3}, () => JSON.parse(stepFlock.step(1))));
+seriesFlock.free();
+stepFlock.free();
 assert.deepEqual(JSON.parse(small.first_divergence(20, 5)), expected.divergence);
 assert.deepEqual(JSON.parse(small.step_traced()), expected.actions);
 assert.deepEqual([...small.snapshot()], expected.small);
@@ -30,6 +42,11 @@ assert.throws(() => wasmReplay(JSON.stringify(record)), /random algorithm mismat
 
 const crowdCase = JSON.parse(readFileSync("tests/crowd.json", "utf8"));
 const crowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
+const seriesCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
+const stepCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
+assert.deepEqual(JSON.parse(seriesCrowd.step_series(3)), Array.from({length: 3}, () => JSON.parse(stepCrowd.step(1))));
+seriesCrowd.free();
+stepCrowd.free();
 assert.deepEqual(JSON.parse(crowd.step(20)), expected.crowd);
 assert.deepEqual(JSON.parse(crowd.snapshot()), expected.crowd_states);
 crowd.free();
