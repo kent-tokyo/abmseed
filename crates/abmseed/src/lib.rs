@@ -5,7 +5,7 @@ mod online_statistics;
 mod parameter_grid;
 pub use online_statistics::OnlineStatistics;
 mod calibration;
-pub use calibration::{ErrorMetrics, error_metrics};
+pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
 mod quantile;
 pub use quantile::quantiles;
 mod correlation;
