@@ -4,6 +4,20 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+graph = a.Graph()
+assert [graph.add_node() for _ in range(3)] == [0, 1, 2]
+assert graph.add_edge(0, 2) and graph.add_edge(0, 1)
+assert not graph.add_edge(1, 0)
+assert graph.neighbors(0) == [1, 2] and graph.neighbors(2) == [0]
+assert graph.node_count == 3 and graph.edge_count == 2
+assert graph.remove_edge(2, 0) and not graph.remove_edge(2, 0)
+try:
+    graph.add_edge(0, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid graph edge accepted")
+assert graph.edge_count == 1
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)

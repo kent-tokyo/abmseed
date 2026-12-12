@@ -10,6 +10,41 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// An undirected graph with stable node IDs and sorted neighbors.
+#[pyclass(module = "abmseed")]
+struct Graph(m::Graph);
+
+#[pymethods]
+impl Graph {
+    #[new]
+    fn new() -> Self {
+        Self(m::Graph::new())
+    }
+    fn add_node(&mut self) -> PyResult<u32> {
+        value(self.0.add_node())
+    }
+    fn add_edge(&mut self, a: u32, b: u32) -> PyResult<bool> {
+        value(self.0.add_edge(a, b))
+    }
+    fn remove_edge(&mut self, a: u32, b: u32) -> PyResult<bool> {
+        value(self.0.remove_edge(a, b))
+    }
+    fn neighbors(&self, node: u32) -> PyResult<Vec<u32>> {
+        self.0
+            .neighbors(node)
+            .map(|nodes| nodes.iter().copied().collect())
+            .ok_or_else(|| PyValueError::new_err("invalid node ID"))
+    }
+    #[getter]
+    fn node_count(&self) -> usize {
+        self.0.node_count()
+    }
+    #[getter]
+    fn edge_count(&self) -> usize {
+        self.0.edge_count()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -189,6 +224,7 @@ impl Crowd {
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<Graph>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
