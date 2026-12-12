@@ -49,6 +49,7 @@ Python 3.10以降とmaturinを使います。開発用の仮想環境にイン�
 ```sh
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
 python -m pip install target/wheels/*.whl
+python -c "import abmseed; abmseed.self_check()"
 ```
 
 ```python
