@@ -1,0 +1,42 @@
+"""Score each candidate against an observed final neighbor share.
+
+The score is mean absolute error over all specified model seeds. A candidate
+with any undefined share has a null score and reports its valid/total counts.
+This is one aggregate target, not validation against individual observations.
+"""
+import json
+import math
+import sys
+
+
+def score(evaluation, observed):
+    if isinstance(observed, bool) or not isinstance(observed, (int, float)) or not math.isfinite(observed) or not 0 <= observed <= 1:
+        raise ValueError('observed share must be finite and between 0 and 1')
+    if evaluation['format_version'] != 1 or not evaluation['seeds']:
+        raise ValueError('invalid evaluation')
+    scored = []
+    for candidate in evaluation['candidates']:
+        outcomes = candidate['outcomes']
+        if [o['seed'] for o in outcomes] != evaluation['seeds']:
+            raise ValueError('candidate seed order does not match evaluation')
+        errors = []
+        for row in outcomes:
+            value = row['statistics']['same_neighbor_share']
+            if value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
+                raise ValueError('neighbor share is invalid')
+            errors.append(abs(value - observed))
+        scored.append({'index': candidate['index'], 'parameters': candidate['parameters'],
+                       'mean_absolute_error': math.fsum(errors) / len(errors) if len(errors) == len(outcomes) else None,
+                       'valid': len(errors), 'total': len(outcomes)})
+    return {'format_version': 1, 'observed_share': observed, 'evaluation': evaluation, 'scores': scored}
+
+
+def main():
+    spec = json.load(sys.stdin)
+    json.dump(score(spec['evaluation'], spec['observed_share']), sys.stdout, indent=2, allow_nan=False)
+    sys.stdout.write('\n')
+
+
+if __name__ == '__main__': main()
