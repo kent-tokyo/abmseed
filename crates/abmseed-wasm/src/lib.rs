@@ -3,6 +3,42 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Incremental mean and variance of finite observations.
+#[wasm_bindgen]
+pub struct OnlineStatistics(m::OnlineStatistics);
+
+#[wasm_bindgen]
+impl OnlineStatistics {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self(m::OnlineStatistics::new())
+    }
+    pub fn push(&mut self, observation: f64) -> Result<(), String> {
+        Ok(self.0.push(observation)?)
+    }
+    #[wasm_bindgen(getter)]
+    pub fn count(&self) -> u64 {
+        self.0.count()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn mean(&self) -> Option<f64> {
+        self.0.mean()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn population_variance(&self) -> Option<f64> {
+        self.0.population_variance()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn sample_variance(&self) -> Option<f64> {
+        self.0.sample_variance()
+    }
+}
+impl Default for OnlineStatistics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
