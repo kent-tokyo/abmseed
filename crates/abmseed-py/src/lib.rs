@@ -10,6 +10,30 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Bootstrap matched treatment-minus-baseline differences.
+#[pyfunction]
+fn paired_bootstrap(
+    py: Python<'_>,
+    baseline: Vec<f64>,
+    treatment: Vec<f64>,
+    seed: u64,
+    confidence: f64,
+    resamples: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = py
+        .detach(|| m::paired_bootstrap_interval(&baseline, &treatment, seed, confidence, resamples))
+        .ok_or_else(|| {
+            PyValueError::new_err("invalid paired observations or bootstrap settings")
+        })?;
+    decoded(
+        py,
+        serde_json::json!({"mean": result.mean, "lower": result.lower, "upper": result.upper,
+        "observations": result.observations, "confidence": result.confidence,
+        "resamples": result.resamples, "seed": seed.to_string()})
+        .to_string(),
+    )
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -194,6 +218,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(paired_bootstrap, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
