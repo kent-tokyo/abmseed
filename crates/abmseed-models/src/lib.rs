@@ -9,6 +9,7 @@ pub use abmseed::PeriodicSpace2D;
 pub use abmseed::bootstrap_mean_interval;
 pub use abmseed::{GridSearchError, grid_search};
 pub use abmseed::OnlineStatistics;
+pub use abmseed::error_metrics;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use abmseed::{RankingError, rank_grid};
 pub use abmseed::{Schedule, Ticket};

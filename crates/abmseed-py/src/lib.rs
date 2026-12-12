@@ -414,6 +414,22 @@ impl OnlineStatistics {
     }
 }
 
+/// Compare paired simulated and observed values using bias, MAE, and RMSE.
+#[pyfunction]
+fn error_metrics(
+    py: Python<'_>,
+    simulated: Vec<f64>,
+    observed: Vec<f64>,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = value(py.detach(|| m::error_metrics(&simulated, &observed)))?;
+    decoded(
+        py,
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -900,6 +916,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(random_sample, module)?)?;
     module.add_function(wrap_pyfunction!(random_draws, module)?)?;
     module.add_function(wrap_pyfunction!(random_samples, module)?)?;
+    module.add_function(wrap_pyfunction!(error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;

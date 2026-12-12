@@ -142,6 +142,17 @@ except ValueError:
 else:
     raise AssertionError("invalid observation accepted")
 assert statistics.count == 8 and statistics.mean == 5.0
+errors = a.error_metrics([1, 4, 7], [2, 2, 4])
+assert errors["count"] == 3
+assert abs(errors["bias"] - 4 / 3) < 1e-15 and abs(errors["mae"] - 2) < 1e-15
+assert abs(errors["rmse"] - (14 / 3)**0.5) < 1e-15
+for simulated, observed in [([], []), ([1], []), ([float("nan")], [0])]:
+    try:
+        a.error_metrics(simulated, observed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid calibration data accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
