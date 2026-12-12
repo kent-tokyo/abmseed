@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, paired_effect_size, paired_bootstrap, weighted_error_metrics, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
+import init, { Crowd, pearson_correlation, paired_effect_size, paired_bootstrap, weighted_error_metrics, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
 import { MajorityGrid } from "../examples/web/majority_grid.mjs";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
@@ -141,6 +141,8 @@ assert.ok(Math.abs(effect.mean_difference - 2) < 1e-15);
 assert.ok(Math.abs(effect.sample_stddev - 1) < 1e-15);
 assert.ok(Math.abs(effect.cohen_dz - 2) < 1e-15);
 assert.throws(() => paired_effect_size(Float64Array.of(0,0), Float64Array.of(1,1)), /zero variance/);
+assert.ok(Math.abs(pearson_correlation(Float64Array.of(1,2,3), Float64Array.of(6,4,2)) + 1) < 1e-15);
+assert.throws(() => pearson_correlation(Float64Array.of(1,1), Float64Array.of(1,2)), /constant paired series/);
 const seed = 2n ** 64n - 1n;
 const flock = new Flock(10,10,2,1,1,0.1,Float64Array.of(1,1,0.5,0, 2,2,0,0.5));
 flock.step(17);

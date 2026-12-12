@@ -112,6 +112,12 @@ pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, 
     Ok(m::quantiles(&values, &probabilities)?)
 }
 
+/// Compute Pearson correlation of two matched finite series.
+#[wasm_bindgen]
+pub fn pearson_correlation(left: Vec<f64>, right: Vec<f64>) -> Result<f64, String> {
+    m::pearson_correlation(&left, &right).ok_or_else(|| "invalid or constant paired series".into())
+}
+
 fn series<M: Model>(model: &mut M, steps: u32) -> String
 where
     M::Output: serde::Serialize,
