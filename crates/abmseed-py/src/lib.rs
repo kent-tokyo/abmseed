@@ -72,6 +72,10 @@ impl DirectedGraph {
     fn remove_node(&mut self, node: u32) -> bool {
         self.0.remove_node(node)
     }
+    /// Follow outgoing edges to a shortest path, or None if disconnected.
+    fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
+        value(self.0.shortest_path(start, end))
+    }
     fn add_edge(&mut self, from: u32, to: u32) -> PyResult<bool> {
         value(self.0.add_edge(from, to))
     }
