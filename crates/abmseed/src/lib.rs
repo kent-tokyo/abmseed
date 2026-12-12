@@ -3,6 +3,8 @@
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod parameter_grid;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
+mod ranking;
+pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
 
 pub trait Model {
     type Output;
