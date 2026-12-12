@@ -128,6 +128,20 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid space center accepted")
+statistics = a.OnlineStatistics()
+assert statistics.count == 0 and statistics.mean is None
+assert statistics.sample_variance is None and statistics.population_variance is None
+for number in [2, 4, 4, 4, 5, 5, 7, 9]:
+    statistics.push(number)
+assert statistics.count == 8 and statistics.mean == 5.0
+assert statistics.population_variance == 4.0 and statistics.sample_variance == 32.0 / 7.0
+try:
+    statistics.push(float("nan"))
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid observation accepted")
+assert statistics.count == 8 and statistics.mean == 5.0
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)

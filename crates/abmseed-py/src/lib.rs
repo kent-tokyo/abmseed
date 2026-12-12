@@ -383,6 +383,37 @@ fn random_samples(
     }))
 }
 
+/// Incrementally compute the mean and variance of finite observations.
+#[pyclass(module = "abmseed")]
+struct OnlineStatistics(m::OnlineStatistics);
+
+#[pymethods]
+impl OnlineStatistics {
+    #[new]
+    fn new() -> Self {
+        Self(m::OnlineStatistics::new())
+    }
+    fn push(&mut self, observation: f64) -> PyResult<()> {
+        value(self.0.push(observation))
+    }
+    #[getter]
+    fn count(&self) -> u64 {
+        self.0.count()
+    }
+    #[getter]
+    fn mean(&self) -> Option<f64> {
+        self.0.mean()
+    }
+    #[getter]
+    fn population_variance(&self) -> Option<f64> {
+        self.0.population_variance()
+    }
+    #[getter]
+    fn sample_variance(&self) -> Option<f64> {
+        self.0.sample_variance()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -852,6 +883,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Graph>()?;
     module.add_class::<DirectedGraph>()?;
     module.add_class::<PeriodicSpace2D>()?;
+    module.add_class::<OnlineStatistics>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
