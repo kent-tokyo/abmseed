@@ -20,10 +20,10 @@ def create(evaluation, observed_share, limit):
 
 def inspect(envelope):
     payload = digest.verify(envelope)
-    if not isinstance(payload, dict) or payload.get('format_version') != 1 or payload.get('kind') != 'calibration-bundle':
+    if not isinstance(payload, dict) or type(payload.get('format_version')) is not int or payload.get('format_version') != 1 or payload.get('kind') != 'calibration-bundle':
         raise ValueError('unsupported calibration bundle')
     expected = create(payload['evaluation'], payload['observed_share'], payload['limit'])['payload']
-    if payload != expected:
+    if digest.canonical(payload) != digest.canonical(expected):
         raise ValueError('bundle derived data differs from evaluation')
     return payload
 

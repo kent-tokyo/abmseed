@@ -32,7 +32,10 @@ def design(spec):
             raise ValueError('dimension names must be nonempty and unique')
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (low, high)):
             raise ValueError('bounds must be finite numbers')
-        low, high = float(low), float(high)
+        try:
+            low, high = float(low), float(high)
+        except OverflowError as exc:
+            raise ValueError('bounds must be finite numbers') from exc
         if not math.isfinite(low) or not math.isfinite(high) or low >= high:
             raise ValueError('bounds must be finite and strictly increasing')
         axes.append((name, low, high))

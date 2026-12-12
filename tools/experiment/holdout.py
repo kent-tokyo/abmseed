@@ -24,7 +24,16 @@ def evaluate_holdout(ranking, training, seeds):
         if not 0 <= seed < 2**64:
             raise ValueError('seed is outside the u64 range')
         parsed.append(seed)
-    if len(set(parsed)) != len(parsed) or set(map(str, parsed)) & set(training['seeds']):
+    training_seeds = training['seeds']
+    if not isinstance(training_seeds, list) or not training_seeds:
+        raise ValueError('training seeds must be a nonempty array')
+    for raw in training_seeds:
+        if not isinstance(raw, str) or not raw.isascii() or not raw.isdecimal():
+            raise ValueError('training seed must be canonical u64 text')
+        seed = int(raw)
+        if not 0 <= seed < 2**64 or str(seed) != raw:
+            raise ValueError('training seed must be canonical u64 text')
+    if len(set(parsed)) != len(parsed) or set(map(str, parsed)) & set(training_seeds):
         raise ValueError('holdout seeds must be distinct and disjoint from training')
     entries = training['candidates']
     ids = [c['index'] for c in entries]
