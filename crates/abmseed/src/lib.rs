@@ -46,9 +46,91 @@ pub fn paired_interval(differences: &[f64], seed: u64) -> Option<(f64, f64, f64)
         means[974],
     ))
 }
+/// An observation pair. Duplicate seeds remain separate observations in input order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObservationPair<T> {
+    pub seed: u64,
+    pub baseline: T,
+    pub treatment: T,
+    pub difference: Option<f64>,
+}
+
+/// Run matching seed pairs. Missing or non-finite measurements are excluded
+/// from the interval, but remain visible in the individual results.
+pub fn compare_models<M, E>(
+    seeds: &[u64],
+    steps: u32,
+    build: impl Fn(u64, bool) -> Result<M, E> + Sync + Send,
+    metric: impl Fn(&M::Output) -> Option<f64> + Sync + Send,
+) -> Result<Vec<ObservationPair<M::Output>>, E>
+where
+    M: Model,
+    M::Output: Send,
+    E: Send,
+{
+    sweep(seeds, |seed| {
+        let baseline = build(seed, false)?.run(steps);
+        let treatment = build(seed, true)?.run(steps);
+        let difference = metric(&baseline)
+            .zip(metric(&treatment))
+            .map(|(a, b)| b - a)
+            .filter(|x| x.is_finite());
+        Ok(ObservationPair {
+            seed,
+            baseline,
+            treatment,
+            difference,
+        })
+    })
+    .into_iter()
+    .collect()
+}
+
+pub fn compare_interval<T>(pairs: &[ObservationPair<T>], seed: u64) -> Option<(f64, f64, f64)> {
+    let differences: Vec<_> = pairs.iter().filter_map(|p| p.difference).collect();
+    paired_interval(&differences, seed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    struct Constant(f64);
+    impl Model for Constant {
+        type Output = f64;
+        fn step(&mut self) {}
+        fn observe(&self) -> f64 {
+            self.0
+        }
+    }
+    #[test]
+    fn generic_comparison_preserves_pairs_and_excludes_missing() {
+        let pairs = compare_models(
+            &[3, 1, 3],
+            2,
+            |seed, treatment| Ok::<_, ()>(Constant(seed as f64 + f64::from(treatment))),
+            |v| if *v == 1.0 { None } else { Some(*v) },
+        )
+        .unwrap();
+        assert_eq!(pairs.iter().map(|p| p.seed).collect::<Vec<_>>(), [3, 1, 3]);
+        assert_eq!(
+            pairs.iter().map(|p| p.difference).collect::<Vec<_>>(),
+            [Some(1.0), None, Some(1.0)]
+        );
+        assert_eq!(compare_interval(&pairs, 7), Some((1.0, 1.0, 1.0)));
+        let failed = compare_models(
+            &[1, 2],
+            1,
+            |seed, _| {
+                if seed == 2 {
+                    Err("bad seed")
+                } else {
+                    Ok(Constant(0.0))
+                }
+            },
+            |v| Some(*v),
+        );
+        assert_eq!(failed.unwrap_err(), "bad seed");
+    }
     #[test]
     fn pairs_and_order() {
         assert_eq!(paired_interval(&[], 4), None);

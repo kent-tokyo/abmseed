@@ -22,3 +22,16 @@ except ValueError as exc:
 else:
     raise AssertionError("width < 3 accepted")
 print("Python matches Rust")
+
+record = a.create_record(256, 256, 80, [30, 40], 75, 2)
+assert record["seed"] == "75"
+replay = a.replay_record(record)
+assert replay["first_decision"]["baseline"]["id"] == 4
+assert replay["first_decision"]["tick"] == 1
+record["rng"] = "unsupported"
+try:
+    a.replay_record(record)
+except ValueError as exc:
+    assert "random algorithm mismatch" in str(exc)
+else:
+    raise AssertionError("incompatible record accepted")

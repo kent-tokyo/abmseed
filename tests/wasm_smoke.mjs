@@ -18,3 +18,12 @@ assert.throws(() => new Schelling(2,3,80,40,seed), /invalid grid dimensions/);
 small.free();
 town.free();
 console.log("Wasm matches Rust");
+
+const {create_record: wasmCreate, replay_record: wasmReplay} = await import("../target/web/abmseed.js");
+const record = JSON.parse(wasmCreate(256,256,80,Uint8Array.of(30,40),75n,2));
+assert.equal(record.seed, "75");
+const replay = JSON.parse(wasmReplay(JSON.stringify(record)));
+assert.equal(replay.first_decision.baseline.id, 4);
+assert.equal(replay.first_decision.tick, 1);
+record.rng = "unsupported";
+assert.throws(() => wasmReplay(JSON.stringify(record)), /random algorithm mismatch/);

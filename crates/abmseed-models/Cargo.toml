@@ -14,3 +14,4 @@ rayon = { workspace = true, optional = true }
 [features]
 parallel = ["abmseed/parallel", "dep:rayon"]
 external-scheduler = []
+profiling = []

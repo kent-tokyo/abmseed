@@ -154,12 +154,31 @@ impl Schelling {
     }
     fn prepare(&mut self) {
         self.vacant.clear();
+        #[cfg(feature = "parallel")]
+        if self.parallel && self.cells.len() >= 65_536 {
+            use rayon::prelude::*;
+            let chunks: Vec<Vec<u32>> = self
+                .cells
+                .par_chunks(8192)
+                .enumerate()
+                .map(|(chunk, cells)| {
+                    cells
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(offset, &cell)| {
+                            (cell == 0).then_some((chunk * 8192 + offset) as u32)
+                        })
+                        .collect()
+                })
+                .collect();
+            self.vacant.extend(chunks.into_iter().flatten());
+            return;
+        }
         self.vacant.extend(
             self.cells
                 .iter()
                 .enumerate()
-                .filter(|&(_, &g)| g == 0)
-                .map(|(i, _)| i as u32),
+                .filter_map(|(i, &cell)| (cell == 0).then_some(i as u32)),
         );
     }
     fn advance(&mut self, trace: bool) -> Vec<Decision> {
@@ -195,6 +214,34 @@ impl Schelling {
         }
         self.apply();
         history
+    }
+    /// Measure phases separately. Intended for diagnosis, not throughput timing.
+    #[cfg(feature = "profiling")]
+    pub fn step_profiled(&mut self) -> [std::time::Duration; 4] {
+        use std::time::Instant;
+        let start = Instant::now();
+        self.prepare();
+        let prepare = start.elapsed();
+        let start = Instant::now();
+        let mut proposals = std::mem::take(&mut self.proposals);
+        let propose = |(id, out): (usize, &mut u32)| *out = self.propose(id);
+        #[cfg(feature = "parallel")]
+        if self.parallel {
+            use rayon::prelude::*;
+            proposals.par_iter_mut().enumerate().for_each(propose);
+        } else {
+            proposals.iter_mut().enumerate().for_each(propose);
+        }
+        #[cfg(not(feature = "parallel"))]
+        proposals.iter_mut().enumerate().for_each(propose);
+        self.proposals = proposals;
+        let propose = start.elapsed();
+        let start = Instant::now();
+        self.resolve();
+        let resolve = start.elapsed();
+        let start = Instant::now();
+        self.apply();
+        [prepare, propose, resolve, start.elapsed()]
     }
     pub fn step_traced(&mut self) -> Vec<Decision> {
         self.advance(true)

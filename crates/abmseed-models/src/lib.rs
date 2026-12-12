@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 mod schelling;
-pub use abmseed::{Model, paired_interval, sweep};
+pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use schelling::{Decision, Schelling, Stats};
 mod economy;
 pub use economy::{Event, Exchange, Market, MarketStats, Wealth};
@@ -90,3 +90,9 @@ mod tests {
         assert_eq!(compare(4, 4, 0, [0, 40], &[9], 1).unwrap().valid, 0);
     }
 }
+
+mod flocking;
+pub use flocking::{Boid, Flock, FlockConfig, FlockStats};
+
+mod experiment;
+pub use experiment::{Divergence, ExperimentRecord, Replay};

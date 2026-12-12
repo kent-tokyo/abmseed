@@ -95,5 +95,86 @@ pub fn market(buyers: u32, stock: u32, seed: u64, events: u32) -> Result<String,
     ))
 }
 
+#[wasm_bindgen]
+pub struct Flock(m::Flock);
+#[wasm_bindgen]
+impl Flock {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: f64,
+        height: f64,
+        radius: f64,
+        separation: f64,
+        speed: f64,
+        dt: f64,
+        boids: Vec<f64>,
+    ) -> Result<Self, String> {
+        if !boids.len().is_multiple_of(4) {
+            return Err("boids require x,y,vx,vy".into());
+        }
+        let config = m::FlockConfig {
+            width,
+            height,
+            radius,
+            separation,
+            speed,
+            dt,
+        };
+        let boids = boids
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| m::Boid {
+                x: b[0],
+                y: b[1],
+                vx: b[2],
+                vy: b[3],
+            })
+            .collect();
+        Ok(Self(m::Flock::new(config, boids)?))
+    }
+    pub fn step(&mut self, steps: u32) -> String {
+        m::json(&self.0.run(steps))
+    }
+    pub fn snapshot(&self) -> String {
+        m::json(&self.0.snapshot())
+    }
+    pub fn neighbors(&self, id: usize) -> Result<Vec<u32>, String> {
+        Ok(self
+            .0
+            .neighbors(id)
+            .ok_or("invalid boid id")?
+            .into_iter()
+            .map(|v| v as u32)
+            .collect())
+    }
+}
+#[wasm_bindgen]
+pub fn create_record(
+    width: u32,
+    height: u32,
+    density: u32,
+    thresholds: Vec<u8>,
+    seed: u64,
+    steps: u32,
+) -> Result<String, String> {
+    let thresholds = thresholds
+        .try_into()
+        .map_err(|_| "expected two thresholds")?;
+    Ok(m::json(&m::ExperimentRecord::new(
+        width,
+        height,
+        pct(density)?,
+        thresholds,
+        seed,
+        steps,
+    )?))
+}
+#[wasm_bindgen]
+pub fn replay_record(record: &str) -> Result<String, String> {
+    let record: m::ExperimentRecord = serde_json::from_str(record).map_err(|e| e.to_string())?;
+    Ok(m::json(&record.replay()?))
+}
+
 #[cfg(feature = "demo")]
 mod demo;

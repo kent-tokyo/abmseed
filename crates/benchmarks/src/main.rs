@@ -24,6 +24,20 @@ fn main() {
     };
     println!("side={side},threads={}", rayon::current_num_threads());
     assert_eq!(run(17, 40, false), run(17, 40, true));
+    for parallel in [false, true] {
+        let mut town = Schelling::new(side, side, 80, 40, 17).unwrap();
+        town.set_parallel(parallel);
+        let mut phases = [std::time::Duration::ZERO; 4];
+        for _ in 0..100 {
+            for (total, duration) in phases.iter_mut().zip(town.step_profiled()) {
+                *total += duration;
+            }
+        }
+        println!(
+            "profile_parallel={parallel}, prepare_propose_resolve_apply_us={:?}",
+            phases.map(|d| d.as_micros())
+        );
+    }
     measure("serial", || run(17, 40, false));
     measure("parallel", || run(17, 40, true));
     measure("market_1M", || {

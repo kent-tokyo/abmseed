@@ -6,6 +6,6 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-abmseed-models = { workspace = true, features = ["parallel"] }
+abmseed-models = { workspace = true, features = ["parallel", "profiling"] }
 abmseed = { workspace = true, features = ["parallel"] }
 rayon.workspace = true

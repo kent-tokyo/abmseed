@@ -98,3 +98,35 @@ node tests/wasm_smoke.mjs
 - [競合比較と次の12週間の実装計画](docs/competitive-roadmap.md)
 - [計測条件・検証結果](docs/measurements.md)
 - [開発計画](docs/abm-plan.md) にあるAPIの例は設計案です。現在使える呼び出しはこのREADMEを参照してください。
+
+## 連続空間の群れモデル（試作）
+
+`abmseed_models::Flock` は2次元の周期境界上で、近隣への接近、速度の一致、近距離での分離を同期更新します。近傍探索には格子で区切った空間索引を使います。Pythonでは次のように実行できます。
+
+```python
+import abmseed
+flock = abmseed.Flock(10., 8., 3., 1., 2., 0.1,
+                      [(9.95, 1., 1., 0.), (0.2, 1., 0.5, 0.)])
+print(flock.neighbors(0))
+print(flock.step(10))
+print(flock.snapshot())
+```
+
+引数は順に幅、高さ、近傍半径、分離半径、最大速度、時間刻み、個体の `(x, y, vx, vy)` です。個体は点として扱い、分離は近接を避ける速度調整です。重なりを防ぐ衝突解決、障害物や出口、避難行動は未対応です。群衆の安全性や避難時間を評価するモデルとしては検証していません。
+
+## 対比較と実験の再生
+
+Rustの `compare_models` は任意の `Model` に対して同じseedの2条件を実行します。`examples/exchange_comparison.rs` は富の交換条件を変更する例です。重複seedは個別に保持し、欠測や非有限の差は区間計算から除外します。
+
+分居モデルは実験条件を記録して再生できます。
+
+```python
+import abmseed
+record = abmseed.create_record(256, 256, 80, [30, 40], 75, 100)
+result = abmseed.replay_record(record)
+print(result["first_decision"], result["first_movement"])
+```
+
+記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
+
+独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、モデルの状態更新と条件比較を実行できます。

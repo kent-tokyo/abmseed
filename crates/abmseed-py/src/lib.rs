@@ -98,9 +98,80 @@ fn market(
         }))?),
     )
 }
+#[pyclass(module = "abmseed")]
+struct Flock(m::Flock);
+#[pymethods]
+impl Flock {
+    #[new]
+    fn new(
+        width: f64,
+        height: f64,
+        radius: f64,
+        separation: f64,
+        speed: f64,
+        dt: f64,
+        boids: Vec<(f64, f64, f64, f64)>,
+    ) -> PyResult<Self> {
+        let config = m::FlockConfig {
+            width,
+            height,
+            radius,
+            separation,
+            speed,
+            dt,
+        };
+        let boids = boids
+            .into_iter()
+            .map(|(x, y, vx, vy)| m::Boid { x, y, vx, vy })
+            .collect();
+        Ok(Self(value(m::Flock::new(config, boids))?))
+    }
+    fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, m::json(&self.0.snapshot()))
+    }
+    fn neighbors(&self, id: usize) -> PyResult<Vec<usize>> {
+        self.0
+            .neighbors(id)
+            .ok_or_else(|| PyValueError::new_err("invalid boid id"))
+    }
+}
+#[pyfunction]
+fn create_record(
+    py: Python<'_>,
+    width: u32,
+    height: u32,
+    density: u8,
+    thresholds: [u8; 2],
+    seed: u64,
+    steps: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    decoded(
+        py,
+        m::json(&value(m::ExperimentRecord::new(
+            width, height, density, thresholds, seed, steps,
+        ))?),
+    )
+}
+#[pyfunction]
+fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    let json: String = py
+        .import("json")?
+        .call_method1("dumps", (record,))?
+        .extract()?;
+    let record: m::ExperimentRecord =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let result = value(py.detach(|| record.replay()))?;
+    decoded(py, m::json(&result))
+}
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<Flock>()?;
+    module.add_function(wrap_pyfunction!(create_record, module)?)?;
+    module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
