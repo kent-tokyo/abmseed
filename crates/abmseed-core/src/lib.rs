@@ -47,6 +47,20 @@ impl Grid {
     pub fn area(self) -> u32 {
         self.width * self.height
     }
+    /// Convert in-bounds coordinates to a row-major cell index.
+    pub fn index(self, x: u32, y: u32) -> Option<u32> {
+        if x >= self.width || y >= self.height {
+            return None;
+        }
+        Some(y * self.width + x)
+    }
+    /// Convert a row-major cell index to in-bounds coordinates.
+    pub fn coordinates(self, cell: u32) -> Option<(u32, u32)> {
+        if cell >= self.area() {
+            return None;
+        }
+        Some((cell % self.width, cell / self.width))
+    }
     pub fn width(self) -> u32 {
         self.width
     }
@@ -165,5 +179,18 @@ mod tests {
         assert_eq!(g.neighbors(0), Some([11, 8, 9, 3, 1, 7, 4, 5]));
         assert_eq!(g.neighbors(12), None);
         assert!(Grid::new(u32::MAX, 3).is_err());
+    }
+    #[test]
+    fn grid_coordinates_round_trip_and_reject_out_of_bounds() {
+        let grid = Grid::new(4, 3).unwrap();
+        for y in 0..3 {
+            for x in 0..4 {
+                let index = grid.index(x, y).unwrap();
+                assert_eq!(grid.coordinates(index), Some((x, y)));
+            }
+        }
+        assert_eq!(grid.index(4, 0), None);
+        assert_eq!(grid.index(0, 3), None);
+        assert_eq!(grid.coordinates(12), None);
     }
 }
