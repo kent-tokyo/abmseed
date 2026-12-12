@@ -2,12 +2,36 @@
 use abmseed_models as m;
 use m::Model;
 use pyo3::types::PyBytes;
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::{
+    exceptions::{PyRuntimeError, PyValueError},
+    prelude::*,
+};
 fn value<T>(r: Result<T, &'static str>) -> PyResult<T> {
     r.map_err(PyValueError::new_err)
 }
 fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
+}
+
+/// Verify a small deterministic simulation after installation.
+#[pyfunction]
+fn self_check(py: Python<'_>) -> PyResult<()> {
+    let ok = py.detach(|| {
+        let mut town = m::Schelling::from_cells(3, 3, vec![1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
+            .map_err(PyRuntimeError::new_err)?;
+        town.step();
+        Ok::<_, PyErr>(
+            town.snapshot() == [1, 0, 2, 2, 2, 2, 0, 1, 0]
+                && town.agent_positions() == [0, 7, 2, 3, 4, 5]
+                && town.observe().moves == 1,
+        )
+    })?;
+    if !ok {
+        return Err(PyRuntimeError::new_err(
+            "abmseed installation self-check failed",
+        ));
+    }
+    Ok(())
 }
 
 #[pyclass(module = "abmseed")]
@@ -194,6 +218,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(self_check, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())

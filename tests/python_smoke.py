@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import abmseed as a
 
+assert a.self_check() is None
+
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
