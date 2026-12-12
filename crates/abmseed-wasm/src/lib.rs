@@ -3,6 +3,50 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// An undirected graph with stable node IDs and sorted neighbors.
+#[wasm_bindgen]
+pub struct Graph(m::Graph);
+
+#[wasm_bindgen]
+impl Graph {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self(m::Graph::new())
+    }
+    pub fn add_node(&mut self) -> Result<u32, String> {
+        Ok(self.0.add_node()?)
+    }
+    pub fn add_edge(&mut self, a: u32, b: u32) -> Result<bool, String> {
+        Ok(self.0.add_edge(a, b)?)
+    }
+    pub fn remove_edge(&mut self, a: u32, b: u32) -> Result<bool, String> {
+        Ok(self.0.remove_edge(a, b)?)
+    }
+    pub fn neighbors(&self, node: u32) -> Result<Vec<u32>, String> {
+        Ok(self
+            .0
+            .neighbors(node)
+            .ok_or("invalid node ID")?
+            .iter()
+            .copied()
+            .collect())
+    }
+    #[wasm_bindgen(getter)]
+    pub fn node_count(&self) -> usize {
+        self.0.node_count()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn edge_count(&self) -> usize {
+        self.0.edge_count()
+    }
+}
+
+impl Default for Graph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
