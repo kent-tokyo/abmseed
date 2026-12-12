@@ -59,6 +59,7 @@ print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
 history = town.step_series(20)  # 各ステップ終了後の統計
+grid_array = town.snapshot_numpy()  # NumPyの読み取り専用配列、形状は(height, width)
 positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.exchange(1000, 1, 17, 100))

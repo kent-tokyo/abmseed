@@ -176,6 +176,10 @@ impl Schelling {
     pub fn snapshot(&self) -> &[u8] {
         &self.cells
     }
+    /// Return grid dimensions as (width, height).
+    pub fn dimensions(&self) -> (u32, u32) {
+        (self.grid.width(), self.grid.height())
+    }
     #[cfg(feature = "parallel")]
     pub fn set_parallel(&mut self, enabled: bool) {
         self.parallel = enabled;

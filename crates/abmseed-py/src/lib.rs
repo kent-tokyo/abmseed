@@ -60,6 +60,15 @@ impl Schelling {
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         Ok(Self(value(m::Schelling::from_checkpoint(checkpoint))?))
     }
+    /// Return a read-only NumPy uint8 array with shape (height, width).
+    fn snapshot_numpy<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let bytes = PyBytes::new(py, self.0.snapshot());
+        let array = py
+            .import("numpy")?
+            .call_method1("frombuffer", (bytes, "uint8"))?;
+        let (width, height) = self.0.dimensions();
+        array.call_method1("reshape", (height, width))
+    }
     /// Row-major cell index for each stable agent ID.
     fn agent_positions(&self) -> Vec<u32> {
         self.0.agent_positions().to_vec()
