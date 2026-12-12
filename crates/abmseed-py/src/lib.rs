@@ -10,6 +10,25 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Compute Cohen's dz for matched treatment-minus-baseline differences.
+#[pyfunction]
+fn paired_effect_size(
+    py: Python<'_>,
+    baseline: Vec<f64>,
+    treatment: Vec<f64>,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = py
+        .detach(|| m::paired_effect_size(&baseline, &treatment))
+        .ok_or_else(|| PyValueError::new_err("invalid pairs or zero variance"))?;
+    decoded(
+        py,
+        serde_json::json!({"observations": result.observations,
+        "mean_difference": result.mean_difference, "sample_stddev": result.sample_stddev,
+        "cohen_dz": result.cohen_dz})
+        .to_string(),
+    )
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -194,6 +213,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(paired_effect_size, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())

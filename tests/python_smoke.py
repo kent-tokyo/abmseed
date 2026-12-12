@@ -4,6 +4,15 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+effect = a.paired_effect_size([1, 1, 1], [2, 3, 4])
+assert effect["observations"] == 3 and abs(effect["mean_difference"] - 2) < 1e-15
+assert abs(effect["sample_stddev"] - 1) < 1e-15 and abs(effect["cohen_dz"] - 2) < 1e-15
+try:
+    a.paired_effect_size([0, 0], [1, 1])
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero-variance paired effect accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
