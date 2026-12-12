@@ -10,6 +10,23 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Lazily iterate the Cartesian product of numeric parameter axes.
+#[pyclass(module = "abmseed")]
+struct ParameterGrid(m::ParameterGrid<f64>);
+#[pymethods]
+impl ParameterGrid {
+    #[new]
+    fn new(axes: Vec<Vec<f64>>) -> Self {
+        Self(m::ParameterGrid::new(axes))
+    }
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+    fn __next__(&mut self) -> Option<Vec<f64>> {
+        self.0.next()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -189,6 +206,7 @@ impl Crowd {
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<ParameterGrid>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
