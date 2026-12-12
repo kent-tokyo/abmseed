@@ -18,6 +18,13 @@ class EvaluateDesign(unittest.TestCase):
                 self.assertEqual(row['statistics'], expected)
         with self.assertRaises(ValueError): evaluate(dict(spec, seeds=[True]))
         with self.assertRaises(ValueError): evaluate(dict(spec, seeds=[]))
+        duplicate = dict(d, points=[d['points'][0], d['points'][0]])
+        original = abmseed.Schelling
+        with patch('tools.experiment.evaluate_design.abmseed.Schelling', wraps=original) as model:
+            repeated = evaluate(dict(spec, design=duplicate, seeds=[0, 0]))
+            self.assertEqual(model.call_count, 1)
+        repeated['candidates'][0]['outcomes'][0]['statistics']['tick'] = -1
+        self.assertEqual(repeated['candidates'][1]['outcomes'][1]['statistics']['tick'], 3)
         invalid = dict(d, dimensions=[dict(axis, upper=200) for axis in d['dimensions']],
                        points=[d['points'][0], {'density': 150, 'threshold': 30}])
         with patch('tools.experiment.evaluate_design.abmseed.Schelling') as model:

@@ -5,6 +5,7 @@ with keys `design`, `seeds`, `width`, `height`, and `steps`. Values for the
 integer parameters are rounded down. Each candidate uses the same model seeds,
 which permits paired comparisons. Undefined neighbor shares remain null.
 """
+import copy
 import json
 import math
 import sys
@@ -43,11 +44,15 @@ def evaluate(spec):
             raise ValueError(f'point {index} is outside the model range')
         parameters.append(tuple(map(math.floor, values)))
     candidates = []
+    cache = {}
     for index, (point, (density, threshold)) in enumerate(zip(points, parameters)):
         outcomes = []
         for seed in seed_values:
-            model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
-            outcomes.append({'seed': str(seed), 'statistics': model.step(spec['steps'])})
+            key = (density, threshold, seed)
+            if key not in cache:
+                model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
+                cache[key] = model.step(spec['steps'])
+            outcomes.append({'seed': str(seed), 'statistics': copy.deepcopy(cache[key])})
         candidates.append({'index': index, 'point': point, 'parameters': {'density': density, 'threshold': threshold}, 'outcomes': outcomes})
     return {'format_version': 1, 'engine_version': abmseed.__version__, 'design': design,
             'width': spec['width'], 'height': spec['height'], 'steps': spec['steps'],
