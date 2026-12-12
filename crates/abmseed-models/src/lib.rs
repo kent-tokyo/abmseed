@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod schelling;
+pub use abmseed::DirectedGraph;
 pub use abmseed::Graph;
 pub use abmseed::Grid;
 pub use abmseed::OneAtATime;

@@ -266,6 +266,49 @@ impl Graph {
     }
 }
 
+/// Directed graph with stable node IDs and ordered adjacency.
+#[pyclass(module = "abmseed")]
+struct DirectedGraph(m::DirectedGraph);
+#[pymethods]
+impl DirectedGraph {
+    #[new]
+    fn new() -> Self {
+        Self(m::DirectedGraph::new())
+    }
+    fn add_node(&mut self) -> PyResult<u32> {
+        value(self.0.add_node())
+    }
+    fn remove_node(&mut self, node: u32) -> bool {
+        self.0.remove_node(node)
+    }
+    fn add_edge(&mut self, from: u32, to: u32) -> PyResult<bool> {
+        value(self.0.add_edge(from, to))
+    }
+    fn remove_edge(&mut self, from: u32, to: u32) -> PyResult<bool> {
+        value(self.0.remove_edge(from, to))
+    }
+    fn successors(&self, node: u32) -> PyResult<Vec<u32>> {
+        self.0
+            .successors(node)
+            .map(|nodes| nodes.iter().copied().collect())
+            .ok_or_else(|| PyValueError::new_err("invalid node ID"))
+    }
+    fn predecessors(&self, node: u32) -> PyResult<Vec<u32>> {
+        self.0
+            .predecessors(node)
+            .map(|nodes| nodes.iter().copied().collect())
+            .ok_or_else(|| PyValueError::new_err("invalid node ID"))
+    }
+    #[getter]
+    fn node_count(&self) -> usize {
+        self.0.node_count()
+    }
+    #[getter]
+    fn edge_count(&self) -> usize {
+        self.0.edge_count()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -697,6 +740,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<EventQueue>()?;
     module.add_class::<PeriodicGrid>()?;
     module.add_class::<Graph>()?;
+    module.add_class::<DirectedGraph>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
