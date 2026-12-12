@@ -1,8 +1,15 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, PeriodicSpace2D, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const space = new PeriodicSpace2D(10, 8);
+assert.deepEqual([...space.wrap(-1, 9)], [9, 1]);
+assert.ok(Math.abs(space.distance(0.5, 0.5, 9.5, 7.5) - Math.sqrt(2)) < 1e-15);
+assert.deepEqual([...space.within_radius(0.5, 0.5, Float64Array.of(9.5,0.5,5,4,0.5,0.5), 1)], [0, 2]);
+assert.throws(() => space.within_radius(0, 0, Float64Array.of(1), 1), /x,y pairs/);
+assert.throws(() => space.wrap(NaN, 0), /point must be finite/);
+space.free();
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);

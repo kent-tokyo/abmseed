@@ -3,6 +3,43 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Rectangular continuous space with periodic boundaries.
+#[wasm_bindgen]
+pub struct PeriodicSpace2D(m::PeriodicSpace2D);
+
+#[wasm_bindgen]
+impl PeriodicSpace2D {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: f64, height: f64) -> Result<Self, String> {
+        Ok(Self(m::PeriodicSpace2D::new(width, height)?))
+    }
+    pub fn wrap(&self, x: f64, y: f64) -> Result<Vec<f64>, String> {
+        Ok(self.0.wrap([x, y])?.to_vec())
+    }
+    pub fn distance(&self, ax: f64, ay: f64, bx: f64, by: f64) -> Result<f64, String> {
+        Ok(self.0.distance([ax, ay], [bx, by])?)
+    }
+    /// Points are an interleaved Float64Array of x and y coordinates.
+    pub fn within_radius(
+        &self,
+        x: f64,
+        y: f64,
+        points: Vec<f64>,
+        radius: f64,
+    ) -> Result<Vec<u32>, String> {
+        let (pairs, remainder) = points.as_chunks::<2>();
+        if !remainder.is_empty() {
+            return Err("points require x,y pairs".into());
+        }
+        Ok(self
+            .0
+            .within_radius([x, y], pairs, radius)?
+            .into_iter()
+            .map(|index| index as u32)
+            .collect())
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
