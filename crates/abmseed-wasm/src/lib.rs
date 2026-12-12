@@ -166,6 +166,16 @@ impl Flock {
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
     }
+    /// Serialize the current flock state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a checkpoint created by the same engine version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Flock, String> {
+        let checkpoint: m::FlockCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Flock::from_checkpoint(checkpoint)?))
+    }
     pub fn neighbors(&self, id: usize) -> Result<Vec<u32>, String> {
         Ok(self
             .0
