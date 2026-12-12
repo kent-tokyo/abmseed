@@ -130,3 +130,29 @@ print(result["first_decision"], result["first_movement"])
 記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
 
 独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、モデルの状態更新と条件比較を実行できます。
+
+## 障害物のある群集モデル
+
+`Crowd` は各歩行者を円として扱い、指定した経由点を順に進みます。最後の点に到達すると退出時刻が記録されます。長方形の歩行領域内で、障害物と交差する経路は初期化時に拒否します。移動中は他の歩行者と重なる経路を止めます。
+
+```python
+import json
+from pathlib import Path
+import abmseed
+
+scenario = json.loads(Path("tests/crowd.json").read_text())
+crowd = abmseed.Crowd(json.dumps(scenario["config"]), json.dumps(scenario["people"]))
+print(crowd.step(20))
+print(crowd.snapshot())
+```
+
+Wasmでも `new Crowd(configJson, peopleJson)` で同じシナリオを作成できます。 `step` と `snapshot` はJSON文字列を返します。Rustでは `abmseed_models::Crowd::new` に `CrowdConfig` と `Vec<Pedestrian>` を渡します。
+
+経由点は利用者が与えます。障害物の角では余裕を持たせた長方形で通過可否を判定します。衝突判定は全個体を調べ、混雑時には通行が止まることがあります。実施設の避難時間の予測については要検証です。
+
+RustのCLIから記録をファイルに保存して再生できます。
+
+```sh
+cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
+cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json
+```

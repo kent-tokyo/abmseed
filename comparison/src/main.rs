@@ -1,4 +1,6 @@
 //! Compare activation strategies with the same Rust model on both sides.
+mod native_grid;
+
 use abmseed_models::{Model, ScheduledTown, Schelling, Stats};
 use krabmaga::engine::{agent::Agent, schedule::Schedule, state::State};
 use std::{any::Any, hint::black_box, time::Instant};
@@ -66,26 +68,39 @@ fn main() {
         .nth(1)
         .map(|s| s.parse().unwrap())
         .unwrap_or(256);
-    scheduled(side, true);
-    let run = |i| {
-        if i == 0 {
-            model(side).run(100)
-        } else {
-            scheduled(side, false)
-        }
+    let selector = std::env::args().nth(2);
+    let run = |i| match i {
+        0 => model(side).run(100),
+        1 => scheduled(side, false),
+        _ => native_grid::run(side, false),
     };
-    assert_eq!(run(0), run(1));
-    let mut samples = [[0u128; 5]; 2];
-    for n in 0..5 {
-        for i in [n % 2, 1 - n % 2] {
+    let names = ["abmseed", "krabmaga-scheduler", "krabmaga-grid"];
+    if let Some(name) = selector {
+        let index = names
+            .iter()
+            .position(|n| *n == name)
+            .expect("unknown implementation");
+        println!("{:?}", black_box(run(index)));
+        return;
+    }
+    scheduled(side, true);
+    native_grid::run(side, true);
+    for i in 0..3 {
+        assert_eq!(run(0), run(i));
+    }
+    let mut samples = [[0u128; 3]; 10];
+    for (n, row) in samples.iter_mut().enumerate() {
+        let order = if n % 2 == 0 { [0, 1, 2] } else { [2, 1, 0] };
+        for i in order {
             let start = Instant::now();
             black_box(run(i));
-            samples[i][n] = start.elapsed().as_micros();
+            row[i] = start.elapsed().as_micros();
         }
     }
-    for (name, mut times) in ["abmseed", "krabmaga-scheduler"].into_iter().zip(samples) {
+    for (i, name) in names.into_iter().enumerate() {
+        let mut times = samples.map(|row| row[i]);
         println!("{name},side={side},us={times:?}");
         times.sort_unstable();
-        println!("{name},median_us={}", times[2]);
+        println!("{name},median_us={}", (times[4] + times[5]) / 2);
     }
 }

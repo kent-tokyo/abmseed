@@ -7,9 +7,18 @@ fn main() {
     let divergence = small.first_divergence(20, 5).unwrap();
     let actions = small.step_traced();
     let stats = m.run(100);
+    let input: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/crowd.json")).unwrap();
+    let mut crowd = abmseed_models::Crowd::new(
+        serde_json::from_value(input["config"].clone()).unwrap(),
+        serde_json::from_value(input["people"].clone()).unwrap(),
+    )
+    .unwrap();
+    let crowd_stats = crowd.run(20);
     println!(
         "{}",
         json!({
+            "crowd":crowd_stats,"crowd_states":crowd.snapshot(),
             "stats":stats,"cells":m.snapshot(),"divergence":divergence,
             "actions":actions,"small":small.snapshot(),
             "market":Market::new(7,5,17).unwrap().run_events(100).unwrap(),

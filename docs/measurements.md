@@ -30,7 +30,7 @@ cargo run --release --manifest-path comparison/Cargo.toml -- 256
 
 比較用クレートは別ワークスペース。krABMaga 0.6.2の[Agent](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/agent/trait.Agent.html)、[State](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/state/trait.State.html)、[Schedule](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/schedule/struct.Schedule.html)を使う。同じRustの分居モデルで個体ごとの呼び出しをkrABMagaに任せる場合と、abmseedの配列走査を使う場合を比べる。100ステップの盤面と集計値を毎回照合し、一致した場合だけ順番を交互に変えて計時する。アダプターの検査処理も所要時間に含む。krABMaga独自の空間表現や並列設定は対象外。
 
-この環境ではkrABMagaを取得できず、比較用クレートのコンパイルと計測は未実施。外部から逆順で個体を処理するアダプターの一致テストは実施済み。上表はすべてabmseed単体の値。
+上の初回計測時点では依存関係を取得できなかった。後日、krABMagaの独立した格子実装も含めて比較できた。結果を下に記す。
 
 ## 空き区画探索の並列化後
 
@@ -53,3 +53,33 @@ cargo run --release --manifest-path comparison/Cargo.toml -- 256
 | 50% | 12.503 | 7.642 |
 
 [全標本](event-benchmark.csv)を掲載する。取消率は乱数による概数。各実行の結果件数と順序が一致することは確認済み。メモリ使用量とkrABMagaは未計測。ヒープ方式は比較用コードであり、公開のスケジューラーには組み込んでいない。
+
+## 200試行の処理時間の内訳
+
+`cargo run --release --locked -p benchmarks --bin paired_timing` で、256×256・100ステップ・100 seedの2条件を計測した。macOS arm64で1回のウォームアップ後に5回試行した。[全標本](paired-timing.csv)
+
+| スレッド | 初期化・シミュレーション・差分の中央値 | 区間計算 | 差分と区間のJSON変換 |
+| ---: | ---: | ---: | ---: |
+| 1 | 4.615 s | 223 µs | 4 µs |
+| 2 | 2.365 s | 224 µs | 4 µs |
+| 4 | 1.314 s | 242 µs | 4 µs |
+
+4スレッドは1スレッド比3.51倍。JSON変換は、差分と信頼区間のみを対象にした。全試行の統計とメタデータを返すPythonの公開APIも4スレッドで計測した。5回の中央値は1.264 s、範囲は1.259〜1.268 s。Rustの段階別計測とは実行順と出力量が異なるため、この差からバインディングの負担は推定できない。計測はスレッド数ごとに順に実行しており、競合との比較値には使わない。
+
+## krABMaga 0.6.2との直接比較
+
+macOS arm64、Rust 1.100.0、release、256×256、入居率80%、閾値40%、seed 17、100ステップ、直列。3実装の盤面と統計を毎ステップ照合した。krABMaga独自の格子を使う版では、IDごとの位置も照合した。初期化から最終集計までを10回計時し、実行順を交互に逆転した。
+
+| 実装 | 中央値 | 最大RSS |
+| --- | ---: | ---: |
+| abmseed | 23.284 ms | 6.70 MiB |
+| krABMagaのスケジューラーとabmseedの格子 | 265.475 ms | 14.48 MiB |
+| krABMagaのスケジューラーとkrABMagaの格子 | 299.818 ms | 15.13 MiB |
+
+独自格子同士の中央値の比は約12.9倍。この結果は同じ分居ルールを採用した比較用モデルの値。公開モデルの更新規則や他のワークロードを含む結果は別に検証する。
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
+```
+
+[時間の生データ](krabmaga-timings.txt)と[ピークRSSの生データ](krabmaga-rss.csv)。RSSは実装を引数で指定して別プロセスで1回ずつ起動し、macOSの `wait4` が返す最大常駐メモリを記録した。

@@ -96,3 +96,16 @@ C2の受け入れ例は初回実験のseed 75。個体4の隣人は8人中3人�
 - [JuliaDynamicsの公開比較](https://github.com/JuliaDynamics/ABMFrameworksComparison)。Schelling、Flocking、WolfSheepの仕様と計時区間を確認し、同じコミットに固定する。
 - [Mesa](https://mesa.readthedocs.io/stable/tutorials/11_batch_run.html) と[mesa-frames](https://mesa.github.io/mesa-frames/)。通常の個体実装とPolarsの一括更新を両方使う。
 - [Modelly](https://pypi.org/project/modelly-abm/)。共通乱数を使う比較や再生の機能を利用実験の基準にする。
+
+## ローカルで確認した進捗
+
+| 項目 | 現在の状態 |
+| --- | --- |
+| A2・B1 | 分居モデルの独立参照と全19,683配置の試験、空き区画探索の並列化、並列実行の一致試験を実施 |
+| B2 | 予約・取消・取り出しで2方式の結果を照合し、速度を計測。メモリ計測と競合比較は未完了 |
+| B3 | 200試行の処理と集計、JSON変換を測るコマンドを追加。Pythonの転送を含む比較は未検証 |
+| C1・C2 | 外部Rustクレートのモデル、分居モデルの版付き実験記録・再生を確認 |
+| C3・v0.3 | Flockingに加え、経由点付きの群集モデルを実装。群集シナリオの最終状態をRust・Python・Wasmで照合。ブラウザの画面操作と外部モデルのバインディングは未検証 |
+| A1・A4〜A6 | krABMaga 0.6.2を固定。16²・256²の100ステップで両実装を照合し、256²で速度とピークRSSを計測。比較相手の並列版と市場・200試行は未検証 |
+| C4 | Python公開APIの200試行は計測済み。Python・Julia競合との比較は未実施 |
+| 評価版 | macOS arm64のwheelとWasmをローカルで検証。Linux用wheel、ブラウザの操作確認、第三者の利用実験は未検証 |

@@ -166,10 +166,31 @@ fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<B
     let result = value(py.detach(|| record.replay()))?;
     decoded(py, m::json(&result))
 }
+#[pyclass(module = "abmseed")]
+struct Crowd(m::Crowd);
+#[pymethods]
+impl Crowd {
+    #[new]
+    fn new(config_json: &str, people_json: &str) -> PyResult<Self> {
+        let config = serde_json::from_str(config_json)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        let people = serde_json::from_str(people_json)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        Ok(Self(value(m::Crowd::new(config, people))?))
+    }
+    fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, m::json(&self.0.snapshot()))
+    }
+}
+
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
     module.add_class::<Flock>()?;
+    module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;

@@ -99,6 +99,10 @@ impl Schelling {
             parallel: false,
         })
     }
+    /// Row-major cell index for each stable agent ID.
+    pub fn agent_positions(&self) -> &[u32] {
+        &self.positions
+    }
     pub fn snapshot(&self) -> &[u8] {
         &self.cells
     }

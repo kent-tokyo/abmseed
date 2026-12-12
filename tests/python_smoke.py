@@ -21,7 +21,7 @@ except ValueError as exc:
     assert str(exc) == "invalid grid dimensions"
 else:
     raise AssertionError("width < 3 accepted")
-print("Python matches Rust")
+
 
 record = a.create_record(256, 256, 80, [30, 40], 75, 2)
 assert record["seed"] == "75"
@@ -35,3 +35,9 @@ except ValueError as exc:
     assert "random algorithm mismatch" in str(exc)
 else:
     raise AssertionError("incompatible record accepted")
+
+crowd_case = json.loads(Path("tests/crowd.json").read_text())
+crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
+assert crowd.step(20) == expected["crowd"]
+assert crowd.snapshot() == expected["crowd_states"]
+print("Python matches Rust")

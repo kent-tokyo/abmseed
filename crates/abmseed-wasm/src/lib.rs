@@ -178,3 +178,21 @@ pub fn replay_record(record: &str) -> Result<String, String> {
 
 #[cfg(feature = "demo")]
 mod demo;
+
+#[wasm_bindgen]
+pub struct Crowd(m::Crowd);
+#[wasm_bindgen]
+impl Crowd {
+    #[wasm_bindgen(constructor)]
+    pub fn new(config_json: &str, people_json: &str) -> Result<Self, String> {
+        let config = serde_json::from_str(config_json).map_err(|err| err.to_string())?;
+        let people = serde_json::from_str(people_json).map_err(|err| err.to_string())?;
+        Ok(Self(m::Crowd::new(config, people)?))
+    }
+    pub fn step(&mut self, steps: u32) -> String {
+        m::json(&self.0.run(steps))
+    }
+    pub fn snapshot(&self) -> String {
+        m::json(&self.0.snapshot())
+    }
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
@@ -17,7 +17,7 @@ assert.deepEqual(JSON.parse(compare(15,18,80,Uint8Array.of(30,40),BigUint64Array
 assert.throws(() => new Schelling(2,3,80,40,seed), /invalid grid dimensions/);
 small.free();
 town.free();
-console.log("Wasm matches Rust");
+
 
 const {create_record: wasmCreate, replay_record: wasmReplay} = await import("../target/web/abmseed.js");
 const record = JSON.parse(wasmCreate(256,256,80,Uint8Array.of(30,40),75n,2));
@@ -27,3 +27,10 @@ assert.equal(replay.first_decision.baseline.id, 4);
 assert.equal(replay.first_decision.tick, 1);
 record.rng = "unsupported";
 assert.throws(() => wasmReplay(JSON.stringify(record)), /random algorithm mismatch/);
+
+const crowdCase = JSON.parse(readFileSync("tests/crowd.json", "utf8"));
+const crowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
+assert.deepEqual(JSON.parse(crowd.step(20)), expected.crowd);
+assert.deepEqual(JSON.parse(crowd.snapshot()), expected.crowd_states);
+crowd.free();
+console.log("Wasm matches Rust");

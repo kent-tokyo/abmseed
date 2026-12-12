@@ -7,5 +7,6 @@ publish = false
 [workspace]
 
 [dependencies]
+abmseed = { path = "../crates/abmseed" }
 abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler"] }
 krabmaga = "=0.6.2"

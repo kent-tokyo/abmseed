@@ -1,5 +1,6 @@
 [package]
 name = "benchmarks"
+default-run = "benchmarks"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
