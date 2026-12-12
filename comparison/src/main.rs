@@ -1,4 +1,5 @@
-//! Compare activation strategies with the same Rust model on both sides.
+//! Compare abmseed and krABMaga on the same Schelling rules.
+mod draw_fixture;
 mod native_grid;
 
 use abmseed_models::{Model, ScheduledTown, Schelling, Stats};
@@ -165,10 +166,15 @@ fn compare_parallel(side: u32, steps: u32, samples: usize) {
 }
 
 fn main() {
-    let side = std::env::args()
-        .nth(1)
-        .map(|s| s.parse().unwrap())
-        .unwrap_or(256);
+    let first = std::env::args().nth(1);
+    if first.as_deref() == Some("--verify-draws") {
+        if let Err(error) = draw_fixture::run(std::env::args().skip(2)) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let side = first.map(|s| s.parse().unwrap()).unwrap_or(256);
     let selector = std::env::args().nth(2);
     #[cfg(feature = "parallel-comparison")]
     if selector.as_deref() == Some("--within-run") {

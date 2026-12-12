@@ -123,26 +123,61 @@ impl Schelling {
     fn unhappy(&self, same: u32, occupied: u32) -> bool {
         100 * same < u32::from(self.threshold) * occupied
     }
+    fn wants_move(&self, id: usize) -> bool {
+        let (same, occupied) = self.counts(self.positions[id]);
+        self.unhappy(same, occupied) && !self.vacant.is_empty()
+    }
     fn propose(&self, id: usize) -> u32 {
-        let (s, n) = self.counts(self.positions[id]);
-        if !self.unhappy(s, n) || self.vacant.is_empty() {
+        if !self.wants_move(id) {
             return NONE;
         }
         self.vacant[sample(self.seed, self.tick, id as u32, 2, self.vacant.len() as u32) as usize]
     }
-    fn priority(&self, id: u32) -> (u64, std::cmp::Reverse<u32>) {
-        (draw(self.seed, self.tick, id, 3), std::cmp::Reverse(id))
-    }
     fn resolve(&mut self) {
+        self.resolve_with(|town, id| draw(town.seed, town.tick, id, 3));
+    }
+    fn resolve_with(&mut self, priority: impl Fn(&Self, u32) -> u64) {
+        let rank = |town: &Self, id| (priority(town, id), std::cmp::Reverse(id));
         for (id, &target) in self.proposals.iter().enumerate() {
             if target == NONE {
                 continue;
             }
+            let id = id as u32;
             let incumbent = self.winners[target as usize];
-            if incumbent == NONE || self.priority(id as u32) > self.priority(incumbent) {
-                self.winners[target as usize] = id as u32;
+            if incumbent == NONE || rank(self, id) > rank(self, incumbent) {
+                self.winners[target as usize] = id;
             }
         }
+    }
+    /// Advance from recorded vacancy indices and tie-break draws in stable agent order.
+    ///
+    /// Indices refer to the row-major vacancies before this step. When the grid
+    /// has no vacancies, supply zero for every agent.
+    #[cfg(feature = "external-scheduler")]
+    pub fn step_with_draws(
+        &mut self,
+        vacancy_indices: &[u32],
+        priorities: &[u64],
+    ) -> Result<(), &'static str> {
+        let population = self.positions.len();
+        if vacancy_indices.len() != population || priorities.len() != population {
+            return Err("expected one vacancy index and priority per agent");
+        }
+        self.prepare();
+        let bound = self.vacant.len().max(1);
+        if vacancy_indices.iter().any(|&index| index as usize >= bound) {
+            return Err("vacancy index is out of range");
+        }
+        for (id, &choice) in vacancy_indices.iter().enumerate() {
+            self.proposals[id] = if self.wants_move(id) {
+                self.vacant[choice as usize]
+            } else {
+                NONE
+            };
+        }
+        self.resolve_with(|_, id| priorities[id as usize]);
+        self.apply();
+        Ok(())
     }
     fn apply(&mut self) {
         self.moves = 0;
@@ -331,6 +366,19 @@ impl ScheduledTown {
         self.town.apply();
     }
 }
+#[cfg(all(test, feature = "external-scheduler"))]
+#[test]
+fn recorded_draws_reject_invalid_inputs_before_advancing() {
+    let cells = vec![1, 1, 2, 2, 2, 2, 0, 0, 0];
+    let mut town = Schelling::from_cells(3, 3, cells.clone(), 30, 17).unwrap();
+    assert!(town.step_with_draws(&[0; 5], &[0; 6]).is_err());
+    assert!(town.step_with_draws(&[3, 0, 0, 0, 0, 0], &[0; 6]).is_err());
+    assert_eq!(town.observe().tick, 0);
+    assert_eq!(town.snapshot(), cells);
+    town.step_with_draws(&[0; 6], &[5, 9, 0, 0, 0, 0]).unwrap();
+    assert_eq!(town.agent_positions(), [0, 6, 2, 3, 4, 5]);
+}
+
 #[cfg(all(test, feature = "external-scheduler"))]
 #[test]
 fn activation_order_does_not_change_state() {

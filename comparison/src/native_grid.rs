@@ -1,4 +1,5 @@
 //! Schelling rules implemented with krABMaga's own dense grid and scheduler.
+use crate::draw_fixture::StepDraws;
 use abmseed::{draw, sample};
 use abmseed_models::{Model, Schelling, Stats};
 use krabmaga::engine::{
@@ -21,6 +22,7 @@ struct Town {
     winners: Vec<Option<usize>>,
     tick: u64,
     moves: u32,
+    recorded: Option<StepDraws>,
 }
 
 impl Town {
@@ -36,6 +38,7 @@ impl Town {
             winners: vec![None; cells.len()],
             tick: 0,
             moves: 0,
+            recorded: None,
         };
         for (cell, &group) in cells.iter().enumerate().filter(|&(_, &g)| g != 0) {
             town.positions.push(cell as u32);
@@ -72,6 +75,40 @@ impl Town {
         }
         (same, occupied)
     }
+    fn consider_move(
+        &mut self,
+        id: usize,
+        choose: impl FnOnce(&Self) -> u32,
+        priority: impl Fn(&Self, usize) -> u64,
+    ) {
+        let (same, occupied) = self.neighborhood(self.positions[id], self.groups[id]);
+        if 100 * same >= self.threshold * occupied || self.vacant.is_empty() {
+            return;
+        }
+        let target = self.vacant[choose(self) as usize] as usize;
+        let rank = |i| (priority(self, i), Reverse(i));
+        if self.winners[target].is_none_or(|other| rank(id) > rank(other)) {
+            self.winners[target] = Some(id);
+        }
+    }
+    fn assert_matches(&self, reference: &Schelling, tick: u64) {
+        assert_eq!(reference.observe(), self.stats(), "tick {tick}");
+        assert!(
+            reference
+                .snapshot()
+                .iter()
+                .enumerate()
+                .all(|(cell, &group)| {
+                    self.grid.get_value(&self.point(cell as u32)).unwrap_or(0) == group
+                }),
+            "grid mismatch at tick {tick}"
+        );
+        assert_eq!(
+            reference.agent_positions(),
+            self.positions,
+            "position mismatch at tick {tick}"
+        );
+    }
     fn stats(&self) -> Stats {
         let (mut sum, mut count, mut unhappy) = (0.0, 0, 0);
         for (&cell, &group) in self.positions.iter().zip(&self.groups) {
@@ -98,18 +135,28 @@ impl Agent for Resident {
     fn step(&mut self, state: &mut dyn State) {
         let town = state.as_any_mut().downcast_mut::<Town>().unwrap();
         let id = self.0;
-        let (same, n) = town.neighborhood(town.positions[id], town.groups[id]);
-        if 100 * same >= town.threshold * n || town.vacant.is_empty() {
-            return;
-        }
-        let rank = |i: usize| (draw(town.seed, town.tick, i as u32, 3), Reverse(i));
-        let choice = sample(town.seed, town.tick, id as u32, 2, town.vacant.len() as u32);
-        let slot = &mut town.winners[town.vacant[choice as usize] as usize];
-        if slot.is_none_or(|other| rank(id) > rank(other)) {
-            *slot = Some(id);
-        }
+        town.consider_move(
+            id,
+            |town| sample(town.seed, town.tick, id as u32, 2, town.vacant.len() as u32),
+            |town, id| draw(town.seed, town.tick, id as u32, 3),
+        );
     }
 }
+
+#[derive(Clone)]
+struct RecordedResident(usize);
+
+impl Agent for RecordedResident {
+    fn step(&mut self, state: &mut dyn State) {
+        let town = state.as_any_mut().downcast_mut::<Town>().unwrap();
+        town.consider_move(
+            self.0,
+            |town| town.recorded.as_ref().unwrap().vacancy_indices[self.0],
+            |town, id| town.recorded.as_ref().unwrap().priorities[id],
+        );
+    }
+}
+
 impl State for Town {
     fn init(&mut self, schedule: &mut Schedule) {
         for id in 0..self.positions.len() {
@@ -182,23 +229,35 @@ pub fn run_with_schedule(
         schedule.step(&mut town);
         if let Some(reference) = &mut reference {
             reference.step();
-            assert_eq!(reference.observe(), town.stats(), "tick {tick}");
-            assert!(
-                reference
-                    .snapshot()
-                    .iter()
-                    .enumerate()
-                    .all(|(cell, &group)| {
-                        town.grid.get_value(&town.point(cell as u32)).unwrap_or(0) == group
-                    }),
-                "grid mismatch at tick {tick}"
-            );
-            assert_eq!(
-                reference.agent_positions(),
-                town.positions,
-                "position mismatch at tick {tick}"
-            );
+            town.assert_matches(reference, u64::from(tick));
         }
     }
     town.stats()
+}
+
+pub(super) fn verify_recorded(
+    side: u32,
+    cells: Vec<u8>,
+    threshold: u8,
+    steps: Vec<StepDraws>,
+) -> Result<(), String> {
+    let mut reference = Schelling::from_cells(side, side, cells, threshold, 0)?;
+    let mut town = Town::new(side, reference.snapshot(), 0, threshold);
+    let mut schedule = super::schedule(1);
+    for id in 0..town.positions.len() {
+        schedule.schedule_repeating(Box::new(RecordedResident(id)), 0.0, 0);
+    }
+    for (index, step) in steps.into_iter().enumerate() {
+        let tick = index as u64 + 1;
+        reference
+            .step_with_draws(&step.vacancy_indices, &step.priorities)
+            .map_err(|err| format!("step {tick}: {err}"))?;
+        if reference.agent_positions() != step.expected_positions {
+            return Err(format!("step {tick}: positions differ from the fixture"));
+        }
+        town.recorded = Some(step);
+        schedule.step(&mut town);
+        town.assert_matches(&reference, tick);
+    }
+    Ok(())
 }

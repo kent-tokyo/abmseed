@@ -1,0 +1,22 @@
+{
+  "side": 3,
+  "threshold": 30,
+  "initial_cells": [1, 1, 2, 2, 2, 2, 0, 0, 0],
+  "steps": [
+    {
+      "vacancy_indices": [0, 0, 0, 0, 0, 0],
+      "priorities": [5, 9, 0, 0, 0, 0],
+      "expected_positions": [0, 6, 2, 3, 4, 5]
+    },
+    {
+      "vacancy_indices": [1, 1, 0, 0, 0, 0],
+      "priorities": [7, 7, 0, 0, 0, 0],
+      "expected_positions": [7, 6, 2, 3, 4, 5]
+    },
+    {
+      "vacancy_indices": [2, 1, 0, 0, 0, 0],
+      "priorities": [0, 0, 0, 0, 0, 0],
+      "expected_positions": [8, 1, 2, 3, 4, 5]
+    }
+  ]
+}

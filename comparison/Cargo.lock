@@ -32,6 +32,8 @@ dependencies = [
  "abmseed-models",
  "krabmaga",
  "rayon",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

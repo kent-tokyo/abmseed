@@ -113,6 +113,12 @@ cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
 
 同じ直列比較を1024×1024でも実施した。中央値はabmseedが436.314 ms、krABMagaの独自格子版が6646.703 msだった。この回は別ジョブが一部の測定と重なったため、[大規模ケースの生データ](krabmaga-timings-1024.txt)は予備結果として扱う。krABMagaの試行内並列は未計測。
 
+固定した抽選を読み込む場合は `--verify-draws` を使う。ファイルの初期盤面、空き区画の選択番号、競合時の優先乱数を両実装に渡す。選択番号はそのステップ開始時の空き区画を行優先に並べたときの0始まりの位置。各ステップの盤面・個体位置・統計と、ファイルに記された個体位置を照合する。付属ファイルの3ステップでは、同じ区画を選んだ個体の優先順位と、同順位での個体IDによる決着を確認する。[抽選ファイル](../comparison/fixtures/schelling-draws.json)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- --verify-draws comparison/fixtures/schelling-draws.json
+```
+
 ### 1024²の直列比較を10組で再計測
 
 Apple M4、macOS 27.0.1、Rust 1.100.0のreleaseビルドで、計測コードは `b9bb0f4`。入居率80%、閾値40%、seed 17、100ステップで、初期化から最終集計までを測った。盤面、個体位置、統計を照合してから10組を計時した。
