@@ -48,3 +48,5 @@ python -m tools.experiment.paired_series --interval 5 < record.json > series.csv
 A dirty source tree or a recorded revision alone cannot reconstruct source or
 dependencies. Keep the wheel, source changes, input records and analysis code
 with the outputs when another researcher must reproduce the experiment.
+
+For parameter exploration, see [Latin hypercube calibration](latin-hypercube-guide.md).
