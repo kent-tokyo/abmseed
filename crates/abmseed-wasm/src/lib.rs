@@ -3,6 +3,21 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Return weighted bias, MAE, and RMSE for paired observations as JSON.
+#[wasm_bindgen]
+pub fn weighted_error_metrics(
+    simulated: Vec<f64>,
+    observed: Vec<f64>,
+    weights: Vec<f64>,
+) -> Result<String, String> {
+    let result = m::weighted_error_metrics(&simulated, &observed, &weights)?;
+    Ok(
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
