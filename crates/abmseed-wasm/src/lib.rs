@@ -72,6 +72,21 @@ pub fn error_metrics(simulated: Vec<f64>, observed: Vec<f64>) -> Result<String, 
     )
 }
 
+/// Return weighted bias, MAE, and RMSE for paired observations as JSON.
+#[wasm_bindgen]
+pub fn weighted_error_metrics(
+    simulated: Vec<f64>,
+    observed: Vec<f64>,
+    weights: Vec<f64>,
+) -> Result<String, String> {
+    let result = m::weighted_error_metrics(&simulated, &observed, &weights)?;
+    Ok(
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 /// Sample quantiles using linear interpolation at rank p * (n - 1).
 #[wasm_bindgen]
 pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {

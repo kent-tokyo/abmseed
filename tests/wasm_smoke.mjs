@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
+import init, { Crowd, weighted_error_metrics, quantiles, error_metrics, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
 import { MajorityGrid } from "../examples/web/majority_grid.mjs";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
@@ -126,6 +126,12 @@ assert.throws(() => error_metrics(Float64Array.of(NaN), Float64Array.of(0)), /fi
 assert.deepEqual([...quantiles(Float64Array.of(9,1,5,3), Float64Array.of(1,0.5,0.25,0))], [9,4,2.5,1]);
 assert.throws(() => quantiles(new Float64Array(), Float64Array.of(0.5)), /nonempty/);
 assert.throws(() => quantiles(Float64Array.of(1), Float64Array.of(1.1)), /probabilities/);
+const weighted = JSON.parse(weighted_error_metrics(Float64Array.of(1,4,100), Float64Array.of(2,2,0), Float64Array.of(1,3,0)));
+assert.equal(weighted.count, 2);
+assert.ok(Math.abs(weighted.bias - 1.25) < 1e-15);
+assert.ok(Math.abs(weighted.mae - 1.75) < 1e-15);
+assert.ok(Math.abs(weighted.rmse - Math.sqrt(13/4)) < 1e-15);
+assert.throws(() => weighted_error_metrics(Float64Array.of(1), Float64Array.of(1), Float64Array.of(0)), /positive/);
 const seed = 2n ** 64n - 1n;
 const flock = new Flock(10,10,2,1,1,0.1,Float64Array.of(1,1,0.5,0, 2,2,0,0.5));
 flock.step(17);
