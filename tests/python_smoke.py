@@ -14,6 +14,23 @@ assert next(grid) == [1.0, 7.0]
 assert list(grid) == [[1.0, 7.0], [1.0, 9.0], [2.0, 7.0], [2.0, 7.0], [2.0, 9.0]]
 assert list(a.ParameterGrid([[1], []])) == []
 assert list(a.ParameterGrid([])) == [[]]
+search = a.grid_search([[1, 2, 3], [0, 1]], lambda p: abs(p[0] - 2) + p[1])
+assert search == {"parameters": [2.0, 0.0], "score": 0.0, "evaluated": 6}
+assert a.grid_search([[1], []], lambda p: 0.0) is None
+try:
+    a.grid_search([[1]], lambda p: float("nan"))
+except ValueError:
+    pass
+else:
+    raise AssertionError("non-finite objective accepted")
+def failed_objective(_):
+    raise RuntimeError("objective failed")
+try:
+    a.grid_search([[1]], failed_objective)
+except RuntimeError as exc:
+    assert str(exc) == "objective failed"
+else:
+    raise AssertionError("objective error swallowed")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
