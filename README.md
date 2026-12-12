@@ -76,6 +76,7 @@ print(ab.market(100, 500, 17, 1000))
 
 `exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
 イベントをPythonで組み立てる例は `examples/python/event_market.py` にあります。
+Pythonで周期格子を使う独自モデルの例は `examples/python/majority_grid.py` にあります。
 
 ## ブラウザとWasm
 

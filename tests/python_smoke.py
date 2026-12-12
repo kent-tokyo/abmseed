@@ -73,6 +73,9 @@ grid = a.PeriodicGrid(4, 3)
 assert grid.area == 12 and grid.index(3, 2) == 11 and grid.coordinates(11) == (3, 2)
 assert grid.neighbors(0) == [11, 8, 9, 3, 1, 7, 4, 5]
 assert grid.index(4, 0) is None and grid.coordinates(12) is None and grid.neighbors(12) is None
+example = runpy.run_path("examples/python/majority_grid.py")
+model = example["MajorityGrid"](4, 3, [1] + [0] * 11)
+assert model.step() == 0 and model.opinions == [0] * 12
 try:
     a.PeriodicGrid(2, 3)
 except ValueError:
