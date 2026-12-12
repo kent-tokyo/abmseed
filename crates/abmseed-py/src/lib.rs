@@ -76,6 +76,10 @@ impl DirectedGraph {
     fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
         value(self.0.shortest_path(start, end))
     }
+    /// Return components after ignoring edge direction.
+    fn weakly_connected_components(&self) -> Vec<Vec<u32>> {
+        self.0.weakly_connected_components()
+    }
     fn add_edge(&mut self, from: u32, to: u32) -> PyResult<bool> {
         value(self.0.add_edge(from, to))
     }
