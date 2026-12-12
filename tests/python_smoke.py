@@ -69,6 +69,16 @@ except ValueError:
     pass
 else:
     raise AssertionError("event in the past accepted")
+grid = a.PeriodicGrid(4, 3)
+assert grid.area == 12 and grid.index(3, 2) == 11 and grid.coordinates(11) == (3, 2)
+assert grid.neighbors(0) == [11, 8, 9, 3, 1, 7, 4, 5]
+assert grid.index(4, 0) is None and grid.coordinates(12) is None and grid.neighbors(12) is None
+try:
+    a.PeriodicGrid(2, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid grid dimensions accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)

@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod schelling;
+pub use abmseed::Grid;
 pub use abmseed::OneAtATime;
 pub use abmseed::ParameterGrid;
 pub use abmseed::bootstrap_mean_interval;
