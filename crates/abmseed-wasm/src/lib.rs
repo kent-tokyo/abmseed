@@ -3,6 +3,12 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Compute Pearson correlation of two matched finite series.
+#[wasm_bindgen]
+pub fn pearson_correlation(left: Vec<f64>, right: Vec<f64>) -> Result<f64, String> {
+    m::pearson_correlation(&left, &right).ok_or_else(|| "invalid or constant paired series".into())
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
