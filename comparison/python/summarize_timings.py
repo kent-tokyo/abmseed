@@ -50,13 +50,53 @@ def summarize(path: Path, threads: int | None = None):
     return {"competitor": competitor.removesuffix(suffix), **summarize_pairs(pairs)}
 
 
+def summarize_thread_scaling(path: Path, threads: int):
+    if threads < 2:
+        raise ValueError("compare a thread count of at least two against the one-thread run")
+
+    timings = {1: {}, threads: {}}
+    with path.open(newline="") as source:
+        reader = csv.DictReader(source)
+        required = {"threads", "sample", "abmseed_us"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"{path}: expected threads, sample and abmseed_us")
+        for row in reader:
+            count = int(row["threads"])
+            if count not in timings:
+                continue
+            sample = int(row["sample"])
+            if sample in timings[count]:
+                raise ValueError(f"{path}: duplicate sample {sample} for {count} threads")
+            timings[count][sample] = float(row["abmseed_us"]) * 1e-6
+
+    baseline, parallel = timings[1], timings[threads]
+    if not baseline or baseline.keys() != parallel.keys():
+        raise ValueError(f"{path}: one-thread and {threads}-thread sample IDs must match")
+    summary = summarize_pairs([(parallel[sample], baseline[sample]) for sample in sorted(baseline)])
+    return {
+        "threads": threads,
+        "samples": summary["samples"],
+        "one_thread_median_seconds": summary["competitor_median_seconds"],
+        "parallel_median_seconds": summary["abmseed_median_seconds"],
+        "median_speed_ratio": summary["median_speed_ratio"],
+        "paired_speed_ratio_ci95": summary["paired_speed_ratio_ci95"],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("samples", nargs="+", type=Path)
-    parser.add_argument("--threads", type=int, help="make a separate summary for this thread count")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--threads", type=int, help="make a separate summary for this thread count")
+    mode.add_argument("--thread-scaling", type=int, metavar="THREADS",
+                      help="compare abmseed at this thread count with its one-thread results")
     args = parser.parse_args()
     try:
-        print(json.dumps([summarize(path, args.threads) for path in args.samples], indent=2))
+        if args.thread_scaling is None:
+            results = [summarize(path, args.threads) for path in args.samples]
+        else:
+            results = [summarize_thread_scaling(path, args.thread_scaling) for path in args.samples]
+        print(json.dumps(results, indent=2))
     except (KeyError, ValueError) as exc:
         parser.error(str(exc))
 

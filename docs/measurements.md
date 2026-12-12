@@ -282,6 +282,7 @@ abmseedはこの回の直列に対し4スレッドで約2.11倍。krABMagaの直
 
 ```sh
 cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 1024 --within-run 100 1
+python3 comparison/python/summarize_timings.py --thread-scaling 4 docs/krabmaga-within-run-1024-full.csv
 ```
 
 ### Mesa系ライブラリでの200試行
