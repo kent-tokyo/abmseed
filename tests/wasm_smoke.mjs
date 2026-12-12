@@ -4,6 +4,17 @@ import init, { Crowd, Flock, Schelling, market, exchange, compare } from "../tar
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
+const flock = new Flock(10,10,2,1,1,0.1,Float64Array.of(1,1,0.5,0, 2,2,0,0.5));
+flock.step(17);
+const flockCheckpoint = flock.checkpoint();
+const resumedFlock = Flock.from_checkpoint(flockCheckpoint);
+assert.deepEqual(JSON.parse(resumedFlock.step(20)), JSON.parse(flock.step(20)));
+assert.deepEqual(JSON.parse(resumedFlock.snapshot()), JSON.parse(flock.snapshot()));
+const invalidFlockCheckpoint = JSON.parse(flockCheckpoint);
+invalidFlockCheckpoint.boids[0].x = -1;
+assert.throws(() => Flock.from_checkpoint(JSON.stringify(invalidFlockCheckpoint)), /invalid boid/);
+flock.free();
+resumedFlock.free();
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
 const seriesTown = new Schelling(19, 13, 80, 45, seed);
@@ -39,10 +50,16 @@ small.free();
 town.free();
 
 
-const {create_record: wasmCreate, replay_record: wasmReplay} = await import("../target/web/abmseed.js");
+const {create_record: wasmCreate, replay_record: wasmReplay, create_envelope, replay_envelope} = await import("../target/web/abmseed.js");
 const record = JSON.parse(wasmCreate(256,256,80,Uint8Array.of(30,40),75n,2));
 assert.equal(record.seed, "75");
 const replay = JSON.parse(wasmReplay(JSON.stringify(record)));
+const envelope = JSON.parse(create_envelope(JSON.stringify(record), "a".repeat(40), true));
+assert.equal(envelope.source_dirty, true);
+assert.equal(envelope.source_revision, "a".repeat(40));
+assert.deepEqual(JSON.parse(replay_envelope(JSON.stringify(envelope))), replay);
+envelope.source_revision = "invalid";
+assert.throws(() => replay_envelope(JSON.stringify(envelope)), /source revision/);
 assert.equal(replay.first_decision.baseline.id, 4);
 assert.equal(replay.first_decision.tick, 1);
 record.rng = "unsupported";
