@@ -1,7 +1,9 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
+mod online_statistics;
 mod parameter_grid;
+pub use online_statistics::OnlineStatistics;
 mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
