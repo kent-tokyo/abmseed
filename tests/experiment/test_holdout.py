@@ -18,6 +18,11 @@ class Holdout(unittest.TestCase):
             with self.assertRaises(ValueError): evaluate_holdout(ranking, training, seeds)
         bad = dict(ranking, engine_version='wrong')
         with self.assertRaises(ValueError): evaluate_holdout(bad, training, [3])
+        with self.assertRaises(ValueError): evaluate_holdout(dict(ranking, ranked=[]), training, [3])
+        dup = dict(ranking, ranked=ranking['ranked'] * 2)
+        with self.assertRaises(ValueError): evaluate_holdout(dup, training, [3])
+        bad_training = dict(training, candidates=training['candidates'] * 2)
+        with self.assertRaises(ValueError): evaluate_holdout(ranking, bad_training, [3])
 
 
 if __name__ == '__main__': unittest.main()

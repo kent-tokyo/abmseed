@@ -26,7 +26,14 @@ def evaluate_holdout(ranking, training, seeds):
         parsed.append(seed)
     if len(set(parsed)) != len(parsed) or set(map(str, parsed)) & set(training['seeds']):
         raise ValueError('holdout seeds must be distinct and disjoint from training')
-    candidates = {c['index']: c['parameters'] for c in training['candidates']}
+    entries = training['candidates']
+    ids = [c['index'] for c in entries]
+    ranked_ids = [item['index'] for item in ranking['ranked']]
+    if not ranked_ids or len(set(ids)) != len(ids) or len(set(ranked_ids)) != len(ranked_ids):
+        raise ValueError('training and selected candidate indices must be unique and selection nonempty')
+    if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in ids + ranked_ids):
+        raise ValueError('candidate indices must be nonnegative integers')
+    candidates = {c['index']: c['parameters'] for c in entries}
     results = []
     for item in ranking['ranked']:
         params = item['parameters']
