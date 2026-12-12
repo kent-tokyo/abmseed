@@ -1,7 +1,11 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
+from importlib.resources import files
 from pathlib import Path
 import abmseed as a
+
+assert files("abmseed").joinpath("__init__.pyi").is_file()
+assert files("abmseed").joinpath("py.typed").is_file()
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
