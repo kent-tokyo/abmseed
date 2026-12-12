@@ -94,10 +94,10 @@ assert.throws(() => wasmReplay(JSON.stringify(record)), /random algorithm mismat
 
 const crowdCase = JSON.parse(readFileSync("tests/crowd.json", "utf8"));
 const sampledCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
-const stepCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
-assert.deepEqual(JSON.parse(sampledCrowd.step_sampled(4,2)), [[2, JSON.parse(stepCrowd.step(2))], [4, JSON.parse(stepCrowd.step(2))]]);
+const sampleStepCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
+assert.deepEqual(JSON.parse(sampledCrowd.step_sampled(4,2)), [[2, JSON.parse(sampleStepCrowd.step(2))], [4, JSON.parse(sampleStepCrowd.step(2))]]);
 sampledCrowd.free();
-stepCrowd.free();
+sampleStepCrowd.free();
 const crowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
 const seriesCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
 const stepCrowd = new Crowd(JSON.stringify(crowdCase.config), JSON.stringify(crowdCase.people));
