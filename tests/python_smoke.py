@@ -1,6 +1,7 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
 from importlib.metadata import distribution, version
+from importlib.resources import files
 import runpy
 from pathlib import Path
 import abmseed as a
@@ -12,6 +13,8 @@ for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
     matches = [file for file in package.files if str(file).endswith("/licenses/" + license_name)]
     assert len(matches) == 1
     assert package.locate_file(matches[0]).read_bytes() == Path(license_name).read_bytes()
+assert files("abmseed").joinpath("__init__.pyi").is_file()
+assert files("abmseed").joinpath("py.typed").is_file()
 
 expected = json.loads(Path('target/reference.json').read_text())
 grid = a.ParameterGrid([[1, 2], [7, 7, 9]])
