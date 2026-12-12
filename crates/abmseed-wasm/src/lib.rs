@@ -92,6 +92,39 @@ impl OneAtATime {
     }
 }
 
+/// Rank numeric parameter candidates using a JavaScript objective.
+#[wasm_bindgen]
+pub fn rank_grid(
+    axes_json: &str,
+    limit: u32,
+    objective: &js_sys::Function,
+) -> Result<String, JsValue> {
+    let axes: Vec<Vec<f64>> =
+        serde_json::from_str(axes_json).map_err(|error| JsValue::from_str(&error.to_string()))?;
+    if axes.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(JsValue::from_str("parameter values must be finite"));
+    }
+    let result = m::rank_grid(axes, limit as usize, |parameters| {
+        let array = js_sys::Float64Array::from(parameters);
+        objective
+            .call1(&JsValue::UNDEFINED, &array.into())?
+            .as_f64()
+            .ok_or_else(|| JsValue::from_str("objective must return a number"))
+    })
+    .map_err(|error| match error {
+        m::RankingError::ZeroLimit => JsValue::from_str("limit must be positive"),
+        m::RankingError::Evaluation(error) => error,
+        m::RankingError::NonFiniteScore => JsValue::from_str("objective score must be finite"),
+        m::RankingError::CountOverflow => JsValue::from_str("candidate count overflow"),
+    })?;
+    let ranked: Vec<_> = result
+        .ranked
+        .into_iter()
+        .map(|item| serde_json::json!({"parameters": item.parameters, "score": item.score}))
+        .collect();
+    Ok(serde_json::json!({"ranked": ranked, "evaluated": result.evaluated}).to_string())
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
