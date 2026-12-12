@@ -14,6 +14,20 @@ assert town.step(100) == expected["stats"]
 assert list(town.snapshot()) == expected["cells"]
 assert a.market(7, 5, 17, 100) == expected["market"]
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
+exchange = a.Exchange(64, 2, 17)
+assert exchange.step(100) == expected["exchange"]
+assert sum(exchange.balances()) == 640
+exchange_checkpoint = json.loads(json.dumps(exchange.checkpoint()))
+exchange_resumed = a.Exchange.from_checkpoint(exchange_checkpoint)
+assert exchange_resumed.step(10) == exchange.step(10)
+assert exchange_resumed.balances() == exchange.balances()
+exchange_checkpoint["balances"][0] += 1
+try:
+    a.Exchange.from_checkpoint(exchange_checkpoint)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid exchange checkpoint accepted")
 assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
 try:
     a.Schelling(2, 3, 80, 40, seed)
