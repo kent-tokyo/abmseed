@@ -75,6 +75,7 @@ print(ab.market(100, 500, 17, 1000))
 `schelling_sweep` は閾値とseedの全組み合わせを実行し、閾値ごとに `[閾値, [[seedの文字列, 結果], ...]]` を入力順で返します。
 
 `exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
+イベントをPythonで組み立てる例は `examples/python/event_market.py` にあります。
 
 ## ブラウザとWasm
 

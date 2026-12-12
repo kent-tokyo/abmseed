@@ -1,6 +1,7 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
 from importlib.metadata import version
+import runpy
 from pathlib import Path
 import abmseed as a
 
@@ -231,4 +232,6 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid crowd configuration accepted")
+event_example = runpy.run_path("examples/python/event_market.py")
+assert event_example["run"]() == {"stock": 0, "sales": [{"time": 1, "buyer": 0}, {"time": 3, "buyer": 1}], "final_time": 3}
 print("Python matches Rust")
