@@ -9,6 +9,7 @@ import copy
 import json
 import math
 import sys
+from .digest import load_json
 import abmseed
 from .validate_design import validate_design
 
@@ -53,14 +54,14 @@ def evaluate(spec):
                 model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
                 cache[key] = model.step(spec['steps'])
             outcomes.append({'seed': str(seed), 'statistics': copy.deepcopy(cache[key])})
-        candidates.append({'index': index, 'point': point, 'parameters': {'density': density, 'threshold': threshold}, 'outcomes': outcomes})
-    return {'format_version': 1, 'engine_version': abmseed.__version__, 'design': design,
+        candidates.append({'index': index, 'point': copy.deepcopy(point), 'parameters': {'density': density, 'threshold': threshold}, 'outcomes': outcomes})
+    return {'format_version': 1, 'engine_version': abmseed.__version__, 'design': copy.deepcopy(design),
             'width': spec['width'], 'height': spec['height'], 'steps': spec['steps'],
             'seeds': [str(s) for s in seed_values], 'candidates': candidates}
 
 
 def main():
-    json.dump(evaluate(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    json.dump(evaluate(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 

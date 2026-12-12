@@ -8,6 +8,7 @@ import json
 import math
 import statistics
 import sys
+from .digest import load_json
 
 
 def ranks(values):
@@ -47,7 +48,7 @@ def summarize(scored):
 
 
 def main():
-    json.dump(summarize(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    json.dump(summarize(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 

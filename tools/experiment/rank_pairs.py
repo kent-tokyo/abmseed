@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 import sys
+from .digest import load_json
 import abmseed
 
 
@@ -33,7 +34,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=5)
     args = parser.parse_args(argv)
-    for record in select(json.load(sys.stdin), args.limit):
+    for record in select(load_json(sys.stdin), args.limit):
         print(json.dumps(record, allow_nan=False))
 
 

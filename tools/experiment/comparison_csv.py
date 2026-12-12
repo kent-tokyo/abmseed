@@ -6,6 +6,7 @@ paired differences are empty fields. Every row includes the model conditions.
 import csv
 import json
 import sys
+from .digest import load_json
 
 
 FIELDS = ("seed", "width", "height", "density", "baseline_threshold", "treatment_threshold", "steps",
@@ -32,7 +33,7 @@ def write_comparison(comparison, output):
 
 
 def main():
-    write_comparison(json.load(sys.stdin), sys.stdout)
+    write_comparison(load_json(sys.stdin), sys.stdout)
 
 
 if __name__ == "__main__":

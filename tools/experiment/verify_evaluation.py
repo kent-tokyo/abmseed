@@ -5,7 +5,10 @@ must match the recorded version. This verifies the listed conditions and
 outputs on the current installation, not the original source provenance.
 """
 import json
+import math
 import sys
+from .digest import load_json
+from .validate_design import validate_design
 import abmseed
 
 
@@ -15,6 +18,17 @@ def verify(evaluation):
     seeds = evaluation['seeds']
     if not isinstance(seeds, list) or not seeds:
         raise ValueError('evaluation has no seeds')
+    identifiers = [candidate['index'] for candidate in evaluation['candidates']]
+    if any(isinstance(index, bool) or not isinstance(index, int) or index < 0 for index in identifiers) or len(set(identifiers)) != len(identifiers):
+        raise ValueError('invalid or duplicate candidate index')
+    has_design = 'design' in evaluation
+    design = evaluation.get('design')
+    if has_design:
+        bounds = validate_design(design)
+        if set(bounds) != {'density', 'threshold'}:
+            raise ValueError('design parameters differ from model')
+        if len(evaluation['candidates']) != len(design['points']):
+            raise ValueError('candidate count differs from design')
     seen, cache = set(), {}
     checked = 0
     for candidate in evaluation['candidates']:
@@ -23,6 +37,15 @@ def verify(evaluation):
             raise ValueError('invalid or duplicate candidate index')
         seen.add(index)
         params = candidate['parameters']
+        if has_design:
+            if index >= len(design['points']):
+                raise ValueError('candidate index is outside design')
+            point = design['points'][index]
+            if json.dumps(candidate['point'], sort_keys=True, allow_nan=False) != json.dumps(point, sort_keys=True, allow_nan=False):
+                raise ValueError('candidate point differs from design')
+            expected_params = {name: math.floor(point[name]) for name in ('density', 'threshold')}
+            if set(params) != set(expected_params) or any(type(params[name]) is not int or params[name] != expected_params[name] for name in expected_params):
+                raise ValueError('candidate parameters differ from design')
         if [row['seed'] for row in candidate['outcomes']] != seeds:
             raise ValueError(f'candidate {index} seed order differs')
         for row in candidate['outcomes']:
@@ -47,7 +70,7 @@ def verify(evaluation):
 
 
 def main():
-    json.dump(verify(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    json.dump(verify(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 

@@ -7,6 +7,7 @@ because rounding continuous samples may map several points to the same model.
 import csv
 import json
 import sys
+from .digest import load_json
 
 
 FIELDS = ('index','density_sample','threshold_sample','density','threshold','mean_absolute_error','valid','total')
@@ -34,7 +35,7 @@ def write(scored, output):
     writer.writerows(rows)
 
 
-def main(): write(json.load(sys.stdin), sys.stdout)
+def main(): write(load_json(sys.stdin), sys.stdout)
 
 
 if __name__ == '__main__': main()

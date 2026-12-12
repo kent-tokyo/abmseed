@@ -6,6 +6,7 @@ stdout is suitable for redirecting to a file and passing to the replay command.
 import argparse
 import json
 import sys
+from .digest import load_json
 
 import abmseed
 
@@ -24,7 +25,7 @@ def main(argv=None):
         result = abmseed.create_record(args.width, args.height, args.density,
                                        args.thresholds, args.seed, args.steps)
     else:
-        result = abmseed.replay_record(json.load(sys.stdin))
+        result = abmseed.replay_record(load_json(sys.stdin))
     json.dump(result, sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write("\n")
 

@@ -7,6 +7,7 @@ this report describes the serialized coordinates rather than the random draws.
 import json
 import math
 import sys
+from .digest import load_json
 from .validate_design import validate_design
 
 
@@ -29,7 +30,7 @@ def coverage(design):
 
 
 def main():
-    json.dump(coverage(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    json.dump(coverage(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 

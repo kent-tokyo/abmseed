@@ -4,9 +4,11 @@ The score is mean absolute error over all specified model seeds. A candidate
 with any undefined share has a null score and reports its valid/total counts.
 This is one aggregate target, not validation against individual observations.
 """
+import copy
 import json
 import math
 import sys
+from .digest import load_json
 
 
 def score(evaluation, observed):
@@ -39,14 +41,14 @@ def score(evaluation, observed):
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError('neighbor share is invalid')
             errors.append(abs(value - observed))
-        scored.append({'index': candidate['index'], 'parameters': candidate['parameters'],
+        scored.append({'index': candidate['index'], 'parameters': copy.deepcopy(candidate['parameters']),
                        'mean_absolute_error': math.fsum(errors) / len(errors) if len(errors) == len(outcomes) else None,
                        'valid': len(errors), 'total': len(outcomes)})
-    return {'format_version': 1, 'observed_share': observed, 'evaluation': evaluation, 'scores': scored}
+    return copy.deepcopy({'format_version': 1, 'observed_share': observed, 'evaluation': evaluation, 'scores': scored})
 
 
 def main():
-    spec = json.load(sys.stdin)
+    spec = load_json(sys.stdin)
     json.dump(score(spec['evaluation'], spec['observed_share']), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 

@@ -5,9 +5,11 @@ model parameters and design indices. Ranking is exploratory and does not
 measure uncertainty or demonstrate out-of-sample fit.
 """
 import argparse
+import copy
 import json
 import math
 import sys
+from .digest import load_json
 
 
 def rank(scored, limit):
@@ -28,14 +30,14 @@ def rank(scored, limit):
     eligible.sort(key=lambda row: row['mean_absolute_error'])
     return {'format_version': 1, 'observed_share': scored['observed_share'],
             'engine_version': scored['evaluation']['engine_version'],
-            'excluded': len(values) - len(eligible), 'ranked': eligible[:limit]}
+            'excluded': len(values) - len(eligible), 'ranked': [copy.deepcopy(row) for row in eligible[:limit]]}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit', type=int, default=10)
     args = parser.parse_args(argv)
-    json.dump(rank(json.load(sys.stdin), args.limit), sys.stdout, indent=2, allow_nan=False)
+    json.dump(rank(load_json(sys.stdin), args.limit), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 

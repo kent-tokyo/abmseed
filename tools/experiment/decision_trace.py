@@ -6,6 +6,7 @@ and initial fingerprint. Large runs produce large output and run twice.
 """
 import json
 import sys
+from .digest import load_json
 import abmseed
 
 
@@ -28,7 +29,7 @@ def differences(record):
 
 
 def main():
-    for row in differences(json.load(sys.stdin)):
+    for row in differences(load_json(sys.stdin)):
         print(json.dumps(row, allow_nan=False))
 
 
