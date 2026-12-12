@@ -6,6 +6,8 @@ mod parameter_grid;
 pub use online_statistics::OnlineStatistics;
 mod calibration;
 pub use calibration::{ErrorMetrics, error_metrics};
+mod quantile;
+pub use quantile::quantiles;
 mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
