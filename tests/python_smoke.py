@@ -26,6 +26,16 @@ else:
 record = a.create_record(256, 256, 80, [30, 40], 75, 2)
 assert record["seed"] == "75"
 replay = a.replay_record(record)
+envelope = a.create_envelope(record, "a" * 40, True)
+assert envelope["source_dirty"] is True and envelope["source_revision"] == "a" * 40
+assert a.replay_envelope(json.loads(json.dumps(envelope))) == replay
+envelope["source_revision"] = "invalid"
+try:
+    a.replay_envelope(envelope)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid source revision accepted")
 assert replay["first_decision"]["baseline"]["id"] == 4
 assert replay["first_decision"]["tick"] == 1
 record["rng"] = "unsupported"
