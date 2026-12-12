@@ -5,6 +5,15 @@ import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
+assert str(a.random_draw(seed, 7, 3, 9)) == expected["random_draw"]
+assert a.random_sample(seed, 7, 3, 9, 17) == expected["random_sample"]
+assert a.random_sample(seed, 7, 3, 9, 1) == 0
+try:
+    a.random_sample(seed, 7, 3, 9, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero random bound accepted")
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
 assert small.first_divergence(20, 5) == expected["divergence"]
