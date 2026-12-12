@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
+import init, { Crowd, OnlineStatistics, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample, random_draws, random_samples } from "../target/web/abmseed.js";
 import { MajorityGrid } from "../examples/web/majority_grid.mjs";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
@@ -104,6 +104,18 @@ assert.deepEqual([...space.within_radius(0.5, 0.5, Float64Array.of(9.5,0.5,5,4,0
 assert.throws(() => space.within_radius(0, 0, Float64Array.of(1), 1), /x,y pairs/);
 assert.throws(() => space.wrap(NaN, 0), /point must be finite/);
 space.free();
+const statistics = new OnlineStatistics();
+assert.equal(statistics.count, 0n);
+assert.equal(statistics.mean, undefined);
+assert.equal(statistics.sample_variance, undefined);
+for (const value of [2,4,4,4,5,5,7,9]) statistics.push(value);
+assert.equal(statistics.count, 8n);
+assert.equal(statistics.mean, 5);
+assert.equal(statistics.population_variance, 4);
+assert.equal(statistics.sample_variance, 32/7);
+assert.throws(() => statistics.push(NaN), /observation must be finite/);
+assert.equal(statistics.count, 8n);
+statistics.free();
 const seed = 2n ** 64n - 1n;
 const flock = new Flock(10,10,2,1,1,0.1,Float64Array.of(1,1,0.5,0, 2,2,0,0.5));
 flock.step(17);
