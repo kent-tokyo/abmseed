@@ -52,3 +52,5 @@ with the outputs when another researcher must reproduce the experiment.
 For parameter exploration, see [Latin hypercube calibration](latin-hypercube-guide.md).
 
 For portable reports and replay checks, see [calibration bundles](bundle-guide.md).
+
+For long runs and condition forks, see [checkpoint workflows](checkpoint-guide.md).
