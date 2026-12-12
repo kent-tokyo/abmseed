@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod calibration;
-pub use calibration::{ErrorMetrics, error_metrics};
+pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
 
 pub trait Model {
     type Output;
