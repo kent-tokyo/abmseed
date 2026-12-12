@@ -4,6 +4,7 @@ Bundles must describe the same engine, grid, steps, and ordered seed list.
 The paired bootstrap interval quantifies variation over these simulation seeds,
 not error in the observations or uncertainty from selecting candidates.
 """
+import copy
 import json
 import sys
 from .bundle import inspect
@@ -12,6 +13,9 @@ from .digest import load_json
 
 
 def compare(left, right, left_index, right_index, seed, confidence, resamples):
+    for index in (left_index, right_index):
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            raise ValueError('candidate indices must be nonnegative integers')
     a, b = inspect(left)['evaluation'], inspect(right)['evaluation']
     for field in ('engine_version','width','height','steps','seeds'):
         if a[field] != b[field]:
@@ -28,7 +32,7 @@ def compare(left, right, left_index, right_index, seed, confidence, resamples):
     result['baseline_index'], result['treatment_index'] = left_index, right_index
     return {'format_version':1, 'baseline_digest':left['digest'], 'treatment_digest':right['digest'],
             'baseline_index':left_index, 'treatment_index':right_index,
-            'baseline_parameters':ca['parameters'], 'treatment_parameters':cb['parameters'], 'interval':result}
+            'baseline_parameters':copy.deepcopy(ca['parameters']), 'treatment_parameters':copy.deepcopy(cb['parameters']), 'interval':result}
 
 
 def main():

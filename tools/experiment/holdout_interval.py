@@ -11,6 +11,7 @@ import platform
 import random
 import statistics
 import sys
+from .digest import load_json
 
 
 def interval(holdout, baseline_index, treatment_index, seed, confidence, resamples):
@@ -52,7 +53,7 @@ def interval(holdout, baseline_index, treatment_index, seed, confidence, resampl
 
 
 def main():
-    spec = json.load(sys.stdin)
+    spec = load_json(sys.stdin)
     result = interval(*(spec[k] for k in ('holdout','baseline_index','treatment_index','seed','confidence','resamples')))
     json.dump(result, sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')

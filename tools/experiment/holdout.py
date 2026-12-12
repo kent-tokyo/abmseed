@@ -4,8 +4,10 @@ Input JSON has `ranking`, `training`, and `seeds`. `training` is the full
 output of evaluate_design. Holdout seeds must be distinct and disjoint from
 the training seeds. This tests new simulation seeds, not empirical validity.
 """
+import copy
 import json
 import sys
+from .digest import load_json
 import abmseed
 
 
@@ -52,14 +54,14 @@ def evaluate_holdout(ranking, training, seeds):
         for seed in parsed:
             model = abmseed.Schelling(training['width'], training['height'], params['density'], params['threshold'], seed)
             rows.append({'seed': str(seed), 'statistics': model.step(training['steps'])})
-        results.append({'index': item['index'], 'parameters': params, 'outcomes': rows})
-    return {'format_version': 1, 'engine_version': abmseed.__version__, 'training_seeds': training['seeds'],
+        results.append({'index': item['index'], 'parameters': copy.deepcopy(params), 'outcomes': rows})
+    return {'format_version': 1, 'engine_version': abmseed.__version__, 'training_seeds': list(training['seeds']),
             'seeds': [str(s) for s in parsed], 'width': training['width'], 'height': training['height'],
             'steps': training['steps'], 'candidates': results}
 
 
 def main():
-    spec = json.load(sys.stdin)
+    spec = load_json(sys.stdin)
     json.dump(evaluate_holdout(spec['ranking'], spec['training'], spec['seeds']), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 

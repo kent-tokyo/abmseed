@@ -4,9 +4,11 @@ Each record is replayed first to validate version, algorithm and fingerprint.
 The comparison uses the same seed order, including duplicates. It reports the
 engine's paired bootstrap interval and may be expensive for large experiments.
 """
+import io
 import json
 import sys
 import abmseed
+from .digest import load_json
 
 
 FIELDS = ("width", "height", "density", "thresholds", "steps")
@@ -28,7 +30,12 @@ def compare(records):
 
 
 def main():
-    records = [json.loads(line) for line in sys.stdin]
+    records = []
+    for number, line in enumerate(sys.stdin, 1):
+        try:
+            records.append(load_json(io.StringIO(line)))
+        except ValueError as exc:
+            raise ValueError(f"line {number}: {exc}") from exc
     json.dump(compare(records), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write("\n")
 

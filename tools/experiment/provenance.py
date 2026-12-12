@@ -7,6 +7,7 @@ proof of the executable's source. Save changes separately for dirty trees.
 import argparse
 import json
 import sys
+from .digest import load_json
 import abmseed
 
 
@@ -18,7 +19,7 @@ def main(argv=None):
     create.add_argument("--dirty", action="store_true")
     commands.add_parser("replay")
     args = parser.parse_args(argv)
-    data = json.load(sys.stdin)
+    data = load_json(sys.stdin)
     if args.command == "create":
         result = abmseed.create_envelope(data, args.revision, args.dirty)
     else:

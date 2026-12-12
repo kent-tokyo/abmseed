@@ -8,6 +8,7 @@ import argparse
 import csv
 import json
 import sys
+from .digest import load_json
 import abmseed
 
 
@@ -37,7 +38,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--interval", type=int, default=1)
     args = parser.parse_args(argv)
-    write_series(json.load(sys.stdin), args.interval, sys.stdout)
+    write_series(load_json(sys.stdin), args.interval, sys.stdout)
 
 
 if __name__ == "__main__":

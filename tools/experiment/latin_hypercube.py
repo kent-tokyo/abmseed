@@ -9,6 +9,7 @@ import math
 import platform
 import random
 import sys
+from .digest import load_json
 
 
 def _integer(value, name):
@@ -58,7 +59,7 @@ def design(spec):
 
 
 def main():
-    json.dump(design(json.load(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
+    json.dump(design(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
     sys.stdout.write('\n')
 
 
