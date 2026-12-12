@@ -22,20 +22,35 @@ fn main() {
         m.set_parallel(parallel);
         m.run(100)
     };
+    // Run exactly one case so peak RSS excludes profiling and other configurations.
+    if let Some(mode @ ("serial" | "parallel")) = args.get(2).map(String::as_str) {
+        println!("{:?}", black_box(run(17, 40, mode == "parallel")));
+        return;
+    }
     println!("side={side},threads={}", rayon::current_num_threads());
     assert_eq!(run(17, 40, false), run(17, 40, true));
     for parallel in [false, true] {
+        let start = Instant::now();
         let mut town = Schelling::new(side, side, 80, 40, 17).unwrap();
         town.set_parallel(parallel);
+        let initialize = start.elapsed();
         let mut phases = [std::time::Duration::ZERO; 4];
         for _ in 0..100 {
             for (total, duration) in phases.iter_mut().zip(town.step_profiled()) {
                 *total += duration;
             }
         }
+        let start = Instant::now();
+        black_box(town.observe());
+        let observe = start.elapsed();
         println!(
             "profile_parallel={parallel}, prepare_propose_resolve_apply_us={:?}",
             phases.map(|d| d.as_micros())
+        );
+        println!(
+            "profile_parallel={parallel}, initialize_us={}, observe_us={}",
+            initialize.as_micros(),
+            observe.as_micros(),
         );
     }
     measure("serial", || run(17, 40, false));

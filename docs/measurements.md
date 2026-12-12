@@ -40,6 +40,13 @@ cargo run --release --manifest-path comparison/Cargo.toml -- 256
 
 空き区画を8192セルごとに並列収集し、元の区画順に結合している。257×256で入居率20%、80%、98%、1・2・4スレッドを検証し、8ステップの盤面と統計が直列と一致した。ピークメモリ、他のマシン、krABMagaとの比較は未計測。
 
+ベンチマークの診断出力では初期化、各ステップの4段階、最終集計を別に計時する。全体の所要時間は詳細な計時を無効にした通常の `run` で測る。ピークRSSは次の例のように、1プロセスに1条件を指定する。盤面は64²・256²・1024²、並列側は `RAYON_NUM_THREADS` で1・2・4を選べる。
+
+```sh
+cargo build --release --locked -p benchmarks --bin benchmarks
+RAYON_NUM_THREADS=4 python3 scripts/compare-rss.py target/release/benchmarks --prefix=1024 --engines serial parallel
+```
+
 ## イベントキューの予備比較
 
 `cargo run --release --locked -p benchmarks --bin events` で、現在のBTreeMapによる即時取消と、BinaryHeapとHashSetによる取消済み印の方式を比較した。初期化、予約、取消、全件取出しを含む。両方式の結果を比較してから、ウォームアップ1回と実行順を交互に変えた5回の計測を行う。時刻は4種類に集中する場合と100万種類に分散する場合、予約数は千・1万・10万、取消率は0・10・50%を試した。
@@ -204,6 +211,23 @@ cargo run --release --locked -p benchmarks --bin async_schelling
 
 ```sh
 cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market
+```
+
+#### 取消なしと取消ありで再計測
+
+Apple M4、macOS 27.0.1、Rust 1.100.0のreleaseビルド、計測コードは `b9bb0f4`。初期在庫50万、買い手1万人、追加入荷3回、処理上限100万件を固定した。取消ありの条件では開始前に1,000人の予約を取り消した。両条件で処理順と在庫の保存を確認し、時間は実行順を交互に変えて10組測った。RSSは条件ごとに各実装を別プロセスで1回測った。
+
+| 条件 | abmseedの中央値 | krABMagaの中央値 | 組ごとの速度比の中央値［95%区間］ | ピークRSS（abmseed / krABMaga） |
+| --- | ---: | ---: | ---: | ---: |
+| 取消なし | 329.95 ms | 614.17 ms | 1.71倍［1.55、2.53］ | 6.84 / 7.42 MiB |
+| 取消あり | 258.45 ms | 404.59 ms | 1.65倍［1.41、1.70］ | 6.81 / 7.58 MiB |
+
+各条件の実装間比較で、abmseedの処理時間とRSSが小さかった。特に取消なしの所要時間は組による差が大きいため、全標本を掲載する。速度比の区間は組を保って1万回再標本化した。[取消なしの時間](recurring-market-m4-no-cancel.csv)・[RSS](recurring-market-m4-no-cancel-rss.csv)・[取消ありの時間](recurring-market-m4-cancel.csv)・[RSS](recurring-market-m4-cancel-rss.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market -- --no-cancel
+cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market
+python comparison/python/summarize_timings.py docs/recurring-market-m4-no-cancel.csv docs/recurring-market-m4-cancel.csv
 ```
 
 Mesaとmesa-framesでは、256²でseed 0の2条件を各100ステップ動かす追加の検証も行った。毎ステップおよび両条件の最終盤面がRustと一致した。1回の予備計測で、Mesaは16.880秒（比較時のabmseedは31.8 ms）、mesa-framesは3.334秒（同27.5 ms）。別ジョブが同時に動いていたため、速度の比は参考値。[Mesa](mesa-256-single.csv)・[mesa-frames](mesa-frames-256-single.csv)
