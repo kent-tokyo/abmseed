@@ -291,6 +291,26 @@ cargo run --release --locked --manifest-path comparison/Cargo.toml --features pa
 python3 comparison/python/summarize_timings.py --thread-scaling 4 docs/krabmaga-within-run-1024-full.csv
 ```
 
+### 1024²・100ステップの試行内並列を10組で再計測
+
+Apple M4、macOS 27.0.1、Rust 1.100.0のreleaseビルド。計測コードは `b9bb0f4`、比較先はkrABMaga 0.6.2。入居率80%、閾値40%、seed 17。1・2・4スレッドで、全100ステップの盤面・全個体の位置・集計値が一致した。計時では、スレッド数の順番と両実装の実行順を組ごとに反転した。
+
+| スレッド | abmseedの中央値 | krABMaga並列ビルドの中央値 | 組ごとの速度比の中央値［95%区間］ |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.503 s | 24.680 s | 52.85倍［28.97、54.53］ |
+| 2 | 0.297 s | 43.089 s | 145.14倍［142.82、176.98］ |
+| 4 | 0.214 s | 99.209 s | 447.74倍［416.50、502.36］ |
+
+abmseedの4スレッドは同じ組の1スレッドに対して中央値2.15倍［95%区間 2.10、4.00］だった。abmseedの所要時間は1スレッドで0.436〜1.849秒、4スレッドで0.203〜0.462秒と変動した。区間は同じ組の速度比を1万回再標本化して求めた。krABMagaの独自格子で最短の中央値は、先行する[直列ビルドの10組](#1024²の直列比較を10組で再計測)で16.223秒だった。表の速度比には並列ビルドとの対応する組を使った。[全30標本](krabmaga-within-run-1024-m4.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 1024 --within-run 100 10
+python3 comparison/python/summarize_timings.py --thread-scaling 4 docs/krabmaga-within-run-1024-m4.csv
+for n in 1 2 4; do
+  python3 comparison/python/summarize_timings.py --threads "$n" docs/krabmaga-within-run-1024-m4.csv
+done
+```
+
 ### Mesa系ライブラリでの200試行
 
 macOS 27.0.1 arm64、Python 3.13.6、比較ハーネスは `8979dc8`。同じ初期盤面から、seed 0〜99の各100ステップを満足条件30%と40%の両方で実行した。指定seedの途中の状態に加え、200試行すべてで最終盤面と統計を照合した。初期盤面の生成を除き、モデル作成から盤面と統計の取得まで計時した。
