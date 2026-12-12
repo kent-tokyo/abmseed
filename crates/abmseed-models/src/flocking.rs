@@ -1,16 +1,16 @@
 //! A synchronous, two-dimensional periodic flocking model.
 use abmseed::Model;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Boid {
     pub x: f64,
     pub y: f64,
     pub vx: f64,
     pub vy: f64,
 }
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct FlockConfig {
     pub width: f64,
     pub height: f64,
@@ -18,6 +18,17 @@ pub struct FlockConfig {
     pub separation: f64,
     pub speed: f64,
     pub dt: f64,
+}
+
+/// Versioned state needed to resume a flock without changing agent IDs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FlockCheckpoint {
+    pub format_version: u32,
+    pub engine_version: String,
+    pub config: FlockConfig,
+    pub boids: Vec<Boid>,
+    /// Decimal representation retains all bits in JSON consumers.
+    pub tick: String,
 }
 #[derive(Debug, Clone)]
 pub struct Flock {
@@ -32,6 +43,31 @@ pub struct FlockStats {
     pub polarization: f64,
 }
 impl Flock {
+    /// Capture the state after a completed step.
+    pub fn checkpoint(&self) -> FlockCheckpoint {
+        FlockCheckpoint {
+            format_version: 1,
+            engine_version: env!("CARGO_PKG_VERSION").into(),
+            config: self.config,
+            boids: self.boids.clone(),
+            tick: self.tick.to_string(),
+        }
+    }
+
+    /// Restore a checkpoint, validating the same invariants as a new flock.
+    pub fn from_checkpoint(checkpoint: FlockCheckpoint) -> Result<Self, &'static str> {
+        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
+        {
+            return Err("incompatible checkpoint version");
+        }
+        let tick = checkpoint
+            .tick
+            .parse()
+            .map_err(|_| "invalid checkpoint tick")?;
+        let mut flock = Self::new(checkpoint.config, checkpoint.boids)?;
+        flock.tick = tick;
+        Ok(flock)
+    }
     pub fn new(config: FlockConfig, boids: Vec<Boid>) -> Result<Self, &'static str> {
         let values = [
             config.width,
