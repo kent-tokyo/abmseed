@@ -80,6 +80,7 @@ await init();
 const town = new Schelling(256, 256, 80, 30, 17n);
 console.log(JSON.parse(town.step(100)));
 const cells = town.snapshot();
+const positions = town.agent_positions(); // 個体IDを添字とするセル位置
 town.free();
 ```
 

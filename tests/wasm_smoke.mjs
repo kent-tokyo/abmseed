@@ -6,8 +6,14 @@ const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
+const positionsBefore = small.agent_positions();
 assert.deepEqual(JSON.parse(small.first_divergence(20, 5)), expected.divergence);
 assert.deepEqual(JSON.parse(small.step_traced()), expected.actions);
+const positionsAfter = small.agent_positions();
+for (const action of expected.actions) {
+  assert.equal(positionsBefore[action.id], action.from);
+  assert.equal(positionsAfter[action.id], action.moved ? action.target : action.from);
+}
 assert.deepEqual([...small.snapshot()], expected.small);
 assert.deepEqual(JSON.parse(town.step(100)), expected.stats);
 assert.deepEqual([...town.snapshot()], expected.cells);
