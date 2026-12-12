@@ -32,6 +32,16 @@ jobs:
       - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
+      - run: npm pack ./target/web --pack-destination target
+      - name: Retain build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: abmseed-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            target/wheels/*.whl
+            target/abmseed-wasm-*.tgz
+            target/abmseed-demo.html
       - run: ./examples/external_model/verify-bindings.sh
       - name: Test Chromium and Firefox controls
         if: runner.os == 'Linux'
