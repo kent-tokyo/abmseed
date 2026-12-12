@@ -19,3 +19,21 @@
 python comparison/python/evaluation_reference.py A > answers-a.json
 python comparison/python/evaluation_reference.py B > answers-b.json
 ```
+
+測定表はCSVで保存する。列は `participant,tool,version,case,order,seconds,outcome,assistance,notes` とし、ツール名は `abmseed` と `modelly`、結果は `pass`・`fail`・`abandoned` を使う。各参加者について、結果が中断でも両方の試行を記録する。中央値による時間比較には、両方の課題に正答した参加者を含める。中断件数も別途報告する。
+
+```sh
+python comparison/python/score_evaluation.py trials.csv
+```
+
+## 開発者による事前確認
+
+Modellyの標準分居モデルは個体をランダムな順で動かす。評価では同期更新の条件を揃えるため、Modelly 1.5.2の実行ループ上で独立したNumPy版の同じルールを動かす。初期配置とキー付き乱数は同じものを使用した。Modellyの標準例の使いやすさや描画性能は、この試験の測定対象に含めない。
+
+```sh
+python -m pip install 'modelly-abm==1.5.2'
+python comparison/python/modelly_evaluation.py A --verify --output modelly-a.json
+python comparison/python/modelly_evaluation.py B --verify --output modelly-b.json
+```
+
+Macの開発環境では両課題で、各200試行の最終統計、平均差と信頼区間、指定seedの最初の判断差と移動差がabmseedの値と一致した。浮動小数点の集計値は絶対誤差10⁻¹²以内とした。この確認に参加者は含まれず、所要時間の短縮や合格率は未検証。

@@ -17,8 +17,8 @@ def draw(seed, tick, agent_ids, stream):
         return mix(mix(key ^ np.uint64(tick)) ^ (np.uint64(stream << 32) | agent_ids))
 
 
-def sample(seed, tick, agent_ids, limit):
-    draws = draw(seed, tick, agent_ids, 2)
+def sample(seed, tick, agent_ids, limit, stream=2):
+    draws = draw(seed, tick, agent_ids, stream)
     threshold = (1 << 32) % limit
     with np.errstate(over="ignore"):
         products = (draws & LOW32) * np.uint64(limit)
