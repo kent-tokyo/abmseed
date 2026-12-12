@@ -53,6 +53,17 @@ fn heap(events: &[Key], cancelled: &[usize]) -> Vec<Key> {
     out
 }
 fn main() {
+    if let Some(queue) = std::env::args().nth(1) {
+        let (events, cancelled) = operations(100_000, 50, true);
+        let run = match queue.as_str() {
+            "tree" => tree,
+            "heap" => heap,
+            _ => panic!("expected tree or heap"),
+        };
+        let results = black_box(run(&events, &cancelled));
+        assert_eq!(results.len(), events.len() - cancelled.len());
+        return;
+    }
     println!("n,cancel_percent,spread,tree_us,heap_us");
     for n in [1_000, 10_000, 100_000] {
         for percent in [0, 10, 50] {

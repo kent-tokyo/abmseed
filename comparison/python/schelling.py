@@ -91,12 +91,15 @@ def main():
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--samples", type=int, default=10)
-    parser.add_argument("--backend", choices=("numpy", "mesa"), default="numpy")
+    parser.add_argument("--backend", choices=("numpy", "mesa", "mesa-frames"), default="numpy")
     args = parser.parse_args()
     town_type = NumpyTown
     if args.backend == "mesa":
         from mesa_town import MesaTown
         town_type = MesaTown
+    elif args.backend == "mesa-frames":
+        from mesa_frames_town import FramesTown
+        town_type = FramesTown
     if args.side < 3 or min(args.seeds, args.steps, args.workers, args.samples) < 1:
         parser.error("side must be at least 3 and all other counts positive")
     cells = [abmseed.Schelling(args.side, args.side, 80, 30, seed).snapshot() for seed in range(args.seeds)]

@@ -158,3 +158,6 @@ RustのCLIから記録をファイルに保存して再生できます。
 cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
 cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json
 ```
+
+
+外部crateのモデルをPythonとWasmに組み込む例もあります。仮想環境でmaturinを導入し、Wasmのビルド環境を用意してから `./examples/external_model/verify-bindings.sh` を実行すると、外部モデルの100ステップ後の全残高を3環境で照合できます。

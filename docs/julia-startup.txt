@@ -1,0 +1,4 @@
+Agents model and package load (seconds): 1.1541
+Agents first simulation after loading (seconds): 0.425657167
+Ark model and package load (seconds): 0.19518
+Ark first simulation after loading (seconds): 0.475621541

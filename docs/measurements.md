@@ -107,3 +107,86 @@ cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256 --batc
 両実装とも4本のスレッドで試行間を並列化した。256²、閾値30%と40%、seed 0〜99、各100ステップ。全200試行の最終統計を照合し、初期化から最終統計の取得までの3回の中央値はabmseed 1.425秒、krABMagaの独自格子版20.610秒だった。[全標本](krabmaga-batch.csv)
 
 今回の3回は予備測定で、指定した10組の計測と速度比の区間推定は残っている。krABMagaの並列化は同じ外側のRayonプールで実施した。
+
+## 試行内並列と取消の直接比較
+
+krABMagaの `parallel` 機能を有効にすると、公開されているスケジューラーと格子の両方が変わる。下表では、その実装を1・2・4スレッドで実行し、各ステップの個体位置・盤面・統計をRustの直列版と照合した。
+
+| 分居モデル | スレッド | abmseed | krABMaga並列機能 |
+| --- | ---: | ---: | ---: |
+| 256²・100ステップ | 1 | 23.601 ms | 1080.244 ms |
+| 256²・100ステップ | 2 | 17.840 ms | 1495.455 ms |
+| 256²・100ステップ | 4 | 13.503 ms | 2845.432 ms |
+| 1024²・10ステップ | 1 | 75.254 ms | 2526.371 ms |
+| 1024²・10ステップ | 2 | 54.305 ms | 4136.900 ms |
+| 1024²・10ステップ | 4 | 42.637 ms | 8475.994 ms |
+
+256²は10組、1024²は3組の予備計測の中央値。この条件ではkrABMagaの並列実装はスレッド数を増やすと遅くなった。abmseedの4スレッド版は、以前の100ステップの測定で直列比2.11倍、今回の10ステップの予備測定では1.76倍だった。100ステップでの競合の並列比較は、実行時間が長いため初回で中断した。[256²の標本](krabmaga-within-run-256.csv)・[1024²の標本](krabmaga-within-run-1024-short.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 256 --within-run
+cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 1024 --within-run 10 3
+cargo run --release --locked --manifest-path comparison/Cargo.toml --bin event_queue -- --cancel=50
+```
+
+100万件の予約後、495,162件の買い注文を取り消した。abmseedは `cancel`、krABMagaは `dequeue` を使う。残りの処理順と在庫が一致し、中央値は97.183 msと207.973 msだった。各エンジンを別プロセスで実行したピークRSSは73.34 MiBと118.03 MiB。[時間](krabmaga-cancel-50.csv)・[メモリ](krabmaga-cancel-rss.csv)
+
+BTreeMapとヒープ試作を比較した10万件・取消率50%・時刻分散のケースでは、ピークRSSが13.27 MiBと9.03 MiBだった。プロセス全体の1回の測定値であり、本体のキューの入れ替えを判断するには動的な予約・取消の評価も必要になる。[メモリ](event-queue-rss.csv)
+
+## Pythonの比較
+
+同じ初期盤面を入力し、移動先の抽選、移動競合、最終盤面を照合した。ユーザーに最終盤面と統計を返すまでを、4本の試行用スレッドで計測した。初期盤面の共有データを作る時間は計測外。
+
+| 比較先 | 条件 | abmseed | 比較先 |
+| --- | --- | ---: | ---: |
+| NumPy 2.4.0 | 256²、200試行、100ステップ | 1.450 s | 4.856 s |
+| Mesa 3.5.3 | 32²、20試行、100ステップ | 1.985 ms | 1.785 s |
+| mesa-frames | 32²、20試行、100ステップ | 2.342 ms | 1.125 s |
+
+NumPyは10回、Mesaとmesa-framesは3回の中央値。Mesaは `SingleGrid`、mesa-framesは `AgentSet` と `Grid` を使用した。mesa-framesの複数中心の近傍取得では中心ごとの対応を失うケースを確認したため、近傍の展開にPolarsの結合を使った。Polarsの内部スレッドは1本に固定した。Mesaとmesa-framesの値は小規模の予備測定であり、256²での性能差は未測定。[NumPy](numpy-comparison.csv)・[Mesa](mesa-pilot.csv)・[mesa-frames](mesa-frames-pilot.csv)
+
+```sh
+python -m pip install -r comparison/python/requirements.txt
+python comparison/python/schelling.py
+python comparison/python/schelling.py --backend mesa --side 32 --seeds 10 --samples 3
+POLARS_MAX_THREADS=1 python comparison/python/schelling.py --backend mesa-frames --side 32 --seeds 10 --samples 3
+```
+
+### 200試行を10組で再計測
+
+同じ条件を4スレッドで10組計測し、abmseedの中央値は1.496秒、krABMagaの独自格子版は21.735秒だった。各組の速度比の中央値は14.33倍、ペアを1万回再標本化した95%区間は13.40〜14.85倍。実行順を交互に切り替え、一部の測定では別ジョブが動いていた。全試行の最終統計は毎回一致した。[全標本](krabmaga-batch-10.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256 --batch 10
+```
+
+### Pythonバインディングの追加時間
+
+同じ256²・200試行・100ステップを4スレッドで実行し、Rustで比較結果をJSON化するまでと、wheelで同じ結果をPythonの辞書に変換して返すまでを比較した。ウォームアップ後5回の中央値で1.385秒と1.454秒、Python版が約5.0%長かった。実行順は固定で、差は変換処理だけの時間とはみなさない。[Rust](python-overhead-native.csv)・[wheel](python-overhead-wheel.csv)
+
+```sh
+RAYON_NUM_THREADS=4 cargo run --release --locked -p benchmarks --bin python_reference
+RAYON_NUM_THREADS=4 python comparison/python/wheel_overhead.py
+```
+
+## Juliaの公開分居モデルとの比較
+
+[JuliaDynamicsの仕様と実装](https://github.com/JuliaDynamics/ABMFrameworksComparison/tree/5ef9bf4fe05945688a10f7818d7e089fb88e34c3/Schelling)に合わせ、境界で折り返さない格子上で毎ステップ個体順を抽選し、転居を即座に反映する20ステップのRust版を実装した。macOS arm64、Julia 1.13.5、1スレッド。初期化から20ステップ後までの100回の中央値。
+
+| 規模 | abmseedで実装したRust版 | Agents.jl 7.1.3 | Ark.jl 0.5.1 |
+| --- | ---: | ---: | ---: |
+| 小、40²・1,000人 | 0.340 ms | 0.711 ms | 0.622 ms |
+| 大、100²・8,000人 | 2.403 ms | 12.579 ms | 11.692 ms |
+
+Rust版ではエージェントの位置と盤面、空き区画が重複なく整合することを毎ステップ検証した。各フレームワークは固有の乱数を使用する。Agents.jlの公開コードは少数側のグループ数が半分より1人少ない。Agents.jlとArk.jlの公開実装は個体の満足フラグを持たない。これらは公開実装の条件を記録した比較であり、同じ初期配置と軌跡の一致を検証した値は上記のkrABMaga・Python比較を参照。
+
+プリコンパイル済みのキャッシュからのモデル読み込みはAgents.jl約1.15秒、Ark.jl約0.20秒。読み込み後の小規模モデルの初回実行は、それぞれ約0.43秒と0.48秒。最初のインストールとパッケージのプリコンパイルはこの時間に含まない。[起動時のログ](julia-startup.txt)・[Rustの全標本](julia-rules-rust.csv)・[Agents.jl](julia-agents.csv)・[Ark.jl](julia-ark.csv)
+
+```sh
+git clone https://github.com/JuliaDynamics/ABMFrameworksComparison.git target/julia-comparison
+git -C target/julia-comparison checkout 5ef9bf4fe05945688a10f7818d7e089fb88e34c3
+julia --project=comparison/julia -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=comparison/julia comparison/julia/measure.jl Agents target/julia-comparison
+julia --startup-file=no --project=comparison/julia comparison/julia/measure.jl Ark target/julia-comparison
+cargo run --release --locked -p benchmarks --bin async_schelling
+```

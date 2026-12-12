@@ -1,2 +1,5 @@
 numpy==2.4.0
 mesa==3.5.3
+# mesa-frames upstream does not declare this runtime dependency at the pinned revision.
+beartype==0.23.1
+mesa_frames @ git+https://github.com/mesa/mesa-frames.git@8abb26f51d3507940e41ee20e1d48ec5e71308f4

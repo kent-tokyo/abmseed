@@ -32,6 +32,7 @@ jobs:
       - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
+      - run: ./examples/external_model/verify-bindings.sh
       - name: Test Chromium and Firefox controls
         if: runner.os == 'Linux'
         run: |

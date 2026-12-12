@@ -72,7 +72,7 @@ fn scheduled(side: u32, verify: bool) -> Stats {
     }
     city.town.town().observe()
 }
-fn batch(side: u32) {
+fn batch(side: u32, samples: usize) {
     use rayon::prelude::*;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(4)
@@ -99,7 +99,7 @@ fn batch(side: u32) {
     let expected = run(false);
     assert_eq!(run(true), expected);
     println!("sample,abmseed_us,krabmaga_us");
-    for sample in 0..3 {
+    for sample in 0..samples {
         let mut micros = [0; 2];
         for mode in [sample % 2, 1 - sample % 2] {
             let start = Instant::now();
@@ -167,7 +167,12 @@ fn main() {
         return;
     }
     if selector.as_deref() == Some("--batch") {
-        batch(side);
+        let samples = std::env::args()
+            .nth(3)
+            .map(|s| s.parse().unwrap())
+            .unwrap_or(10);
+        assert!(samples > 0);
+        batch(side, samples);
         return;
     }
     let run = |i| match i {
