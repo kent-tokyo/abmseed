@@ -3,6 +3,33 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Minimize a JavaScript objective over numeric parameter combinations.
+#[wasm_bindgen]
+pub fn grid_search(axes_json: &str, objective: &js_sys::Function) -> Result<String, JsValue> {
+    let axes: Vec<Vec<f64>> =
+        serde_json::from_str(axes_json).map_err(|error| JsValue::from_str(&error.to_string()))?;
+    if axes.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(JsValue::from_str("parameter values must be finite"));
+    }
+    let result = m::grid_search(axes, |parameters| {
+        let array = js_sys::Float64Array::from(parameters);
+        objective
+            .call1(&JsValue::UNDEFINED, &array.into())?
+            .as_f64()
+            .ok_or_else(|| JsValue::from_str("objective must return a number"))
+    })
+    .map_err(|error| match error {
+        m::GridSearchError::Evaluation(error) => error,
+        m::GridSearchError::NonFiniteScore => JsValue::from_str("objective score must be finite"),
+        m::GridSearchError::CountOverflow => JsValue::from_str("candidate count overflow"),
+    })?;
+    let result = result.map(|result| {
+        serde_json::json!({"parameters": result.parameters,
+        "score": result.score, "evaluated": result.evaluated})
+    });
+    Ok(m::json(&result))
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 

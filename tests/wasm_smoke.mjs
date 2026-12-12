@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, grid_search } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const search = JSON.parse(grid_search("[[1,2,3],[0,1]]", p => Math.abs(p[0] - 2) + p[1]));
+assert.deepEqual(search, {parameters: [2,0], score: 0, evaluated: 6});
+assert.equal(JSON.parse(grid_search("[[1],[]]", () => 0)), null);
+assert.throws(() => grid_search("[[1]]", () => NaN), /score must be finite/);
+assert.throws(() => grid_search("[[1]]", () => { throw new Error("objective failed"); }), /objective failed/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
