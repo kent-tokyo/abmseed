@@ -4,6 +4,17 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+errors = a.error_metrics([1, 4, 7], [2, 2, 4])
+assert errors["count"] == 3
+assert abs(errors["bias"] - 4 / 3) < 1e-15 and abs(errors["mae"] - 2) < 1e-15
+assert abs(errors["rmse"] - (14 / 3)**0.5) < 1e-15
+for simulated, observed in [([], []), ([1], []), ([float("nan")], [0])]:
+    try:
+        a.error_metrics(simulated, observed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid calibration data accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
