@@ -59,9 +59,12 @@ print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
+print(ab.schelling_sweep(100, 100, 80, [20, 40, 60], [17, 18], 100))
 print(ab.exchange(1000, 1, 17, 100))
 print(ab.market(100, 500, 17, 1000))
 ```
+
+`schelling_sweep` は閾値とseedの全組み合わせを実行し、閾値ごとに `[閾値, [[seedの文字列, 結果], ...]]` を入力順で返します。
 
 ## ブラウザとWasm
 
