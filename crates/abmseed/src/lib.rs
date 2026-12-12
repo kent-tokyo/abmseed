@@ -4,6 +4,8 @@ pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod online_statistics;
 mod parameter_grid;
 pub use online_statistics::OnlineStatistics;
+mod calibration;
+pub use calibration::{ErrorMetrics, error_metrics};
 mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
