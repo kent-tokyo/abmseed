@@ -118,6 +118,19 @@ impl<T> Schedule<T> {
     pub fn now(&self) -> u64 {
         self.now
     }
+    /// Number of currently scheduled events.
+    pub fn len(&self) -> usize {
+        self.events.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.events.is_empty()
+    }
+    /// Inspect the next event without advancing time or removing it.
+    pub fn peek(&self) -> Option<(u64, u16, &T)> {
+        self.events
+            .first_key_value()
+            .map(|(ticket, event)| (ticket.0, ticket.1, event))
+    }
     pub fn schedule(&mut self, at: u64, priority: u16, event: T) -> Result<Ticket, &'static str> {
         if at < self.now {
             return Err("cannot schedule in the past");
@@ -143,17 +156,26 @@ mod tests {
     #[test]
     fn time_priority_fifo_and_cancel() {
         let mut q = Schedule::default();
+        assert!(q.is_empty());
+        assert_eq!(q.peek(), None);
         q.schedule(5, 1, "a").unwrap();
         let id = q.schedule(4, 0, "cancel").unwrap();
         q.schedule(5, 0, "stock").unwrap();
         q.schedule(5, 1, "b").unwrap();
+        assert_eq!(q.len(), 4);
+        assert_eq!(q.peek(), Some((4, 0, &"cancel")));
+        assert_eq!(q.now(), 0);
         assert_eq!(q.cancel(id), Some("cancel"));
+        assert_eq!(q.len(), 3);
+        assert_eq!(q.peek(), Some((5, 0, &"stock")));
         assert_eq!(q.cancel(id), None);
         assert_eq!(q.pop(), Some((5, "stock")));
         assert!(q.schedule(4, 0, "past").is_err());
         assert_eq!(q.pop(), Some((5, "a")));
         assert_eq!(q.pop(), Some((5, "b")));
         assert_eq!(q.pop(), None);
+        assert!(q.is_empty());
+        assert_eq!(q.peek(), None);
     }
     #[test]
     fn edges() {
