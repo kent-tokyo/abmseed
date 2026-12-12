@@ -39,3 +39,5 @@ graph.free();
 The JavaScript example assumes the Wasm module has already been initialized and
 `DirectedGraph` imported from the generated module. Free graph objects when they
 are no longer needed.
+
+Python type stubs describe graph traversal results when the typed package is installed.
