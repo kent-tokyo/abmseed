@@ -23,6 +23,24 @@ where
     Ok(m::json(&results))
 }
 
+/// Lazily enumerate numeric parameter axes supplied as a JSON array of arrays.
+#[wasm_bindgen]
+pub struct ParameterGrid(m::ParameterGrid<f64>);
+#[wasm_bindgen]
+impl ParameterGrid {
+    #[wasm_bindgen(constructor)]
+    pub fn new(axes_json: &str) -> Result<ParameterGrid, String> {
+        let axes: Vec<Vec<f64>> =
+            serde_json::from_str(axes_json).map_err(|error| error.to_string())?;
+        Ok(Self(m::ParameterGrid::new(axes)))
+    }
+    /// Return a combination as a Float64Array, or undefined when exhausted.
+    #[wasm_bindgen(js_name = next_combination)]
+    pub fn next_combination(&mut self) -> Option<Vec<f64>> {
+        self.0.next()
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
