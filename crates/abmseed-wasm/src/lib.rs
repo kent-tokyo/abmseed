@@ -3,6 +3,15 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+fn series<M: Model>(model: &mut M, steps: u32) -> String
+where
+    M::Output: serde::Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_observed(steps, |_, observation| observations.push(observation));
+    m::json(&observations)
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
@@ -42,8 +51,22 @@ impl Schelling {
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
     }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
+    }
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
+    }
+    /// Serialize the current simulation state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a simulation from a checkpoint created by the same version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Schelling, String> {
+        let checkpoint: m::SchellingCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Schelling::from_checkpoint(checkpoint)?))
     }
     pub fn step_traced(&mut self) -> String {
         m::json(&self.0.step_traced())
@@ -136,6 +159,10 @@ impl Flock {
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
     }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
+    }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
     }
@@ -191,6 +218,10 @@ impl Crowd {
     }
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
+    }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
     }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
