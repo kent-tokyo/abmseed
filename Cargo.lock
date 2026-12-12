@@ -39,8 +39,8 @@ name = "abmseed-wasm"
 version = "0.1.0"
 dependencies = [
  "abmseed-models",
- "serde",
  "js-sys",
+ "serde",
  "serde_json",
  "wasm-bindgen",
  "web-sys",
