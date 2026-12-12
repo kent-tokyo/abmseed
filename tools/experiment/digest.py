@@ -31,10 +31,23 @@ def verify(envelope):
     return envelope['payload']
 
 
+def load_json(stream):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError(f'duplicate JSON key: {key}')
+            result[key] = value
+        return result
+    def constant(value):
+        raise ValueError(f'non-finite JSON number: {value}')
+    return json.load(stream, object_pairs_hook=pairs, parse_constant=constant)
+
+
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in ('wrap','verify'):
         raise SystemExit('usage: python -m tools.experiment.digest wrap|verify')
-    value = json.load(sys.stdin)
+    value = load_json(sys.stdin)
     result = wrap(value) if sys.argv[1] == 'wrap' else verify(value)
     json.dump(result, sys.stdout, indent=2, ensure_ascii=False, allow_nan=False)
     sys.stdout.write('\n')
