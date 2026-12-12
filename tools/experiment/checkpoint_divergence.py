@@ -31,7 +31,10 @@ def find(left,right,steps):
             ypos=y['target'] if y['moved'] else y['from']
             if movement is None and xpos!=ypos: movement=item
     return {'format_version':1,'start_tick':str(start),'steps':steps,'first_decision':decision,
-            'first_movement':movement,'baseline':capture(a),'treatment':capture(b)}
+            'first_decision_tick_decimal':str(decision['tick']) if decision is not None else None,
+            'first_movement':movement,
+            'first_movement_tick_decimal':str(movement['tick']) if movement is not None else None,
+            'baseline':capture(a),'treatment':capture(b)}
 
 
 def main():

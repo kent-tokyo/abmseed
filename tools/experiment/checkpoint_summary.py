@@ -9,7 +9,7 @@ def summarize(envelope):
     model=restore(envelope)
     state=envelope['payload']['checkpoint']
     return {'format_version':1,'digest':envelope['digest'],'engine_version':state['engine_version'],
-            'width':state['width'],'height':state['height'],'seed':state['seed'],
+            'width':state['width'],'height':state['height'],'seed':state['seed'],'tick_decimal':state['tick'],
             'threshold':state['threshold'],'statistics':model.step(0)}
 
 

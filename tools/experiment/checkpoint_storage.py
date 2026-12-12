@@ -16,6 +16,8 @@ def load(path):
 
 def save(path, envelope, *, overwrite=False):
     """Write in the destination directory; an existing file is kept by default."""
+    if type(overwrite) is not bool:
+        raise ValueError('overwrite must be a boolean')
     restore(envelope)
     destination = Path(path)
     data = json.dumps(envelope, ensure_ascii=False, allow_nan=False, indent=2).encode('utf-8') + b'\n'

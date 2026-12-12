@@ -3,18 +3,44 @@
 The digest identifies the canonical JSON payload and detects accidental changes.
 It is not a signature, so an attacker can replace both payload and digest.
 """
+import copy
 import hashlib
 import hmac
 import json
+import math
 import sys
 
 
+def _validate_json(value, active):
+    if value is None or type(value) in (bool, int, float, str):
+        return
+    if type(value) not in (list, dict):
+        raise ValueError('payload must contain only JSON values')
+    identity = id(value)
+    if identity in active:
+        raise ValueError('circular JSON value')
+    active.add(identity)
+    try:
+        if isinstance(value, dict):
+            if any(type(key) is not str for key in value):
+                raise ValueError('JSON object keys must be strings')
+            items = value.values()
+        else:
+            items = value
+        for item in items:
+            _validate_json(item, active)
+    finally:
+        active.remove(identity)
+
+
 def canonical(value):
+    _validate_json(value, set())
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
 
 
 def wrap(value):
-    return {'format_version':1, 'algorithm':'sha256', 'digest':hashlib.sha256(canonical(value)).hexdigest(), 'payload':value}
+    data = canonical(value)
+    return {'format_version':1, 'algorithm':'sha256', 'digest':hashlib.sha256(data).hexdigest(), 'payload':copy.deepcopy(value)}
 
 
 def verify(envelope):
@@ -41,7 +67,12 @@ def load_json(stream):
         return result
     def constant(value):
         raise ValueError(f'non-finite JSON number: {value}')
-    return json.load(stream, object_pairs_hook=pairs, parse_constant=constant)
+    def finite_float(text):
+        value = float(text)
+        if not math.isfinite(value):
+            raise ValueError(f'non-finite JSON number: {text}')
+        return value
+    return json.load(stream, object_pairs_hook=pairs, parse_constant=constant, parse_float=finite_float)
 
 
 def main():

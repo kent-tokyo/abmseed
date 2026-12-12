@@ -24,6 +24,12 @@ def check(record):
     if type(value['format_version']) is not int or value['format_version']!=1 or value['kind']!='schelling-fork-replay':
         raise ValueError('unsupported replay record')
     expected=create(value['fork_record'],value['steps'])
+    # Version 1 records created before decimal tick metadata remain valid.
+    fields = ('first_decision_tick_decimal', 'first_movement_tick_decimal')
+    if all(field not in value['result'] for field in fields):
+        for field in fields:
+            expected['payload']['result'].pop(field)
+        expected = wrap(expected['payload'])
     if canonical(expected)!=canonical(record): raise ValueError('replay result differs')
     return value
 
