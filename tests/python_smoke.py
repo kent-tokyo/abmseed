@@ -4,6 +4,13 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+assert abs(a.pearson_correlation([1, 2, 3], [6, 4, 2]) + 1) < 1e-15
+try:
+    a.pearson_correlation([1, 1], [1, 2])
+except ValueError:
+    pass
+else:
+    raise AssertionError("constant correlation series accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
