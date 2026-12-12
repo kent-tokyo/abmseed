@@ -12,10 +12,14 @@ def load_toml(path: str) -> dict:
         return tomllib.load(file)
 
 def main() -> int:
-    version = load_toml("Cargo.toml")["workspace"]["package"]["version"]
+    workspace = load_toml("Cargo.toml")["workspace"]
+    version = workspace["package"]["version"]
     npm = json.loads((root / "crates/abmseed-wasm/package.json").read_text())
     python = load_toml("crates/abmseed-py/pyproject.toml")["project"]
     errors = []
+    for name in ("abmseed-core", "abmseed", "abmseed-models"):
+        if workspace["dependencies"][name].get("version") != version:
+            errors.append(f"{name} dependency version must match workspace {version!r}")
     if npm.get("version") != version:
         errors.append(f"npm version {npm.get('version')!r} differs from workspace {version!r}")
     if "version" not in python.get("dynamic", []) or "version" in python:
