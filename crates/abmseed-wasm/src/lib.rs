@@ -3,6 +3,30 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Rectangular grid with periodic eight-neighbor boundaries.
+#[wasm_bindgen]
+pub struct PeriodicGrid(m::Grid);
+#[wasm_bindgen]
+impl PeriodicGrid {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u32, height: u32) -> Result<PeriodicGrid, String> {
+        Ok(Self(m::Grid::new(width, height)?))
+    }
+    #[wasm_bindgen(getter)]
+    pub fn area(&self) -> u32 {
+        self.0.area()
+    }
+    pub fn index(&self, x: u32, y: u32) -> Option<u32> {
+        self.0.index(x, y)
+    }
+    pub fn coordinates(&self, cell: u32) -> Option<Vec<u32>> {
+        self.0.coordinates(cell).map(|(x, y)| vec![x, y])
+    }
+    pub fn neighbors(&self, cell: u32) -> Option<Vec<u32>> {
+        self.0.neighbors(cell).map(Vec::from)
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
