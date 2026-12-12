@@ -3,7 +3,7 @@ mod schelling;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use schelling::{Decision, Schelling, Stats};
 mod economy;
-pub use economy::{Event, Exchange, Market, MarketStats, Wealth};
+pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
 use serde::Serialize;
 
 pub fn json<T: Serialize>(v: &T) -> String {
