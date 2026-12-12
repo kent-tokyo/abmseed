@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: python scripts/check-package-versions.py
+      - run: python scripts/check-license-copies.py
+      - run: python tests/test_license_copies.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
