@@ -132,6 +132,22 @@ impl Flock {
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))
     }
+    /// Return a JSON-serializable checkpoint.
+    fn checkpoint<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, m::json(&self.0.checkpoint()))
+    }
+    /// Restore a checkpoint created by the same engine version.
+    #[staticmethod]
+    fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json: String = checkpoint
+            .py()
+            .import("json")?
+            .call_method1("dumps", (checkpoint,))?
+            .extract()?;
+        let checkpoint: m::FlockCheckpoint = serde_json::from_str(&json)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        Ok(Self(value(m::Flock::from_checkpoint(checkpoint))?))
+    }
     fn neighbors(&self, id: usize) -> PyResult<Vec<usize>> {
         self.0
             .neighbors(id)
