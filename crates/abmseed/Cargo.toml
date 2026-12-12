@@ -1,0 +1,13 @@
+[package]
+name = "abmseed"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+abmseed-core.workspace = true
+rayon = { workspace = true, optional = true }
+
+[features]
+parallel = ["dep:rayon"]

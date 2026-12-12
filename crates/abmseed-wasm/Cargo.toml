@@ -1,0 +1,21 @@
+[package]
+name = "abmseed-wasm"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+abmseed-models.workspace = true
+wasm-bindgen = "=0.2.125"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+demo = ["dep:web-sys"]
+
+[dependencies.web-sys]
+version = "=0.3.102"
+optional = true
+features = ["Window","Document","Element","HtmlCanvasElement","CanvasRenderingContext2d","HtmlInputElement","HtmlElement","EventTarget","ImageData"]

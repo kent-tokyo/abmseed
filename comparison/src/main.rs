@@ -1,0 +1,91 @@
+//! Compare activation strategies with the same Rust model on both sides.
+use abmseed_models::{Model, ScheduledTown, Schelling, Stats};
+use krabmaga::engine::{agent::Agent, schedule::Schedule, state::State};
+use std::{any::Any, hint::black_box, time::Instant};
+
+#[derive(Clone)]
+struct Resident(usize);
+impl Agent for Resident {
+    fn step(&mut self, state: &mut dyn State) {
+        let city = state.as_any_mut().downcast_mut::<City>().unwrap();
+        city.town.activate(self.0);
+    }
+}
+struct City {
+    town: ScheduledTown,
+    side: u32,
+}
+fn model(n: u32) -> Schelling {
+    Schelling::new(n, n, 80, 40, 17).unwrap()
+}
+impl State for City {
+    fn init(&mut self, s: &mut Schedule) {
+        for id in 0..self.town.population() {
+            s.schedule_repeating(Box::new(Resident(id)), 0.0, 0);
+        }
+    }
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn as_state_mut(&mut self) -> &mut dyn State {
+        self
+    }
+    fn as_state(&self) -> &dyn State {
+        self
+    }
+    fn reset(&mut self) {
+        self.town = ScheduledTown::new(model(self.side));
+    }
+    fn update(&mut self, _step: u64) {}
+}
+fn scheduled(side: u32, verify: bool) -> Stats {
+    let mut reference = verify.then(|| model(side));
+    let mut city = City {
+        town: ScheduledTown::new(model(side)),
+        side,
+    };
+    let mut s = Schedule::new();
+    city.init(&mut s);
+    for tick in 1..=100 {
+        city.town.begin();
+        s.step(&mut city);
+        city.town.finish();
+        if let Some(model) = reference.as_mut() {
+            model.step();
+            assert_eq!(model.snapshot(), city.town.town().snapshot(), "tick {tick}");
+            assert_eq!(model.observe(), city.town.town().observe(), "tick {tick}");
+        }
+    }
+    city.town.town().observe()
+}
+fn main() {
+    let side = std::env::args()
+        .nth(1)
+        .map(|s| s.parse().unwrap())
+        .unwrap_or(256);
+    scheduled(side, true);
+    let run = |i| {
+        if i == 0 {
+            model(side).run(100)
+        } else {
+            scheduled(side, false)
+        }
+    };
+    assert_eq!(run(0), run(1));
+    let mut samples = [[0u128; 5]; 2];
+    for n in 0..5 {
+        for i in [n % 2, 1 - n % 2] {
+            let start = Instant::now();
+            black_box(run(i));
+            samples[i][n] = start.elapsed().as_micros();
+        }
+    }
+    for (name, mut times) in ["abmseed", "krabmaga-scheduler"].into_iter().zip(samples) {
+        println!("{name},side={side},us={times:?}");
+        times.sort_unstable();
+        println!("{name},median_us={}", times[2]);
+    }
+}

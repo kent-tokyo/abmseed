@@ -1,0 +1,40 @@
+name: Rust and bindings
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: cargo fmt --all -- --check
+      - run: cargo test --locked
+      - run: cargo test --workspace --all-features --locked
+      - run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+      - run: cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+      - run: python -m pip install 'maturin>=1.9,<2'
+      - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
+      - run: python -m pip install target/wheels/*.whl
+      - run: python tests/python_smoke.py
+      - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
+      - run: ./scripts/web.sh
+      - run: node tests/wasm_smoke.mjs
+  scheduler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo run --manifest-path comparison/Cargo.toml --release -- 16

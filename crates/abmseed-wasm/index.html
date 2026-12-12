@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>abmseed | 分居モデル</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;padding:clamp(16px,4vw,42px);background:#faf9f5;color:#143435;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,aside,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font:600 15px monospace;letter-spacing:.08em;border-bottom:1px solid #bfcac5;padding-bottom:16px}
+h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.04em;margin:24px 0 8px}p,aside{color:#466363;font-size:14px;margin:0 0 22px}
+button{border:1px solid #b1bdb8;border-radius:7px;padding:10px 14px;background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer}
+#toggle{background:#105855;color:white;min-width:90px}button:hover{filter:brightness(.85)}input{accent-color:#105855;vertical-align:middle}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3vw,28px);margin:22px 0}
+canvas{width:100%;image-rendering:pixelated;display:block;margin:8px 0;background:#eeeae2}
+.row{font-size:14px}b{font-size:20px}strong{font-size:24px}aside{border-top:1px solid #bfcac5;padding:14px 0}
+i{display:inline-block;width:.8em;height:.8em;background:#0c5e61}i+i{background:#ef834a}i+i+i{background:#f4f1e7;border:1px solid #aaa}
+@media(max-width:580px){.row{font-size:12px;gap:3px}.bar{gap:8px}button{padding:9px}b,strong{font-size:18px}}
+</style>
+<header><span>abmseed / SCHELLING</span><span>STEP <span id="clock">000</span></span></header>
+<h1>引っ越しの条件で、街はどう変わる？</h1>
+<p>同じ街から始めます。近隣の住民に占める同じ属性の人の割合が基準を下回ると、住民は空き区画への移動を試みます。</p>
+<div class="bar">
+<div><button id="toggle">再生</button> <button id="step">1ステップ</button> <button id="reset">初期化</button></div>
+<label>右の基準 <input id="threshold" type="range" min="0" max="100" value="40" step="5"> <b id="value">40%</b></label>
+</div>
+<main>
+<section><div class="row">左の基準 30% <span id="moves0"></span></div>
+<canvas width="96" height="96" id="board0" aria-label="基準30%の街"></canvas>
+<div class="row">同じ属性の隣人（平均）<strong id="score0"></strong></div></section>
+<section><div class="row">右の基準（可変）<span id="moves1"></span></div>
+<canvas width="96" height="96" id="board1" aria-label="比較対象の街"></canvas>
+<div class="row">同じ属性の隣人（平均）<strong id="score1"></strong></div></section>
+</main>
+<aside><span><i></i> 属性A　<i></i> 属性B　<i></i> 空き区画</span><span>96 × 96　入居率 80%　SEED 17</span></aside>
+<p>右の基準を変えると両方の街が初期状態に戻ります。近隣は周囲8区画で、平均からは隣人のいない住民を除きます。</p>
+<script type="module">import init, {mount} from "./abmseed.js"; await init(); mount();</script>
+</html>

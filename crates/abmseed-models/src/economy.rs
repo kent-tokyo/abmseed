@@ -1,0 +1,188 @@
+use abmseed::{Model, Schedule, Ticket, sample};
+use serde::Serialize;
+
+pub struct Exchange {
+    balance: Vec<u64>,
+    incoming: Vec<u32>,
+    minimum: u64,
+    seed: u64,
+    tick: u64,
+}
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Wealth {
+    pub tick: u64,
+    pub total: u64,
+    pub empty: usize,
+    pub gini: f64,
+}
+impl Exchange {
+    pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Self, &'static str> {
+        if !(2..=4_194_304).contains(&population) || minimum == 0 {
+            return Err("invalid population or minimum");
+        }
+        Ok(Self {
+            balance: vec![10; population as usize],
+            incoming: vec![0; population as usize],
+            minimum,
+            seed,
+            tick: 0,
+        })
+    }
+    pub fn balances(&self) -> &[u64] {
+        &self.balance
+    }
+}
+impl Model for Exchange {
+    type Output = Wealth;
+    fn step(&mut self) {
+        let n = self.balance.len() as u32;
+        self.incoming.fill(0);
+        for (id, b) in self.balance.iter_mut().enumerate() {
+            if *b >= self.minimum {
+                let k = sample(self.seed, self.tick, id as u32, 4, n - 1);
+                self.incoming[k as usize + usize::from(k >= id as u32)] += 1;
+                *b -= 1;
+            }
+        }
+        for (b, &gain) in self.balance.iter_mut().zip(&self.incoming) {
+            *b += u64::from(gain);
+        }
+        self.tick += 1;
+    }
+    fn observe(&self) -> Wealth {
+        let mut a = self.balance.clone();
+        a.sort_unstable();
+        let n = a.len() as f64;
+        let total: u64 = a.iter().sum();
+        let numerator: f64 = a
+            .iter()
+            .enumerate()
+            .map(|(i, &x)| (2.0 * i as f64 + 1.0 - n) * x as f64)
+            .sum();
+        Wealth {
+            total,
+            tick: self.tick,
+            gini: numerator / (n * total as f64),
+            empty: a.partition_point(|&x| x == 0),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
+pub enum Event {
+    Restock(u32),
+    Buy(u32),
+}
+#[derive(Debug, Default, Clone, Serialize, PartialEq)]
+pub struct MarketStats {
+    pub time: u64,
+    pub stock: u64,
+    pub supplied: u64,
+    pub sold: u64,
+    pub missed: u64,
+    pub processed: u64,
+}
+pub struct Market {
+    queue: Schedule<Event>,
+    stats: MarketStats,
+    seed: u64,
+    orders: Vec<Option<Ticket>>,
+}
+impl Market {
+    pub fn new(buyers: u32, stock: u32, seed: u64) -> Result<Self, &'static str> {
+        if buyers > 1_000_000 {
+            return Err("too many buyers");
+        }
+        let mut m = Self {
+            queue: Schedule::default(),
+            stats: MarketStats {
+                stock: stock.into(),
+                ..Default::default()
+            },
+            seed,
+            orders: vec![None; buyers as usize],
+        };
+        for id in 0..buyers {
+            m.reserve(id)?;
+        }
+        Ok(m)
+    }
+    pub fn restock(&mut self, time: u64, quantity: u32) -> Result<Ticket, &'static str> {
+        self.queue.schedule(time, 0, Event::Restock(quantity))
+    }
+    fn reserve(&mut self, id: u32) -> Result<(), &'static str> {
+        let now = self.queue.now();
+        let delay = 1 + sample(self.seed, now, id, 5, 32) as u64;
+        let t = now.checked_add(delay).ok_or("time overflow")?;
+        self.orders[id as usize] = Some(self.queue.schedule(t, 1, Event::Buy(id))?);
+        Ok(())
+    }
+    pub fn leave(&mut self, id: u32) -> bool {
+        self.orders
+            .get_mut(id as usize)
+            .and_then(Option::take)
+            .and_then(|k| self.queue.cancel(k))
+            .is_some()
+    }
+    pub fn next_event(&mut self) -> Result<Option<(u64, Event)>, &'static str> {
+        let Some((time, event)) = self.queue.pop() else {
+            return Ok(None);
+        };
+        self.stats.time = time;
+        self.stats.processed += 1;
+        match event {
+            Event::Restock(n) => {
+                self.stats.stock += u64::from(n);
+                self.stats.supplied += u64::from(n);
+            }
+            Event::Buy(id) => {
+                if self.stats.stock > 0 {
+                    self.stats.stock -= 1;
+                    self.stats.sold += 1;
+                } else {
+                    self.stats.missed += 1;
+                }
+                self.reserve(id)?;
+            }
+        }
+        Ok(Some((time, event)))
+    }
+    pub fn run_events(&mut self, limit: u32) -> Result<MarketStats, &'static str> {
+        for _ in 0..limit {
+            if self.next_event()?.is_none() {
+                break;
+            }
+        }
+        Ok(self.stats.clone())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn conservation() {
+        let mut m = Exchange::new(80, 2, 73).unwrap();
+        for _ in 0..100 {
+            m.step();
+            assert!(m.balances().iter().all(|&x| x > 0));
+            assert_eq!(m.balances().iter().sum::<u64>(), 800);
+        }
+        assert!((0.0..=1.0).contains(&m.observe().gini));
+        assert_eq!(Exchange::new(2, 1, 0).unwrap().run(12).gini, 0.0);
+    }
+    #[test]
+    fn timing() {
+        let mut m = Market::new(2, 0, 9).unwrap();
+        assert!(m.leave(1));
+        assert!(!m.leave(1));
+        let time = 1 + u64::from(sample(9, 0, 0, 5, 32));
+        m.restock(time, 1).unwrap();
+        assert_eq!(m.next_event().unwrap(), Some((time, Event::Restock(1))));
+        assert_eq!(m.next_event().unwrap(), Some((time, Event::Buy(0))));
+        let r = m.run_events(100).unwrap();
+        assert_eq!((r.stock, r.sold, r.missed), (0, 1, 100));
+        assert_eq!(r.stock + r.sold, r.supplied);
+        assert!(m.leave(0));
+        assert_eq!(m.next_event().unwrap(), None);
+    }
+}

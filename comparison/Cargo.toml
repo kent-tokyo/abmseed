@@ -1,0 +1,11 @@
+[package]
+name = "abmseed-scheduler-comparison"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler"] }
+krabmaga = "=0.6.2"

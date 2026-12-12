@@ -1,0 +1,8 @@
+{
+  "name": "abmseed-wasm",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./abmseed.js",
+  "types": "./abmseed.d.ts",
+  "files": ["abmseed.js", "abmseed.d.ts", "abmseed_bg.wasm", "abmseed_bg.wasm.d.ts"]
+}

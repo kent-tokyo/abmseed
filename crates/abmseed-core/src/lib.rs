@@ -1,0 +1,139 @@
+//! Deterministic primitives shared by native and wasm32 simulations.
+#![forbid(unsafe_code)]
+use std::collections::BTreeMap;
+
+/// SplitMix64 finalizer. The random stream is part of the replay format.
+fn mix(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+
+/// Stateless random access by seed, tick, object ID and purpose.
+pub fn draw(seed: u64, tick: u64, id: u32, stream: u32) -> u64 {
+    let key = mix(seed ^ 0x9e3779b97f4a7c15);
+    mix(mix(key ^ tick) ^ (u64::from(stream) << 32 | u64::from(id)))
+}
+
+/// Uniform integer in 0..bound by rejection; bound must be positive.
+pub fn sample(seed: u64, tick: u64, id: u32, stream: u32, bound: u32) -> u32 {
+    assert!(bound > 0);
+    let mut x = draw(seed, tick, id, stream);
+    loop {
+        let m = u64::from(x as u32) * u64::from(bound);
+        if (m as u32) >= bound || (m as u32) >= bound.wrapping_neg() % bound {
+            return (m >> 32) as u32;
+        }
+        x = mix(x.wrapping_add(0x9e3779b97f4a7c15));
+    }
+}
+
+/// Row-major periodic grid. Dimensions below three would repeat neighbors.
+#[derive(Clone, Copy, Debug)]
+pub struct Grid {
+    width: u32,
+    height: u32,
+}
+
+impl Grid {
+    pub fn new(width: u32, height: u32) -> Result<Self, &'static str> {
+        if width < 3 || height < 3 || width.checked_mul(height).is_none() {
+            return Err("invalid grid dimensions");
+        }
+        Ok(Self { width, height })
+    }
+    pub fn area(self) -> u32 {
+        self.width * self.height
+    }
+    /// Returns None for an invalid cell.
+    pub fn neighbors(self, cell: u32) -> Option<[u32; 8]> {
+        if cell >= self.area() {
+            return None;
+        }
+        let w = self.width;
+        let x = cell % w;
+        let row = cell - x;
+        let up = if row == 0 { self.area() - w } else { row - w };
+        let down = if row == self.area() - w { 0 } else { row + w };
+        let left = if x == 0 { w - 1 } else { x - 1 };
+        let right = if x == w - 1 { 0 } else { x + 1 };
+        Some([
+            up + left,
+            up + x,
+            up + right,
+            row + left,
+            row + right,
+            down + left,
+            down + x,
+            down + right,
+        ])
+    }
+}
+
+/// Order is time, ascending priority, then FIFO within a priority.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Ticket(u64, u16, u64);
+
+pub struct Schedule<T> {
+    now: u64,
+    serial: u64,
+    events: BTreeMap<Ticket, T>,
+}
+impl<T> Default for Schedule<T> {
+    fn default() -> Self {
+        Self {
+            now: 0,
+            serial: 0,
+            events: BTreeMap::new(),
+        }
+    }
+}
+impl<T> Schedule<T> {
+    pub fn now(&self) -> u64 {
+        self.now
+    }
+    pub fn schedule(&mut self, at: u64, priority: u16, event: T) -> Result<Ticket, &'static str> {
+        if at < self.now {
+            return Err("cannot schedule in the past");
+        }
+        let key = Ticket(at, priority, self.serial);
+        self.serial = self.serial.checked_add(1).ok_or("ticket overflow")?;
+        self.events.insert(key, event);
+        Ok(key)
+    }
+    pub fn cancel(&mut self, key: Ticket) -> Option<T> {
+        self.events.remove(&key)
+    }
+    pub fn pop(&mut self) -> Option<(u64, T)> {
+        let (key, event) = self.events.pop_first()?;
+        self.now = key.0;
+        Some((self.now, event))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn time_priority_fifo_and_cancel() {
+        let mut q = Schedule::default();
+        q.schedule(5, 1, "a").unwrap();
+        let id = q.schedule(4, 0, "cancel").unwrap();
+        q.schedule(5, 0, "stock").unwrap();
+        q.schedule(5, 1, "b").unwrap();
+        assert_eq!(q.cancel(id), Some("cancel"));
+        assert_eq!(q.cancel(id), None);
+        assert_eq!(q.pop(), Some((5, "stock")));
+        assert!(q.schedule(4, 0, "past").is_err());
+        assert_eq!(q.pop(), Some((5, "a")));
+        assert_eq!(q.pop(), Some((5, "b")));
+        assert_eq!(q.pop(), None);
+    }
+    #[test]
+    fn edges() {
+        let g = Grid::new(4, 3).unwrap();
+        assert_eq!(g.neighbors(0), Some([11, 8, 9, 3, 1, 7, 4, 5]));
+        assert_eq!(g.neighbors(12), None);
+        assert!(Grid::new(u32::MAX, 3).is_err());
+    }
+}

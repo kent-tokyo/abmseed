@@ -1,0 +1,24 @@
+"""Exercise the installed wheel against the native Rust reference."""
+import json
+from pathlib import Path
+import abmseed as a
+
+expected = json.loads(Path('target/reference.json').read_text())
+seed = 2**64 - 1
+town = a.Schelling(19, 13, 80, 45, seed)
+small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
+assert small.first_divergence(20, 5) == expected["divergence"]
+assert small.step_traced() == expected["actions"]
+assert list(small.snapshot()) == expected["small"]
+assert town.step(100) == expected["stats"]
+assert list(town.snapshot()) == expected["cells"]
+assert a.market(7, 5, 17, 100) == expected["market"]
+assert a.exchange(64, 2, 17, 100) == expected["exchange"]
+assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
+try:
+    a.Schelling(2, 3, 80, 40, seed)
+except ValueError as exc:
+    assert str(exc) == "invalid grid dimensions"
+else:
+    raise AssertionError("width < 3 accepted")
+print("Python matches Rust")

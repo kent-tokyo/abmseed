@@ -1,0 +1,41 @@
+//! Timings include initialization, 100 ticks and one final observation.
+use abmseed::{Model, sweep};
+use abmseed_models::{Market, Schelling};
+use std::{hint::black_box, time::Instant};
+fn measure<T>(name: &str, mut f: impl FnMut() -> T) {
+    black_box(f());
+    let mut samples = [0u128; 5];
+    for v in &mut samples {
+        let t = Instant::now();
+        black_box(f());
+        *v = t.elapsed().as_micros();
+    }
+    println!("{name},raw_us={samples:?}");
+    samples.sort_unstable();
+    println!("{name},median_us={}", samples[2]);
+}
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let side: u32 = args.get(1).map(|v| v.parse().unwrap()).unwrap_or(256);
+    let run = |seed, threshold, parallel| {
+        let mut m = Schelling::new(side, side, 80, threshold, seed).unwrap();
+        m.set_parallel(parallel);
+        m.run(100)
+    };
+    println!("side={side},threads={}", rayon::current_num_threads());
+    assert_eq!(run(17, 40, false), run(17, 40, true));
+    measure("serial", || run(17, 40, false));
+    measure("parallel", || run(17, 40, true));
+    measure("market_1M", || {
+        Market::new(10000, 500000, 17)
+            .unwrap()
+            .run_events(1_000_000)
+            .unwrap()
+    });
+    if args.iter().any(|a| a == "--batch") {
+        let seeds: Vec<_> = (0..100).collect();
+        measure("batch_200", || {
+            sweep(&seeds, |s| [run(s, 30, false), run(s, 40, false)])
+        });
+    }
+}

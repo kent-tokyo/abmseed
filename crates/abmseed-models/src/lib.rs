@@ -1,0 +1,92 @@
+#![forbid(unsafe_code)]
+mod schelling;
+pub use abmseed::{Model, paired_interval, sweep};
+pub use schelling::{Decision, Schelling, Stats};
+mod economy;
+pub use economy::{Event, Exchange, Market, MarketStats, Wealth};
+use serde::Serialize;
+
+pub fn json<T: Serialize>(v: &T) -> String {
+    serde_json::to_string(v).expect("built-in values serialize")
+}
+
+#[derive(Debug, Serialize)]
+pub struct Pair {
+    #[serde(serialize_with = "seed_text")]
+    pub seed: u64,
+    pub baseline: Stats,
+    pub treatment: Stats,
+    pub delta: Option<f64>,
+}
+fn seed_text<S: serde::Serializer>(seed: &u64, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&seed.to_string())
+}
+
+#[derive(Debug, Serialize)]
+pub struct Comparison {
+    pub pairs: Vec<Pair>,
+    pub valid: usize,
+    pub mean_and_ci95: Option<(f64, f64, f64)>,
+    pub width: u32,
+    pub height: u32,
+    pub density: u8,
+    pub thresholds: [u8; 2],
+    pub steps: u32,
+    pub version: &'static str,
+}
+pub fn compare(
+    width: u32,
+    height: u32,
+    density: u8,
+    thresholds: [u8; 2],
+    seeds: &[u64],
+    steps: u32,
+) -> Result<Comparison, &'static str> {
+    if seeds.is_empty() || thresholds.iter().any(|&t| t > 100) {
+        return Err("invalid seeds or thresholds");
+    }
+    let pairs = sweep(seeds, |seed| {
+        let run =
+            |t| Ok::<_, &'static str>(Schelling::new(width, height, density, t, seed)?.run(steps));
+        let baseline = run(thresholds[0])?;
+        let treatment = run(thresholds[1])?;
+        let delta = treatment
+            .same_neighbor_share
+            .zip(baseline.same_neighbor_share)
+            .map(|(a, b)| a - b);
+        Ok(Pair {
+            seed,
+            baseline,
+            treatment,
+            delta,
+        })
+    })
+    .into_iter()
+    .collect::<Result<Vec<_>, &'static str>>()?;
+    let diffs: Vec<_> = pairs.iter().filter_map(|p| p.delta).collect();
+    Ok(Comparison {
+        pairs,
+        valid: diffs.len(),
+        mean_and_ci95: paired_interval(&diffs, 0),
+        width,
+        height,
+        density,
+        thresholds,
+        steps,
+        version: env!("CARGO_PKG_VERSION"),
+    })
+}
+#[cfg(feature = "external-scheduler")]
+pub use schelling::ScheduledTown;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn paired() {
+        let c = compare(10, 10, 80, [40, 40], &[9, u64::MAX], 20).unwrap();
+        assert_eq!(c.mean_and_ci95, Some((0., 0., 0.)));
+        assert!(json(&c).contains("\"18446744073709551615\""));
+        assert_eq!(compare(4, 4, 0, [0, 40], &[9], 1).unwrap().valid, 0);
+    }
+}

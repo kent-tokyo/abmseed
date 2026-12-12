@@ -1,0 +1,16 @@
+side=256,threads=4
+serial,raw_us=[22670, 22882, 22887, 22948, 22785]
+serial,median_us=22882
+parallel,raw_us=[16317, 16013, 16383, 16486, 16382]
+parallel,median_us=16382
+market_1M,raw_us=[100774, 101488, 101279, 99932, 99159]
+market_1M,median_us=100774
+batch_200,raw_us=[1239193, 1251046, 1249597, 1251887, 1318487]
+batch_200,median_us=1251046
+side=1024,threads=4
+serial,raw_us=[431264, 424909, 425446, 425147, 428058]
+serial,median_us=425446
+parallel,raw_us=[296719, 295856, 295690, 295872, 296558]
+parallel,median_us=295872
+market_1M,raw_us=[102062, 101506, 101200, 100279, 100036]
+market_1M,median_us=101200
