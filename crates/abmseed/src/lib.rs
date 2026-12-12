@@ -1,7 +1,22 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
-pub use abmseed_core::{Graph, Grid, Schedule, Ticket, draw, sample};
+pub use abmseed_core::{
+    DirectedGraph, Graph, Grid, PeriodicSpace2D, Schedule, Ticket, draw, sample,
+};
+mod online_statistics;
+mod parameter_grid;
+pub use online_statistics::OnlineStatistics;
+mod calibration;
+pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
+mod quantile;
+pub use quantile::quantiles;
+mod correlation;
+pub use correlation::pearson_correlation;
 mod statistics;
+pub use parameter_grid::OneAtATime;
+pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
+mod ranking;
+pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
 pub use statistics::{
     MeanInterval, PairedEffectSize, bootstrap_mean_interval, paired_bootstrap_interval,
     paired_effect_size,

@@ -64,6 +64,33 @@ impl Graph {
         Ok(None)
     }
 
+    /// Return connected components, with nodes and components in ascending ID order.
+    /// Isolated nodes appear as singleton components; removed nodes are omitted.
+    pub fn connected_components(&self) -> Vec<Vec<u32>> {
+        let mut seen = vec![false; self.neighbors.len()];
+        let mut components = Vec::new();
+        for (index, neighbors) in self.neighbors.iter().enumerate() {
+            if neighbors.is_none() || seen[index] {
+                continue;
+            }
+            seen[index] = true;
+            let mut queue = VecDeque::from([index as u32]);
+            let mut component = Vec::new();
+            while let Some(node) = queue.pop_front() {
+                component.push(node);
+                for &neighbor in self.neighbors(node).unwrap() {
+                    if !seen[neighbor as usize] {
+                        seen[neighbor as usize] = true;
+                        queue.push_back(neighbor);
+                    }
+                }
+            }
+            component.sort_unstable();
+            components.push(component);
+        }
+        components
+    }
+
     /// Remove a node and all incident edges. IDs are never reused.
     /// Returns false for an absent or already removed node.
     pub fn remove_node(&mut self, node: u32) -> bool {
@@ -205,5 +232,28 @@ mod tests {
         assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 2, 3])));
         assert!(graph.shortest_path(0, 1).is_err());
         assert!(graph.shortest_path(9, 0).is_err());
+    }
+
+    #[test]
+    fn components_include_isolates_and_omit_removed_nodes() {
+        let mut graph = Graph::new();
+        assert!(graph.connected_components().is_empty());
+        for _ in 0..7 {
+            graph.add_node().unwrap();
+        }
+        for (a, b) in [(0, 3), (3, 2), (2, 0), (4, 6)] {
+            graph.add_edge(a, b).unwrap();
+        }
+        graph.remove_node(1);
+        assert_eq!(
+            graph.connected_components(),
+            [vec![0, 2, 3], vec![4, 6], vec![5]]
+        );
+        graph.remove_edge(0, 2).unwrap();
+        graph.remove_edge(0, 3).unwrap();
+        assert_eq!(
+            graph.connected_components(),
+            [vec![0], vec![2, 3], vec![4, 6], vec![5]]
+        );
     }
 }

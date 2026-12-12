@@ -23,6 +23,8 @@ fn main() {
             "actions":actions,"small":small.snapshot(),
             "market":Market::new(7,5,17).unwrap().run_events(100).unwrap(),
             "exchange":Exchange::new(64,2,17).unwrap().run(100),
+            "random_draw":abmseed_models::draw(u64::MAX, 7, 3, 9).to_string(),
+            "random_sample":abmseed_models::sample(u64::MAX, 7, 3, 9, 17),
             "comparison":compare(15,18,80,[30,40],&[17,u64::MAX],10).unwrap()
         })
     );

@@ -51,6 +51,7 @@ Python 3.10以降とmaturinを使います。開発用の仮想環境にイン�
 ```sh
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
 python -m pip install target/wheels/*.whl
+python -c "import abmseed; abmseed.self_check()"
 ```
 
 ```python
@@ -61,14 +62,21 @@ print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
 history = town.step_series(20)  # 各ステップ終了後の統計
+grid_array = town.snapshot_numpy()  # NumPyの読み取り専用配列、形状は(height, width)
 positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
+print(ab.schelling_sweep(100, 100, 80, [20, 40, 60], [17, 18], 100))
+print(ab.bootstrap_mean([0.3, 0.4, 0.5], seed=17, confidence=0.95, resamples=1000))
 print(ab.exchange(1000, 1, 17, 100))
 print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))
 ```
 
+`schelling_sweep` は閾値とseedの全組み合わせを実行し、閾値ごとに `[閾値, [[seedの文字列, 結果], ...]]` を入力順で返します。
+
 `exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
+イベントをPythonで組み立てる例は `examples/python/event_market.py` にあります。
+Pythonで周期格子を使う独自モデルの例は `examples/python/majority_grid.py` にあります。
 
 ## ブラウザとWasm
 
@@ -91,7 +99,9 @@ const positions = town.agent_positions(); // 個体IDを添字とするセル位
 town.free();
 ```
 
-seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
+seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。
+
+JavaScriptで周期格子を使う独自モデルの例は `examples/web/majority_grid.mjs` にあります。
 
 ## 検証と現状
 

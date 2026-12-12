@@ -1,15 +1,215 @@
 """Exercise the installed wheel against the native Rust reference."""
+import ast
 import json
-from importlib.metadata import version
+from importlib.metadata import distribution, version
 from importlib.resources import files
+import runpy
 from pathlib import Path
 import abmseed as a
 
+assert a.self_check() is None
 assert a.__version__ == version("abmseed")
+package = distribution("abmseed")
+for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
+    matches = [file for file in package.files if str(file).endswith("/licenses/" + license_name)]
+    assert len(matches) == 1
+    assert package.locate_file(matches[0]).read_bytes() == Path(license_name).read_bytes()
 assert files("abmseed").joinpath("__init__.pyi").is_file()
 assert files("abmseed").joinpath("py.typed").is_file()
 
+# A partial stub hides real APIs from type checkers even though imports work.
+stub = ast.parse(files("abmseed").joinpath("__init__.pyi").read_text())
+public_definitions = {
+    item.name: item for item in stub.body
+    if isinstance(item, (ast.ClassDef, ast.FunctionDef)) and not item.name.startswith("_")
+}
+runtime_names = {name for name in dir(a) if not name.startswith("_")} - {"abmseed"}
+assert public_definitions.keys() == runtime_names, (public_definitions.keys(), runtime_names)
+for name, definition in public_definitions.items():
+    if isinstance(definition, ast.ClassDef):
+        declared = {item.name for item in definition.body
+                    if isinstance(item, ast.FunctionDef) and not item.name.startswith("_")}
+        runtime = {item for item in dir(getattr(a, name)) if not item.startswith("_")}
+        assert declared == runtime, (name, declared, runtime)
+
 expected = json.loads(Path('target/reference.json').read_text())
+grid = a.ParameterGrid([[1, 2], [7, 7, 9]])
+assert iter(grid) is grid
+assert next(grid) == [1.0, 7.0]
+assert list(grid) == [[1.0, 7.0], [1.0, 9.0], [2.0, 7.0], [2.0, 7.0], [2.0, 9.0]]
+assert list(a.ParameterGrid([[1], []])) == []
+assert list(a.ParameterGrid([])) == [[]]
+search = a.grid_search([[1, 2, 3], [0, 1]], lambda p: abs(p[0] - 2) + p[1])
+assert search == {"parameters": [2.0, 0.0], "score": 0.0, "evaluated": 6}
+assert a.grid_search([[1], []], lambda p: 0.0) is None
+try:
+    a.grid_search([[1]], lambda p: float("nan"))
+except ValueError:
+    pass
+else:
+    raise AssertionError("non-finite objective accepted")
+def failed_objective(_):
+    raise RuntimeError("objective failed")
+try:
+    a.grid_search([[1]], failed_objective)
+except RuntimeError as exc:
+    assert str(exc) == "objective failed"
+else:
+    raise AssertionError("objective error swallowed")
+design = a.OneAtATime([1, 10], [[1, 2, 2], [10, 20]])
+assert iter(design) is design
+assert list(design) == [(None, [1, 10]), (0, [2, 10]), (0, [2, 10]), (1, [1, 20])]
+assert list(a.OneAtATime([], [])) == [(None, [])]
+for baseline, axes in [([1], []), ([float("nan")], [[2]])]:
+    try:
+        a.OneAtATime(baseline, axes)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid sensitivity design accepted")
+ranking = a.rank_grid([[3, 1, 2, 1]], 3, lambda p: p[0])
+assert ranking == {"evaluated": 4, "ranked": [{"parameters": [1.0], "score": 1.0}, {"parameters": [1.0], "score": 1.0}, {"parameters": [2.0], "score": 2.0}]}
+assert a.rank_grid([[]], 1, lambda p: 0) == {"evaluated": 0, "ranked": []}
+for limit, objective in [(0, lambda p: 0), (1, lambda p: float("nan"))]:
+    try:
+        a.rank_grid([[1]], limit, objective)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid ranking accepted")
+queue = a.EventQueue()
+assert len(queue) == 0 and queue.peek() is None and queue.now == 0
+first = queue.schedule(5, 1, "first")
+cancelled = queue.schedule(4, 0, "cancel")
+priority = queue.schedule(5, 0, "priority")
+assert queue.peek() == (4, 0, cancelled, "cancel") and queue.now == 0
+assert queue.cancel(cancelled) == "cancel" and queue.cancel(cancelled) is None
+assert queue.pop() == (5, 0, priority, "priority")
+assert queue.pop() == (5, 1, first, "first") and queue.now == 5
+assert queue.pop() is None and len(queue) == 0
+try:
+    queue.schedule(4, 0, "past")
+except ValueError:
+    pass
+else:
+    raise AssertionError("event in the past accepted")
+grid = a.PeriodicGrid(4, 3)
+assert grid.area == 12 and grid.index(3, 2) == 11 and grid.coordinates(11) == (3, 2)
+assert grid.neighbors(0) == [11, 8, 9, 3, 1, 7, 4, 5]
+assert grid.index(4, 0) is None and grid.coordinates(12) is None and grid.neighbors(12) is None
+example = runpy.run_path("examples/python/majority_grid.py")
+model = example["MajorityGrid"](4, 3, [1] + [0] * 11)
+assert model.step() == 0 and model.opinions == [0] * 12
+try:
+    a.PeriodicGrid(2, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid grid dimensions accepted")
+graph = a.Graph()
+assert [graph.add_node() for _ in range(3)] == [0, 1, 2]
+assert graph.add_edge(0, 2) and graph.add_edge(0, 1)
+assert not graph.add_edge(1, 0)
+assert graph.neighbors(0) == [1, 2] and graph.neighbors(2) == [0]
+assert graph.node_count == 3 and graph.edge_count == 2
+assert graph.remove_edge(2, 0) and not graph.remove_edge(2, 0)
+try:
+    graph.add_edge(0, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid graph edge accepted")
+assert graph.edge_count == 1
+graph = a.DirectedGraph()
+assert [graph.add_node() for _ in range(3)] == [0, 1, 2]
+assert graph.add_edge(2, 1) and graph.add_edge(0, 1) and graph.add_edge(1, 0)
+assert not graph.add_edge(0, 1)
+assert graph.predecessors(1) == [0, 2] and graph.successors(1) == [0]
+assert graph.remove_node(1) and not graph.remove_node(1)
+assert graph.node_count == 2 and graph.edge_count == 0
+assert graph.successors(0) == [] and graph.add_node() == 3
+try:
+    graph.add_edge(1, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("removed graph node accepted")
+space = a.PeriodicSpace2D(10.0, 8.0)
+assert space.wrap((-1, 9)) == (9.0, 1.0)
+assert abs(space.distance((0.5, 0.5), (9.5, 7.5)) - 2.0**0.5) < 1e-15
+assert space.within_radius((0.5, 0.5), [(9.5, 0.5), (5, 4), (0.5, 0.5)], 1.0) == [0, 2]
+try:
+    space.within_radius((float("nan"), 0), [], 1.0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid space center accepted")
+statistics = a.OnlineStatistics()
+assert statistics.count == 0 and statistics.mean is None
+assert statistics.sample_variance is None and statistics.population_variance is None
+for number in [2, 4, 4, 4, 5, 5, 7, 9]:
+    statistics.push(number)
+assert statistics.count == 8 and statistics.mean == 5.0
+assert statistics.population_variance == 4.0 and statistics.sample_variance == 32.0 / 7.0
+try:
+    statistics.push(float("nan"))
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid observation accepted")
+assert statistics.count == 8 and statistics.mean == 5.0
+errors = a.error_metrics([1, 4, 7], [2, 2, 4])
+assert errors["count"] == 3
+assert abs(errors["bias"] - 4 / 3) < 1e-15 and abs(errors["mae"] - 2) < 1e-15
+assert abs(errors["rmse"] - (14 / 3)**0.5) < 1e-15
+for simulated, observed in [([], []), ([1], []), ([float("nan")], [0])]:
+    try:
+        a.error_metrics(simulated, observed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid calibration data accepted")
+assert a.quantiles([9, 1, 5, 3], [1, 0.5, 0.25, 0]) == [9, 4, 2.5, 1]
+for values, probabilities in [([], [0.5]), ([1], [1.1]), ([float("nan")], [0.5])]:
+    try:
+        a.quantiles(values, probabilities)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid quantile input accepted")
+metrics = a.weighted_error_metrics([1, 4, 100], [2, 2, 0], [1, 3, 0])
+assert metrics["count"] == 2 and abs(metrics["bias"] - 1.25) < 1e-15
+assert abs(metrics["mae"] - 1.75) < 1e-15 and abs(metrics["rmse"] - (13/4)**0.5) < 1e-15
+try:
+    a.weighted_error_metrics([1], [1], [0])
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero total weight accepted")
+paired = a.paired_bootstrap([10, 20, 50], [12, 22, 52], 17, 0.95, 100)
+assert paired == {"mean": 2.0, "lower": 2.0, "upper": 2.0, "observations": 3, "confidence": 0.95, "resamples": 100, "seed": "17"}
+try:
+    a.paired_bootstrap([1, 2], [1], 17, 0.95, 100)
+except ValueError:
+    pass
+else:
+    raise AssertionError("unmatched paired observations accepted")
+effect = a.paired_effect_size([1, 1, 1], [2, 3, 4])
+assert effect["observations"] == 3 and abs(effect["mean_difference"] - 2) < 1e-15
+assert abs(effect["sample_stddev"] - 1) < 1e-15 and abs(effect["cohen_dz"] - 2) < 1e-15
+try:
+    a.paired_effect_size([0, 0], [1, 1])
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero-variance paired effect accepted")
+assert abs(a.pearson_correlation([1, 2, 3], [6, 4, 2]) + 1) < 1e-15
+try:
+    a.pearson_correlation([1, 1], [1, 2])
+except ValueError:
+    pass
+else:
+    raise AssertionError("constant correlation series accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
@@ -27,6 +227,25 @@ boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
 sampled_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
 step_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
 assert sampled_flock.step_sampled(4, 2) == [[2, step_flock.step(2)], [4, step_flock.step(2)]]
+assert str(a.random_draw(seed, 7, 3, 9)) == expected["random_draw"]
+assert a.random_sample(seed, 7, 3, 9, 17) == expected["random_sample"]
+assert a.random_sample(seed, 7, 3, 9, 1) == 0
+agents = [3, 1, 3, 2**32 - 1]
+assert a.random_draws(seed, 7, agents, 9) == [a.random_draw(seed, 7, agent, 9) for agent in agents]
+assert a.random_samples(seed, 7, agents, 9, 17) == [a.random_sample(seed, 7, agent, 9, 17) for agent in agents]
+assert a.random_draws(seed, 7, [], 9) == []
+try:
+    a.random_samples(seed, 7, [], 9, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero batch random bound accepted")
+try:
+    a.random_sample(seed, 7, 3, 9, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero random bound accepted")
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
 positions_before = small.agent_positions()
@@ -95,6 +314,19 @@ except ValueError:
 else:
     raise AssertionError("invalid exchange population accepted")
 assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
+sweep = a.schelling_sweep(15, 18, 80, [30, 40, 30], [17, seed, 17], 10)
+for threshold, replicas in sweep:
+    for seed_text, stats in replicas:
+        assert stats == a.Schelling(15, 18, 80, threshold, int(seed_text)).step(10)
+assert [row[0] for row in sweep] == [30, 40, 30]
+assert [row[0] for row in sweep[0][1]] == ["17", str(seed), "17"]
+for thresholds, seeds in [([], [17]), ([30], []), ([101], [17])]:
+    try:
+        a.schelling_sweep(15, 18, 80, thresholds, seeds, 10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid sweep accepted")
 boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
 flock = a.Flock(10.0, 10.0, 2.0, 1.0, 1.0, 0.1, boids)
 flock.step(17)
@@ -109,6 +341,17 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid flock checkpoint accepted")
+interval = a.bootstrap_mean([4.0, 4.0], seed, 0.95, 100)
+assert interval == {"mean": 4.0, "lower": 4.0, "upper": 4.0,
+                    "observations": 2, "confidence": 0.95, "resamples": 100, "seed": str(seed)}
+assert a.bootstrap_mean([1.0, 3.0, 5.0], 17, 0.9, 100) == a.bootstrap_mean([1.0, 3.0, 5.0], 17, 0.9, 100)
+for values, confidence, resamples in [([], 0.95, 100), ([float("nan")], 0.95, 100), ([1.0], 1.0, 100), ([1.0], 0.95, 0)]:
+    try:
+        a.bootstrap_mean(values, 17, confidence, resamples)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid bootstrap input accepted")
 try:
     a.Schelling(2, 3, 80, 40, seed)
 except ValueError as exc:
@@ -159,4 +402,6 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid crowd configuration accepted")
+event_example = runpy.run_path("examples/python/event_market.py")
+assert event_example["run"]() == {"stock": 0, "sales": [{"time": 1, "buyer": 0}, {"time": 3, "buyer": 1}], "final_time": 3}
 print("Python matches Rust")

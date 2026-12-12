@@ -1,0 +1,56 @@
+name: Graph bindings
+on:
+  pull_request:
+    paths:
+      - 'crates/abmseed-core/**'
+      - 'crates/abmseed-py/**'
+      - 'crates/abmseed-wasm/**'
+      - 'crates/abmseed-models/**'
+      - 'crates/abmseed/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'tests/graph_bindings/**'
+      - 'scripts/install-wasm-bindgen-ci.sh'
+      - '.github/workflows/graph-bindings.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/abmseed-core/**'
+      - 'crates/abmseed-py/**'
+      - 'crates/abmseed-wasm/**'
+      - 'crates/abmseed-models/**'
+      - 'crates/abmseed/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'tests/graph_bindings/**'
+      - 'scripts/install-wasm-bindgen-ci.sh'
+      - '.github/workflows/graph-bindings.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  graph-bindings:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install 'maturin>=1.9,<2'
+      - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
+      - run: python -m pip install --no-index --no-deps target/wheels/*.whl
+      - run: for f in tests/graph_bindings/python_*.py; do python "$f"; done
+      - name: Install the pinned wasm-bindgen CLI
+        run: sh scripts/install-wasm-bindgen-ci.sh
+      - run: cargo build --release --locked -p abmseed-wasm --target wasm32-unknown-unknown
+      - run: wasm-bindgen --target web --out-dir target/web --out-name abmseed target/wasm32-unknown-unknown/release/abmseed_wasm.wasm
+      - run: cp crates/abmseed-wasm/package.json target/web/
+      - run: for f in tests/graph_bindings/wasm_*.mjs; do node "$f"; done

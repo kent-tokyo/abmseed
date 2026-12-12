@@ -1,0 +1,5 @@
+[
+  {"directed": false, "nodes": 5, "edges": [[0,2],[2,3],[0,1],[1,3]], "remove": [1], "paths": [[0,3,[0,2,3]],[3,0,[3,2,0]],[0,4,null]], "components": [[0,2,3],[4]]},
+  {"directed": true, "nodes": 5, "edges": [[0,2],[2,3],[0,1],[1,3]], "remove": [1], "paths": [[0,3,[0,2,3]],[3,0,null],[0,4,null]], "components": [[0,2,3],[4]]},
+  {"directed": true, "nodes": 4, "edges": [[0,1],[1,0],[2,1]], "remove": [1], "paths": [[0,2,null],[2,0,null],[3,3,[3]]], "components": [[0],[2],[3]]}
+]

@@ -1,6 +1,24 @@
 #![forbid(unsafe_code)]
 mod schelling;
+pub use abmseed::DirectedGraph;
+pub use abmseed::Graph;
+pub use abmseed::Grid;
+pub use abmseed::OneAtATime;
+pub use abmseed::OnlineStatistics;
+pub use abmseed::ParameterGrid;
+pub use abmseed::PeriodicSpace2D;
+pub use abmseed::bootstrap_mean_interval;
+pub use abmseed::error_metrics;
+pub use abmseed::paired_bootstrap_interval;
+pub use abmseed::paired_effect_size;
+pub use abmseed::pearson_correlation;
+pub use abmseed::quantiles;
+pub use abmseed::weighted_error_metrics;
+pub use abmseed::{GridSearchError, grid_search};
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
+pub use abmseed::{RankingError, rank_grid};
+pub use abmseed::{Schedule, Ticket};
+pub use abmseed::{draw, sample};
 pub use schelling::{Decision, Schelling, SchellingCheckpoint, Stats};
 mod economy;
 pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};

@@ -1,5 +1,12 @@
 name: Rust and bindings
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -36,8 +43,11 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install --no-index --no-deps target/wheels/*.whl
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
-      - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
+      - name: Install the pinned wasm-bindgen CLI
+        run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
+      - name: Audit Python and Wasm API coverage
+        run: '"$RUNNER_TEMP/abmseed-python/bin/python" scripts/check-binding-api.py'
       - run: node tests/wasm_smoke.mjs
       - run: npm pack ./target/web --pack-destination target
       - name: Verify the installed npm package

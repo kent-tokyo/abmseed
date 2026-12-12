@@ -1,15 +1,21 @@
-"""Serve the split Wasm demo and exercise the interactive controls."""
+"""Exercise both the served demo and the standalone offline HTML."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
 
-def verify_demo(browser_type, url):
+def verify_demo(browser_type, url, *, offline=False):
     with browser_type.launch() as browser:
-        page = browser.new_page()
+        page = browser.new_page(offline=offline)
+        external = []
+        if offline:
+            page.on("request", lambda request: external.append(request.url)
+                    if request.url.startswith(("http:", "https:")) else None)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
@@ -33,6 +39,7 @@ def verify_demo(browser_type, url):
         page.get_by_role("button", name="初期化").click()
         expect(clock).to_have_text("000")
         assert not errors, errors
+        assert not external, external
 
 
 if __name__ == "__main__":
@@ -45,8 +52,13 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as playwright:
                 url = f"http://127.0.0.1:{server.server_port}/"
-                verify_demo(playwright.chromium, url)
-                verify_demo(playwright.firefox, url)
+                with TemporaryDirectory() as tmp:
+                    # No sibling .wasm or JavaScript files can mask a broken bundle.
+                    bundle = Path(tmp).resolve() / "shared experiment.html"
+                    copyfile("target/abmseed-demo.html", bundle)
+                    for engine in (playwright.chromium, playwright.firefox):
+                        verify_demo(engine, url)
+                        verify_demo(engine, bundle.as_uri(), offline=True)
         finally:
             server.shutdown()
             thread.join()
