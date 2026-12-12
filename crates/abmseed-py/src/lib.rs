@@ -10,6 +10,30 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Rectangular grid with periodic eight-neighbor boundaries.
+#[pyclass(module = "abmseed")]
+struct PeriodicGrid(m::Grid);
+#[pymethods]
+impl PeriodicGrid {
+    #[new]
+    fn new(width: u32, height: u32) -> PyResult<Self> {
+        Ok(Self(value(m::Grid::new(width, height))?))
+    }
+    #[getter]
+    fn area(&self) -> u32 {
+        self.0.area()
+    }
+    fn index(&self, x: u32, y: u32) -> Option<u32> {
+        self.0.index(x, y)
+    }
+    fn coordinates(&self, cell: u32) -> Option<(u32, u32)> {
+        self.0.coordinates(cell)
+    }
+    fn neighbors(&self, cell: u32) -> Option<Vec<u32>> {
+        self.0.neighbors(cell).map(Vec::from)
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -189,6 +213,7 @@ impl Crowd {
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<PeriodicGrid>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
