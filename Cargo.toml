@@ -11,9 +11,9 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-abmseed-core = { path = "crates/abmseed-core" }
-abmseed = { path = "crates/abmseed" }
-abmseed-models = { path = "crates/abmseed-models" }
+abmseed-core = { path = "crates/abmseed-core", version = "0.1.0" }
+abmseed = { path = "crates/abmseed", version = "0.1.0" }
+abmseed-models = { path = "crates/abmseed-models", version = "0.1.0" }
 rayon = "1.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
