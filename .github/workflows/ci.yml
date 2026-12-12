@@ -1,6 +1,9 @@
 name: Rust and bindings
 on:
   pull_request:
+    paths-ignore:
+      - 'tools/experiment/**'
+      - 'tests/experiment/**'
   push:
     branches: [main]
     tags: ['v*']

@@ -1,6 +1,9 @@
 name: Windows Python wheel
 on:
   pull_request:
+    paths-ignore:
+      - 'tools/experiment/**'
+      - 'tests/experiment/**'
   push:
     branches: [main]
     tags: ['v*']
