@@ -3,6 +3,12 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Sample quantiles using linear interpolation at rank p * (n - 1).
+#[wasm_bindgen]
+pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {
+    Ok(m::quantiles(&values, &probabilities)?)
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 

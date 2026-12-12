@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, quantiles } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+assert.deepEqual([...quantiles(Float64Array.of(9,1,5,3), Float64Array.of(1,0.5,0.25,0))], [9,4,2.5,1]);
+assert.throws(() => quantiles(new Float64Array(), Float64Array.of(0.5)), /nonempty/);
+assert.throws(() => quantiles(Float64Array.of(1), Float64Array.of(1.1)), /probabilities/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
