@@ -6,6 +6,7 @@ pub use abmseed::bootstrap_mean_interval;
 pub use abmseed::{GridSearchError, grid_search};
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use abmseed::{RankingError, rank_grid};
+pub use abmseed::{Schedule, Ticket};
 pub use schelling::{Decision, Schelling, SchellingCheckpoint, Stats};
 mod economy;
 pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
