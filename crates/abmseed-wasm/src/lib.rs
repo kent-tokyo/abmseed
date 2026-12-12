@@ -95,6 +95,35 @@ pub fn market(buyers: u32, stock: u32, seed: u64, events: u32) -> Result<String,
     ))
 }
 
+/// Stateful market with scheduled restocks and individual event processing.
+#[wasm_bindgen]
+pub struct Market(m::Market);
+#[wasm_bindgen]
+impl Market {
+    #[wasm_bindgen(constructor)]
+    pub fn new(buyers: u32, stock: u32, seed: u64) -> Result<Market, String> {
+        Ok(Self(m::Market::new(buyers, stock, seed)?))
+    }
+    pub fn restock(&mut self, time: u64, quantity: u32) -> Result<(), String> {
+        self.0.restock(time, quantity)?;
+        Ok(())
+    }
+    pub fn leave(&mut self, id: u32) -> bool {
+        self.0.leave(id)
+    }
+    /// Return a JSON event with its time as a decimal string, or JSON null.
+    pub fn next_event(&mut self) -> Result<String, String> {
+        let event = self
+            .0
+            .next_event()?
+            .map(|(time, event)| serde_json::json!({"time": time.to_string(), "event": event}));
+        Ok(m::json(&event))
+    }
+    pub fn run_events(&mut self, limit: u32) -> Result<String, String> {
+        Ok(m::json(&self.0.run_events(limit)?))
+    }
+}
+
 #[wasm_bindgen]
 pub struct Flock(m::Flock);
 #[wasm_bindgen]
