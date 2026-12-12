@@ -1,0 +1,32 @@
+name: Build Python source distribution
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  sdist:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'maturin>=1.9,<2'
+      - run: maturin sdist --out dist --manifest-path crates/abmseed-py/Cargo.toml
+      - name: Build a wheel from the source archive
+        run: python -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/abmseed-sdist-wheel" dist/*.tar.gz
+      - run: mkdir -p target && cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+      - name: Verify the rebuilt wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/abmseed-sdist-venv"
+          "$RUNNER_TEMP/abmseed-sdist-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/abmseed-sdist-wheel/*.whl
+          "$RUNNER_TEMP/abmseed-sdist-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/abmseed-sdist-venv/bin/python" tests/python_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-source-distribution
+          path: dist/*.tar.gz
+          if-no-files-found: error
