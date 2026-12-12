@@ -10,6 +10,15 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+fn series<M: Model>(model: &mut M, steps: u32) -> String
+where
+    M::Output: serde::Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_observed(steps, |_, observation| observations.push(observation));
+    m::json(&observations)
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -37,6 +46,10 @@ impl Schelling {
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
     }
     fn step_traced<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.step_traced())))
@@ -129,6 +142,10 @@ impl Flock {
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
+    }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))
     }
@@ -180,6 +197,10 @@ impl Crowd {
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
     }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))

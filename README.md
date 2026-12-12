@@ -58,6 +58,7 @@ town = ab.Schelling(256, 256, 80, 30, 17)
 print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
+history = town.step_series(20)  # 各ステップ終了後の統計
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.exchange(1000, 1, 17, 100))
 print(ab.market(100, 500, 17, 1000))
