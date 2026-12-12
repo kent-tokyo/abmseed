@@ -68,6 +68,30 @@ pub fn grid_search(axes_json: &str, objective: &js_sys::Function) -> Result<Stri
     Ok(m::json(&result))
 }
 
+/// Lazily vary one numeric parameter at a time around a baseline.
+#[wasm_bindgen]
+pub struct OneAtATime(m::OneAtATime<f64>);
+#[wasm_bindgen]
+impl OneAtATime {
+    #[wasm_bindgen(constructor)]
+    pub fn new(baseline: Vec<f64>, axes_json: &str) -> Result<OneAtATime, String> {
+        let axes: Vec<Vec<f64>> =
+            serde_json::from_str(axes_json).map_err(|error| error.to_string())?;
+        if baseline
+            .iter()
+            .chain(axes.iter().flatten())
+            .any(|value| !value.is_finite())
+        {
+            return Err("parameter values must be finite".into());
+        }
+        Ok(Self(m::OneAtATime::new(baseline, axes)?))
+    }
+    /// Return a JSON [axis, parameters] pair, or undefined when exhausted.
+    pub fn next_combination(&mut self) -> Option<String> {
+        self.0.next().map(|candidate| m::json(&candidate))
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
