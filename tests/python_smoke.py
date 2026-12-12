@@ -161,6 +161,15 @@ for values, probabilities in [([], [0.5]), ([1], [1.1]), ([float("nan")], [0.5])
         pass
     else:
         raise AssertionError("invalid quantile input accepted")
+metrics = a.weighted_error_metrics([1, 4, 100], [2, 2, 0], [1, 3, 0])
+assert metrics["count"] == 2 and abs(metrics["bias"] - 1.25) < 1e-15
+assert abs(metrics["mae"] - 1.75) < 1e-15 and abs(metrics["rmse"] - (13/4)**0.5) < 1e-15
+try:
+    a.weighted_error_metrics([1], [1], [0])
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero total weight accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)

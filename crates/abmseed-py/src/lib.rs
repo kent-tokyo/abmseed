@@ -430,6 +430,23 @@ fn error_metrics(
     )
 }
 
+/// Compare paired observations using weighted bias, MAE, and RMSE.
+#[pyfunction]
+fn weighted_error_metrics(
+    py: Python<'_>,
+    simulated: Vec<f64>,
+    observed: Vec<f64>,
+    weights: Vec<f64>,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = value(py.detach(|| m::weighted_error_metrics(&simulated, &observed, &weights)))?;
+    decoded(
+        py,
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 /// Sample quantiles using linear interpolation at rank p * (n - 1).
 #[pyfunction]
 fn quantiles(py: Python<'_>, values: Vec<f64>, probabilities: Vec<f64>) -> PyResult<Vec<f64>> {
@@ -924,6 +941,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(random_samples, module)?)?;
     module.add_function(wrap_pyfunction!(error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(quantiles, module)?)?;
+    module.add_function(wrap_pyfunction!(weighted_error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
