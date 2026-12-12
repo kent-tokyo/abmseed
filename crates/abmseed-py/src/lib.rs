@@ -10,6 +10,15 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+fn series<M: Model>(model: &mut M, steps: u32) -> String
+where
+    M::Output: serde::Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_observed(steps, |_, observation| observations.push(observation));
+    m::json(&observations)
+}
+
 fn sampled<M: Model>(model: &mut M, steps: u32, interval: u32) -> Result<String, &'static str>
 where
     M::Output: serde::Serialize,
@@ -69,6 +78,11 @@ impl Schelling {
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
+    }
+
     /// Return [relative step, statistics] at each observation interval.
     fn step_sampled<'py>(
         &mut self,
@@ -219,6 +233,11 @@ impl Flock {
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
+    }
+
     /// Return [relative step, statistics] at each observation interval.
     fn step_sampled<'py>(
         &mut self,
@@ -343,6 +362,11 @@ impl Crowd {
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
+    /// Return statistics after each completed step.
+    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| series(&mut self.0, steps)))
+    }
+
     /// Return [relative step, statistics] at each observation interval.
     fn step_sampled<'py>(
         &mut self,
