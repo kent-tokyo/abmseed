@@ -24,6 +24,10 @@ impl Graph {
     pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, String> {
         Ok(self.0.shortest_path(start, end)?)
     }
+    /// JSON array of components, ordered by ascending node IDs.
+    pub fn connected_components(&self) -> String {
+        m::json(&self.0.connected_components())
+    }
     pub fn add_edge(&mut self, a: u32, b: u32) -> Result<bool, String> {
         Ok(self.0.add_edge(a, b)?)
     }
