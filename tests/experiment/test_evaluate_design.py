@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 import abmseed
 from tools.experiment.latin_hypercube import design
 from tools.experiment.evaluate_design import evaluate
@@ -17,6 +18,11 @@ class EvaluateDesign(unittest.TestCase):
                 self.assertEqual(row['statistics'], expected)
         with self.assertRaises(ValueError): evaluate(dict(spec, seeds=[True]))
         with self.assertRaises(ValueError): evaluate(dict(spec, seeds=[]))
+        invalid = dict(d, dimensions=[dict(axis, upper=200) for axis in d['dimensions']],
+                       points=[d['points'][0], {'density': 150, 'threshold': 30}])
+        with patch('tools.experiment.evaluate_design.abmseed.Schelling') as model:
+            with self.assertRaises(ValueError): evaluate(dict(spec, design=invalid))
+            model.assert_not_called()
 
 
 if __name__ == '__main__': unittest.main()

@@ -34,14 +34,16 @@ def evaluate(spec):
     points = design['points']
     if not isinstance(points, list) or not points:
         raise ValueError('design must have at least one point')
-    candidates = []
+    parameters = []
     for index, point in enumerate(points):
         if set(point) != set(names):
             raise ValueError(f'point {index} has unexpected parameters')
         values = [point[n] for n in ('density', 'threshold')]
         if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not 0 <= x < 101 for x in values):
             raise ValueError(f'point {index} is outside the model range')
-        density, threshold = map(math.floor, values)
+        parameters.append(tuple(map(math.floor, values)))
+    candidates = []
+    for index, (point, (density, threshold)) in enumerate(zip(points, parameters)):
         outcomes = []
         for seed in seed_values:
             model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
