@@ -190,3 +190,18 @@ julia --startup-file=no --project=comparison/julia comparison/julia/measure.jl A
 julia --startup-file=no --project=comparison/julia comparison/julia/measure.jl Ark target/julia-comparison
 cargo run --release --locked -p benchmarks --bin async_schelling
 ```
+
+### 次回予約を含む市場モデル
+
+1万人の買い手を登録した後、処理開始前に1,000人の予約を取り消した。初期在庫50万、追加入荷3回。買い手は処理のたびに次回を予約する。100万イベントの時刻・種類・買い手IDまたは入荷数を順に照合し、在庫の保存も確認した。計時ではイベントの記録を行わず、両エンジンの最終統計が参照結果と一致することを検査した。
+
+| 実装 | 10回の中央値 | ピークRSS |
+| --- | ---: | ---: |
+| abmseed | 102.947 ms | 6.80 MiB |
+| krABMaga | 153.253 ms | 7.42 MiB |
+
+実行順は交互に入れ替えた。同じマシンで別の計測も動いていたため、値は参考とする。ピークRSSは実装ごとに別プロセスで1回計測した。[時間](recurring-market.csv)・[メモリ](recurring-market-rss.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market
+```

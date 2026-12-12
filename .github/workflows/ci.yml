@@ -61,3 +61,4 @@ jobs:
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --features parallel-comparison --bin abmseed-scheduler-comparison -- 16 --within-run
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16 --batch 3
+      - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --bin market
