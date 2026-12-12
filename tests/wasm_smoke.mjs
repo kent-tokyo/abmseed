@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, rank_grid } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const ranking = JSON.parse(rank_grid("[[3,1,2,1]]", 3, p => p[0]));
+assert.deepEqual(ranking, {evaluated: 4, ranked: [{parameters:[1],score:1}, {parameters:[1],score:1}, {parameters:[2],score:2}]});
+assert.deepEqual(JSON.parse(rank_grid("[[]]", 1, () => 0)), {evaluated: 0, ranked: []});
+assert.throws(() => rank_grid("[[1]]", 0, () => 0), /limit must be positive/);
+assert.throws(() => rank_grid("[[1]]", 1, () => NaN), /score must be finite/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
