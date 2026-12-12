@@ -250,6 +250,60 @@ impl Default for Graph {
     }
 }
 
+/// Directed graph with stable node IDs and ordered adjacency.
+#[wasm_bindgen]
+pub struct DirectedGraph(m::DirectedGraph);
+#[wasm_bindgen]
+impl DirectedGraph {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self(m::DirectedGraph::new())
+    }
+    pub fn add_node(&mut self) -> Result<u32, String> {
+        Ok(self.0.add_node()?)
+    }
+    pub fn remove_node(&mut self, node: u32) -> bool {
+        self.0.remove_node(node)
+    }
+    pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, String> {
+        Ok(self.0.add_edge(from, to)?)
+    }
+    pub fn remove_edge(&mut self, from: u32, to: u32) -> Result<bool, String> {
+        Ok(self.0.remove_edge(from, to)?)
+    }
+    pub fn successors(&self, node: u32) -> Result<Vec<u32>, String> {
+        Ok(self
+            .0
+            .successors(node)
+            .ok_or("invalid node ID")?
+            .iter()
+            .copied()
+            .collect())
+    }
+    pub fn predecessors(&self, node: u32) -> Result<Vec<u32>, String> {
+        Ok(self
+            .0
+            .predecessors(node)
+            .ok_or("invalid node ID")?
+            .iter()
+            .copied()
+            .collect())
+    }
+    #[wasm_bindgen(getter)]
+    pub fn node_count(&self) -> usize {
+        self.0.node_count()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn edge_count(&self) -> usize {
+        self.0.edge_count()
+    }
+}
+impl Default for DirectedGraph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
