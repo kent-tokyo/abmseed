@@ -23,6 +23,16 @@ assert town.step(100) == expected["stats"]
 assert list(town.snapshot()) == expected["cells"]
 assert a.market(7, 5, 17, 100) == expected["market"]
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
+seeds = [17, seed, 17]
+batch = a.exchange_batch(64, 2, seeds, 100)
+assert batch == [[str(s), a.exchange(64, 2, s, 100)] for s in seeds]
+assert a.exchange_batch(64, 2, [], 100) == []
+try:
+    a.exchange_batch(1, 2, [17], 100)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid exchange population accepted")
 assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
 try:
     a.Schelling(2, 3, 80, 40, seed)

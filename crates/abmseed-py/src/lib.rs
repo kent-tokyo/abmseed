@@ -87,6 +87,26 @@ fn exchange(
     let mut e = value(m::Exchange::new(population, minimum, seed))?;
     decoded(py, m::json(&py.detach(|| e.run(steps))))
 }
+
+/// Run independent exchange simulations for each seed in input order.
+#[pyfunction]
+fn exchange_batch(
+    py: Python<'_>,
+    population: u32,
+    minimum: u64,
+    seeds: Vec<u64>,
+    steps: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    let results = value(py.detach(|| {
+        m::sweep(&seeds, |seed| {
+            let mut model = m::Exchange::new(population, minimum, seed)?;
+            Ok((seed.to_string(), model.run(steps)))
+        })
+        .into_iter()
+        .collect::<Result<Vec<_>, &'static str>>()
+    }))?;
+    decoded(py, m::json(&results))
+}
 #[pyfunction]
 fn market(
     py: Python<'_>,
@@ -208,6 +228,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
+    module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
 }
