@@ -1,8 +1,23 @@
 use abmseed::{Grid, Model, draw, sample};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const NONE: u32 = u32::MAX;
 const MAX_CELLS: u32 = 4_194_304;
+
+/// State needed to resume a Schelling simulation with stable agent IDs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SchellingCheckpoint {
+    pub format_version: u32,
+    pub engine_version: String,
+    pub width: u32,
+    pub height: u32,
+    pub cells: Vec<u8>,
+    pub positions: Vec<u32>,
+    pub seed: String,
+    pub tick: String,
+    pub threshold: u8,
+    pub moves: u32,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Stats {
@@ -40,6 +55,61 @@ pub struct Schelling {
 }
 
 impl Schelling {
+    /// Capture the state after a completed step for serialization and resumption.
+    pub fn checkpoint(&self) -> SchellingCheckpoint {
+        SchellingCheckpoint {
+            format_version: 1,
+            engine_version: env!("CARGO_PKG_VERSION").into(),
+            width: self.grid.width(),
+            height: self.grid.height(),
+            cells: self.cells.clone(),
+            positions: self.positions.clone(),
+            seed: self.seed.to_string(),
+            tick: self.tick.to_string(),
+            threshold: self.threshold,
+            moves: self.moves,
+        }
+    }
+
+    /// Restore a checkpoint, rejecting incompatible or inconsistent state.
+    pub fn from_checkpoint(checkpoint: SchellingCheckpoint) -> Result<Self, &'static str> {
+        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
+        {
+            return Err("incompatible checkpoint version");
+        }
+        let seed = checkpoint
+            .seed
+            .parse()
+            .map_err(|_| "invalid checkpoint seed")?;
+        let tick = checkpoint
+            .tick
+            .parse()
+            .map_err(|_| "invalid checkpoint tick")?;
+        let mut model = Self::from_cells(
+            checkpoint.width,
+            checkpoint.height,
+            checkpoint.cells,
+            checkpoint.threshold,
+            seed,
+        )?;
+        if checkpoint.positions.len() != model.positions.len()
+            || checkpoint.moves as usize > model.positions.len()
+        {
+            return Err("invalid checkpoint positions or moves");
+        }
+        let mut seen = vec![false; model.cells.len()];
+        for &position in &checkpoint.positions {
+            let index = position as usize;
+            if index >= model.cells.len() || model.cells[index] == 0 || seen[index] {
+                return Err("invalid checkpoint positions or moves");
+            }
+            seen[index] = true;
+        }
+        model.positions = checkpoint.positions;
+        model.tick = tick;
+        model.moves = checkpoint.moves;
+        Ok(model)
+    }
     pub fn new(
         width: u32,
         height: u32,
