@@ -35,6 +35,15 @@ impl Schelling {
     fn snapshot<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, self.0.snapshot())
     }
+    /// Return a read-only NumPy uint8 array with shape (height, width).
+    fn snapshot_numpy<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let bytes = PyBytes::new(py, self.0.snapshot());
+        let array = py
+            .import("numpy")?
+            .call_method1("frombuffer", (bytes, "uint8"))?;
+        let (width, height) = self.0.dimensions();
+        array.call_method1("reshape", (height, width))
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }

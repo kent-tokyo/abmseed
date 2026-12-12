@@ -1,0 +1,17 @@
+name: Python NumPy integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  numpy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install 'maturin>=1.9,<2' numpy
+      - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
+      - run: python -m pip install --no-deps target/wheels/*.whl
+      - run: python tests/python_numpy.py
