@@ -496,6 +496,13 @@ fn quantiles(py: Python<'_>, values: Vec<f64>, probabilities: Vec<f64>) -> PyRes
     value(py.detach(|| m::quantiles(&values, &probabilities)))
 }
 
+/// Compute Pearson correlation of two matched finite series.
+#[pyfunction]
+fn pearson_correlation(py: Python<'_>, left: Vec<f64>, right: Vec<f64>) -> PyResult<f64> {
+    py.detach(|| m::pearson_correlation(&left, &right))
+        .ok_or_else(|| PyValueError::new_err("invalid or constant paired series"))
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -987,6 +994,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(weighted_error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(paired_bootstrap, module)?)?;
     module.add_function(wrap_pyfunction!(paired_effect_size, module)?)?;
+    module.add_function(wrap_pyfunction!(pearson_correlation, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;

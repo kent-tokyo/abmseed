@@ -187,6 +187,13 @@ except ValueError:
     pass
 else:
     raise AssertionError("zero-variance paired effect accepted")
+assert abs(a.pearson_correlation([1, 2, 3], [6, 4, 2]) + 1) < 1e-15
+try:
+    a.pearson_correlation([1, 1], [1, 2])
+except ValueError:
+    pass
+else:
+    raise AssertionError("constant correlation series accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)

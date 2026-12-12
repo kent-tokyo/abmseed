@@ -14,6 +14,7 @@ pub use abmseed::quantiles;
 pub use abmseed::weighted_error_metrics;
 pub use abmseed::paired_bootstrap_interval;
 pub use abmseed::paired_effect_size;
+pub use abmseed::pearson_correlation;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use abmseed::{RankingError, rank_grid};
 pub use abmseed::{Schedule, Ticket};
