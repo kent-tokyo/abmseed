@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 mod schelling;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
+pub use abmseed::{draw, sample};
 pub use schelling::{Decision, Schelling, Stats};
 mod economy;
 pub use economy::{Event, Exchange, Market, MarketStats, Wealth};

@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, Schelling, market, exchange, compare, random_draw, random_sample } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
+assert.equal(random_draw(seed, 7n, 3, 9).toString(), expected.random_draw);
+assert.equal(random_sample(seed, 7n, 3, 9, 17), expected.random_sample);
+assert.equal(random_sample(seed, 7n, 3, 9, 1), 0);
+assert.throws(() => random_sample(seed, 7n, 3, 9, 0), /bound must be positive/);
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
 assert.deepEqual(JSON.parse(small.first_divergence(20, 5)), expected.divergence);

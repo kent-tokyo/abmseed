@@ -3,6 +3,27 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+/// Draw a reproducible 64-bit value for a seed, tick, agent, and stream.
+#[wasm_bindgen]
+pub fn random_draw(seed: u64, tick: u64, agent: u32, stream: u32) -> u64 {
+    m::draw(seed, tick, agent, stream)
+}
+
+/// Sample uniformly from [0, bound) using a reproducible key.
+#[wasm_bindgen]
+pub fn random_sample(
+    seed: u64,
+    tick: u64,
+    agent: u32,
+    stream: u32,
+    bound: u32,
+) -> Result<u32, String> {
+    if bound == 0 {
+        return Err("bound must be positive".into());
+    }
+    Ok(m::sample(seed, tick, agent, stream, bound))
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
