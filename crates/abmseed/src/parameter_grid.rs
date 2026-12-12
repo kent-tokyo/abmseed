@@ -52,6 +52,60 @@ pub fn grid_search<T: Clone, E>(
     Ok(best)
 }
 
+/// Lazily vary one parameter at a time around a baseline.
+#[derive(Clone, Debug)]
+pub struct OneAtATime<T> {
+    baseline: Vec<T>,
+    axes: Vec<Vec<T>>,
+    axis: usize,
+    index: usize,
+    emitted_baseline: bool,
+}
+
+impl<T> OneAtATime<T> {
+    /// Each axis contains alternative values for the corresponding baseline value.
+    pub fn new(baseline: Vec<T>, axes: Vec<Vec<T>>) -> Result<Self, &'static str> {
+        if baseline.len() != axes.len() {
+            return Err("baseline and axes must have equal length");
+        }
+        Ok(Self {
+            baseline,
+            axes,
+            axis: 0,
+            index: 0,
+            emitted_baseline: false,
+        })
+    }
+}
+
+impl<T: Clone + PartialEq> Iterator for OneAtATime<T> {
+    /// The baseline has no changed axis; alternatives contain their axis index.
+    type Item = (Option<usize>, Vec<T>);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if !self.emitted_baseline {
+            self.emitted_baseline = true;
+            return Some((None, self.baseline.clone()));
+        }
+        while self.axis < self.axes.len() {
+            if self.index == self.axes[self.axis].len() {
+                self.axis += 1;
+                self.index = 0;
+                continue;
+            }
+            let candidate = &self.axes[self.axis][self.index];
+            self.index += 1;
+            if *candidate == self.baseline[self.axis] {
+                continue;
+            }
+            let mut parameters = self.baseline.clone();
+            parameters[self.axis] = candidate.clone();
+            return Some((Some(self.axis), parameters));
+        }
+        None
+    }
+}
+
 impl<T> ParameterGrid<T> {
     pub fn new(axes: Vec<Vec<T>>) -> Self {
         let done = axes.iter().any(Vec::is_empty);
@@ -146,6 +200,26 @@ mod tests {
         assert_eq!(
             grid_search(vec![vec![1]], |_| Ok::<_, ()>(f64::NAN)),
             Err(GridSearchError::NonFiniteScore)
+        );
+    }
+    #[test]
+    fn one_at_a_time_changes_one_axis_and_preserves_order() {
+        let design = OneAtATime::new(vec![1, 10], vec![vec![1, 2, 2], vec![10, 20]]).unwrap();
+        assert_eq!(
+            design.collect::<Vec<_>>(),
+            [
+                (None, vec![1, 10]),
+                (Some(0), vec![2, 10]),
+                (Some(0), vec![2, 10]),
+                (Some(1), vec![1, 20])
+            ]
+        );
+        assert!(OneAtATime::new(vec![1], vec![]).is_err());
+        assert_eq!(
+            OneAtATime::<i32>::new(vec![], vec![])
+                .unwrap()
+                .collect::<Vec<_>>(),
+            [(None, vec![])]
         );
     }
 }

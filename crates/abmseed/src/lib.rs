@@ -3,6 +3,7 @@
 pub use abmseed_core::{Grid, Schedule, Ticket, draw, sample};
 mod parameter_grid;
 mod statistics;
+pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
 pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
