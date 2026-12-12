@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 mod schelling;
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
-pub use schelling::{Decision, Schelling, Stats};
+pub use schelling::{Decision, Schelling, SchellingCheckpoint, Stats};
 mod economy;
-pub use economy::{Event, Exchange, Market, MarketStats, Wealth};
+pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
 use serde::Serialize;
 
 pub fn json<T: Serialize>(v: &T) -> String {
@@ -92,10 +92,10 @@ mod tests {
 }
 
 mod flocking;
-pub use flocking::{Boid, Flock, FlockConfig, FlockStats};
+pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats};
 
 mod experiment;
-pub use experiment::{Divergence, ExperimentRecord, Replay};
+pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
 
 mod crowd;
 pub use crowd::{Crowd, CrowdConfig, CrowdStats, Pedestrian, PedestrianState, Point};

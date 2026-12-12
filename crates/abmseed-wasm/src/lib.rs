@@ -3,6 +3,15 @@ use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
 
+fn series<M: Model>(model: &mut M, steps: u32) -> String
+where
+    M::Output: serde::Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_observed(steps, |_, observation| observations.push(observation));
+    m::json(&observations)
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
@@ -42,8 +51,22 @@ impl Schelling {
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
     }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
+    }
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
+    }
+    /// Serialize the current simulation state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a simulation from a checkpoint created by the same version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Schelling, String> {
+        let checkpoint: m::SchellingCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Schelling::from_checkpoint(checkpoint)?))
     }
     pub fn step_traced(&mut self) -> String {
         m::json(&self.0.step_traced())
@@ -136,8 +159,22 @@ impl Flock {
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
     }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
+    }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
+    }
+    /// Serialize the current flock state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a checkpoint created by the same engine version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Flock, String> {
+        let checkpoint: m::FlockCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Flock::from_checkpoint(checkpoint)?))
     }
     pub fn neighbors(&self, id: usize) -> Result<Vec<u32>, String> {
         Ok(self
@@ -176,6 +213,24 @@ pub fn replay_record(record: &str) -> Result<String, String> {
     Ok(m::json(&record.replay()?))
 }
 
+/// Attach caller-supplied source provenance to a JSON experiment record.
+#[wasm_bindgen]
+pub fn create_envelope(record: &str, revision: String, dirty: bool) -> Result<String, String> {
+    let record: m::ExperimentRecord =
+        serde_json::from_str(record).map_err(|error| error.to_string())?;
+    Ok(m::json(&m::ExperimentEnvelope::new(
+        record, revision, dirty,
+    )?))
+}
+
+/// Replay a JSON envelope after validating its format and revision syntax.
+#[wasm_bindgen]
+pub fn replay_envelope(envelope: &str) -> Result<String, String> {
+    let envelope: m::ExperimentEnvelope =
+        serde_json::from_str(envelope).map_err(|error| error.to_string())?;
+    Ok(m::json(&envelope.replay()?))
+}
+
 #[cfg(feature = "demo")]
 mod demo;
 
@@ -191,6 +246,10 @@ impl Crowd {
     }
     pub fn step(&mut self, steps: u32) -> String {
         m::json(&self.0.run(steps))
+    }
+    /// JSON statistics after each completed step.
+    pub fn step_series(&mut self, steps: u32) -> String {
+        series(&mut self.0, steps)
     }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
