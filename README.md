@@ -42,6 +42,8 @@ fn main() -> Result<(), &'static str> {
 
 `parallel` 有効時の `sweep` は独立した試行を並列化します。分居モデルで個体の行動案を並列計算する場合は `set_parallel(true)` を使います。スレッド数は `RAYON_NUM_THREADS` で指定します。乱数の用途と個体IDを固定し、処理順によって抽選結果が変わらないようにしています。
 
+ネットワーク上の同期更新モデルは `cargo run -p abmseed --example network_diffusion` で実行できます。`Graph` の近傍と個体IDを使い、各ステップの情報伝播をCSVで出力します。
+
 ## Pythonからの利用
 
 Python 3.10以降とmaturinを使います。開発用の仮想環境にインストールしてください。
@@ -58,10 +60,15 @@ town = ab.Schelling(256, 256, 80, 30, 17)
 print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
+history = town.step_series(20)  # 各ステップ終了後の統計
+positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.exchange(1000, 1, 17, 100))
+print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))
 ```
+
+`exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
 
 ## ブラウザとWasm
 
@@ -80,6 +87,7 @@ await init();
 const town = new Schelling(256, 256, 80, 30, 17n);
 console.log(JSON.parse(town.step(100)));
 const cells = town.snapshot();
+const positions = town.agent_positions(); // 個体IDを添字とするセル位置
 town.free();
 ```
 
@@ -143,7 +151,7 @@ from pathlib import Path
 import abmseed
 
 scenario = json.loads(Path("tests/crowd.json").read_text())
-crowd = abmseed.Crowd(json.dumps(scenario["config"]), json.dumps(scenario["people"]))
+crowd = abmseed.Crowd.from_data(scenario["config"], scenario["people"])
 print(crowd.step(20))
 print(crowd.snapshot())
 ```
@@ -153,6 +161,21 @@ Wasmでも `new Crowd(configJson, peopleJson)` で同じシナリオを作成で
 経由点は利用者が与えます。障害物の角では余裕を持たせた長方形で通過可否を判定します。衝突判定は全個体を調べ、混雑時には通行が止まることがあります。実施設の避難時間の予測については要検証です。
 
 RustのCLIから記録をファイルに保存して再生できます。
+
+Pythonでは実行途中のSchellingモデルを保存し、同じバージョンで再開できます。チェックポイントには個体ID、seed、時刻、直前の移動数が含まれます。
+
+```python
+import json
+import abmseed
+
+town = abmseed.Schelling(100, 100, 80, 40, 17)
+town.step(50)
+with open("checkpoint.json", "w") as f:
+    json.dump(town.checkpoint(), f)
+with open("checkpoint.json") as f:
+    resumed = abmseed.Schelling.from_checkpoint(json.load(f))
+print(resumed.step(50))
+```
 
 ```sh
 cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json

@@ -47,6 +47,26 @@ impl Grid {
     pub fn area(self) -> u32 {
         self.width * self.height
     }
+    /// Convert in-bounds coordinates to a row-major cell index.
+    pub fn index(self, x: u32, y: u32) -> Option<u32> {
+        if x >= self.width || y >= self.height {
+            return None;
+        }
+        Some(y * self.width + x)
+    }
+    /// Convert a row-major cell index to in-bounds coordinates.
+    pub fn coordinates(self, cell: u32) -> Option<(u32, u32)> {
+        if cell >= self.area() {
+            return None;
+        }
+        Some((cell % self.width, cell / self.width))
+    }
+    pub fn width(self) -> u32 {
+        self.width
+    }
+    pub fn height(self) -> u32 {
+        self.height
+    }
     /// Returns None for an invalid cell.
     pub fn neighbors(self, cell: u32) -> Option<[u32; 8]> {
         if cell >= self.area() {
@@ -94,6 +114,19 @@ impl<T> Schedule<T> {
     pub fn now(&self) -> u64 {
         self.now
     }
+    /// Number of currently scheduled events.
+    pub fn len(&self) -> usize {
+        self.events.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.events.is_empty()
+    }
+    /// Inspect the next event without advancing time or removing it.
+    pub fn peek(&self) -> Option<(u64, u16, &T)> {
+        self.events
+            .first_key_value()
+            .map(|(ticket, event)| (ticket.0, ticket.1, event))
+    }
     pub fn schedule(&mut self, at: u64, priority: u16, event: T) -> Result<Ticket, &'static str> {
         if at < self.now {
             return Err("cannot schedule in the past");
@@ -119,17 +152,26 @@ mod tests {
     #[test]
     fn time_priority_fifo_and_cancel() {
         let mut q = Schedule::default();
+        assert!(q.is_empty());
+        assert_eq!(q.peek(), None);
         q.schedule(5, 1, "a").unwrap();
         let id = q.schedule(4, 0, "cancel").unwrap();
         q.schedule(5, 0, "stock").unwrap();
         q.schedule(5, 1, "b").unwrap();
+        assert_eq!(q.len(), 4);
+        assert_eq!(q.peek(), Some((4, 0, &"cancel")));
+        assert_eq!(q.now(), 0);
         assert_eq!(q.cancel(id), Some("cancel"));
+        assert_eq!(q.len(), 3);
+        assert_eq!(q.peek(), Some((5, 0, &"stock")));
         assert_eq!(q.cancel(id), None);
         assert_eq!(q.pop(), Some((5, "stock")));
         assert!(q.schedule(4, 0, "past").is_err());
         assert_eq!(q.pop(), Some((5, "a")));
         assert_eq!(q.pop(), Some((5, "b")));
         assert_eq!(q.pop(), None);
+        assert!(q.is_empty());
+        assert_eq!(q.peek(), None);
     }
     #[test]
     fn edges() {
@@ -137,5 +179,18 @@ mod tests {
         assert_eq!(g.neighbors(0), Some([11, 8, 9, 3, 1, 7, 4, 5]));
         assert_eq!(g.neighbors(12), None);
         assert!(Grid::new(u32::MAX, 3).is_err());
+    }
+    #[test]
+    fn grid_coordinates_round_trip_and_reject_out_of_bounds() {
+        let grid = Grid::new(4, 3).unwrap();
+        for y in 0..3 {
+            for x in 0..4 {
+                let index = grid.index(x, y).unwrap();
+                assert_eq!(grid.coordinates(index), Some((x, y)));
+            }
+        }
+        assert_eq!(grid.index(4, 0), None);
+        assert_eq!(grid.index(0, 3), None);
+        assert_eq!(grid.coordinates(12), None);
     }
 }

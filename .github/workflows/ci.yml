@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - run: python scripts/check-package-versions.py
+      - run: python scripts/check-license-copies.py
+      - run: python tests/test_license_copies.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -27,12 +30,23 @@ jobs:
       - run: cargo run --locked -q -p abmseed-models --example reference > target/reference.json
       - run: python -m pip install 'maturin>=1.9,<2'
       - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
-      - run: python -m pip install target/wheels/*.whl
-      - run: python tests/python_smoke.py
+      - name: Verify the wheel in a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/abmseed-python"
+          "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install --no-index --no-deps target/wheels/*.whl
+          "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
       - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
       - run: npm pack ./target/web --pack-destination target
+      - name: Verify the installed npm package
+        run: |
+          consumer="$RUNNER_TEMP/abmseed-node"
+          mkdir "$consumer"
+          npm install --prefix "$consumer" --offline --ignore-scripts --no-audit --no-fund "$PWD"/target/abmseed-wasm-*.tgz
+          cp tests/npm_package_smoke.mjs "$consumer/verify.mjs"
+          ABMSEED_REFERENCE="$PWD/target/reference.json" ABMSEED_LICENSE_DIR="$PWD" node "$consumer/verify.mjs"
       - name: Retain build outputs
         uses: actions/upload-artifact@v4
         with:
