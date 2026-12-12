@@ -17,6 +17,10 @@ class CalibrationScore(unittest.TestCase):
         e['candidates'][0]['outcomes'][1]['seed'] = 'wrong'
         with self.assertRaises(ValueError): score(e, .4)
         with self.assertRaises(ValueError): score(evaluation(), float('nan'))
+        duplicate=evaluation(); duplicate['candidates'].append(dict(duplicate['candidates'][0]))
+        with self.assertRaisesRegex(ValueError, 'indices'): score(duplicate,.5)
+        bad=evaluation(); bad['candidates'][0]['index']=True
+        with self.assertRaises(ValueError): score(bad,.5)
 
 
 if __name__ == '__main__': unittest.main()
