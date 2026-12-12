@@ -99,7 +99,9 @@ const positions = town.agent_positions(); // 個体IDを添字とするセル位
 town.free();
 ```
 
-seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
+seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。
+
+JavaScriptで周期格子を使う独自モデルの例は `examples/web/majority_grid.mjs` にあります。
 
 ## 検証と現状
 
