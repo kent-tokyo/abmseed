@@ -58,10 +58,14 @@ town = ab.Schelling(256, 256, 80, 30, 17)
 print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
+positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.exchange(1000, 1, 17, 100))
+print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))
 ```
+
+`exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
 
 ## ブラウザとWasm
 
@@ -145,7 +149,7 @@ from pathlib import Path
 import abmseed
 
 scenario = json.loads(Path("tests/crowd.json").read_text())
-crowd = abmseed.Crowd(json.dumps(scenario["config"]), json.dumps(scenario["people"]))
+crowd = abmseed.Crowd.from_data(scenario["config"], scenario["people"])
 print(crowd.step(20))
 print(crowd.snapshot())
 ```
