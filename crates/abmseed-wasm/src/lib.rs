@@ -78,6 +78,10 @@ impl DirectedGraph {
     pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, String> {
         Ok(self.0.shortest_path(start, end)?)
     }
+    /// JSON array of components after ignoring edge direction.
+    pub fn weakly_connected_components(&self) -> String {
+        m::json(&self.0.weakly_connected_components())
+    }
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, String> {
         Ok(self.0.add_edge(from, to)?)
     }
