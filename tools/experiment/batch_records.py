@@ -18,6 +18,7 @@ def main(argv=None):
     seeds = json.load(sys.stdin)
     if not isinstance(seeds, list) or not seeds:
         raise ValueError("expected a nonempty JSON array of seeds")
+    numbers = []
     for seed in seeds:
         if isinstance(seed, bool) or not isinstance(seed, (int, str)):
             raise ValueError("seed must be an integer or decimal string")
@@ -26,6 +27,8 @@ def main(argv=None):
         number = int(seed)
         if not 0 <= number < 2**64:
             raise ValueError("seed is outside the u64 range")
+        numbers.append(number)
+    for number in numbers:
         record = abmseed.create_record(args.width, args.height, args.density, args.thresholds, number, args.steps)
         print(json.dumps(record, allow_nan=False))
 
