@@ -10,6 +10,30 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Lazily vary one numeric parameter at a time around a baseline.
+#[pyclass(module = "abmseed")]
+struct OneAtATime(m::OneAtATime<f64>);
+#[pymethods]
+impl OneAtATime {
+    #[new]
+    fn new(baseline: Vec<f64>, axes: Vec<Vec<f64>>) -> PyResult<Self> {
+        if baseline
+            .iter()
+            .chain(axes.iter().flatten())
+            .any(|value| !value.is_finite())
+        {
+            return Err(PyValueError::new_err("parameter values must be finite"));
+        }
+        Ok(Self(value(m::OneAtATime::new(baseline, axes))?))
+    }
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+    fn __next__(&mut self) -> Option<(Option<usize>, Vec<f64>)> {
+        self.0.next()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -189,6 +213,7 @@ impl Crowd {
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
+    module.add_class::<OneAtATime>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;

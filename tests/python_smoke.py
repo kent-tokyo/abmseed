@@ -4,6 +4,17 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+design = a.OneAtATime([1, 10], [[1, 2, 2], [10, 20]])
+assert iter(design) is design
+assert list(design) == [(None, [1, 10]), (0, [2, 10]), (0, [2, 10]), (1, [1, 20])]
+assert list(a.OneAtATime([], [])) == [(None, [])]
+for baseline, axes in [([1], []), ([float("nan")], [[2]])]:
+    try:
+        a.OneAtATime(baseline, axes)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid sensitivity design accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
