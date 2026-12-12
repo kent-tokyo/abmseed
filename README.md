@@ -42,6 +42,8 @@ fn main() -> Result<(), &'static str> {
 
 `parallel` 有効時の `sweep` は独立した試行を並列化します。分居モデルで個体の行動案を並列計算する場合は `set_parallel(true)` を使います。スレッド数は `RAYON_NUM_THREADS` で指定します。乱数の用途と個体IDを固定し、処理順によって抽選結果が変わらないようにしています。
 
+ネットワーク上の同期更新モデルは `cargo run -p abmseed --example network_diffusion` で実行できます。`Graph` の近傍と個体IDを使い、各ステップの情報伝播をCSVで出力します。
+
 ## Pythonからの利用
 
 Python 3.10以降とmaturinを使います。開発用の仮想環境にインストールしてください。
