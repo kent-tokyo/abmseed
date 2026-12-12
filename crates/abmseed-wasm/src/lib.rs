@@ -45,6 +45,16 @@ impl Schelling {
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
     }
+    /// Serialize the current simulation state as JSON.
+    pub fn checkpoint(&self) -> String {
+        m::json(&self.0.checkpoint())
+    }
+    /// Restore a simulation from a checkpoint created by the same version.
+    pub fn from_checkpoint(checkpoint: &str) -> Result<Schelling, String> {
+        let checkpoint: m::SchellingCheckpoint =
+            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        Ok(Self(m::Schelling::from_checkpoint(checkpoint)?))
+    }
     pub fn step_traced(&mut self) -> String {
         m::json(&self.0.step_traced())
     }
