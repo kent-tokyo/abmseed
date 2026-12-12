@@ -1,3 +1,26 @@
+// Neumaier summation retains small signed residuals when larger errors cancel.
+#[derive(Default)]
+struct BiasSum {
+    sum: f64,
+    correction: f64,
+}
+
+impl BiasSum {
+    fn add(&mut self, term: f64) {
+        let next = self.sum + term;
+        self.correction += if self.sum.abs() >= term.abs() {
+            (self.sum - next) + term
+        } else {
+            (term - next) + self.sum
+        };
+        self.sum = next;
+    }
+
+    fn normalized(self) -> f64 {
+        (self.sum + self.correction).clamp(-1.0, 1.0)
+    }
+}
+
 /// Error metrics for paired simulated and observed values.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ErrorMetrics {
@@ -62,20 +85,20 @@ pub fn weighted_error_metrics(
         .iter()
         .map(|&weight| (weight / weight_scale) / n)
         .sum();
-    let (mut bias, mut mae, mut mse) = (0.0, 0.0, 0.0);
+    let (mut bias, mut mae, mut mse) = (BiasSum::default(), 0.0, 0.0);
     for ((&a, &b), &weight) in simulated.iter().zip(observed).zip(weights) {
         if weight == 0.0 {
             continue;
         }
         let normalized_weight = ((weight / weight_scale) / n) / weight_sum;
         let error = (a - b) / difference_scale;
-        bias += normalized_weight * error;
+        bias.add(normalized_weight * error);
         mae += normalized_weight * error.abs();
         mse += normalized_weight * error * error;
     }
     Ok(WeightedErrorMetrics {
         count,
-        bias: bias.clamp(-1.0, 1.0) * difference_scale,
+        bias: bias.normalized() * difference_scale,
         mae: mae.clamp(0.0, 1.0) * difference_scale,
         rmse: mse.clamp(0.0, 1.0).sqrt() * difference_scale,
     })
@@ -110,16 +133,16 @@ pub fn error_metrics(simulated: &[f64], observed: &[f64]) -> Result<ErrorMetrics
         });
     }
     let n = simulated.len() as f64;
-    let (mut bias, mut mae, mut mse) = (0.0, 0.0, 0.0);
+    let (mut bias, mut mae, mut mse) = (BiasSum::default(), 0.0, 0.0);
     for difference in differences {
         let scaled = difference? / scale;
-        bias += scaled / n;
+        bias.add(scaled / n);
         mae += scaled.abs() / n;
         mse += scaled * scaled / n;
     }
     Ok(ErrorMetrics {
         count: simulated.len(),
-        bias: bias.clamp(-1.0, 1.0) * scale,
+        bias: bias.normalized() * scale,
         mae: mae.clamp(0.0, 1.0) * scale,
         rmse: mse.clamp(0.0, 1.0).sqrt() * scale,
     })
@@ -142,6 +165,22 @@ mod tests {
             f64::MAX
         );
     }
+    #[test]
+    fn bias_preserves_residuals_across_cancellation() {
+        for values in [[1e20, 1.0, -1e20], [1.0, -1e20, 1e20], [1e20, -1e20, 1.0]] {
+            let metrics = error_metrics(&values, &[0.0; 3]).unwrap();
+            assert!((metrics.bias - 1.0 / 3.0).abs() < 1e-15);
+        }
+        let weighted = weighted_error_metrics(
+            &[1e20, -1.0, -1e20, f64::MAX],
+            &[0.0; 4],
+            &[1.0, 2.0, 1.0, 0.0],
+        )
+        .unwrap();
+        assert_eq!(weighted.count, 3);
+        assert!((weighted.bias + 0.5).abs() < 1e-15);
+    }
+
     #[test]
     fn rejects_invalid_pairs() {
         assert!(error_metrics(&[], &[]).is_err());
