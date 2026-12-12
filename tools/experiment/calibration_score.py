@@ -14,8 +14,12 @@ def score(evaluation, observed):
         raise ValueError('observed share must be finite and between 0 and 1')
     if evaluation['format_version'] != 1 or not evaluation['seeds']:
         raise ValueError('invalid evaluation')
+    candidates = evaluation['candidates']
+    ids = [item['index'] for item in candidates]
+    if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in ids) or len(set(ids)) != len(ids):
+        raise ValueError('candidate indices must be unique nonnegative integers')
     scored = []
-    for candidate in evaluation['candidates']:
+    for candidate in candidates:
         outcomes = candidate['outcomes']
         if [o['seed'] for o in outcomes] != evaluation['seeds']:
             raise ValueError('candidate seed order does not match evaluation')

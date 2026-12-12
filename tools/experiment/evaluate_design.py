@@ -5,16 +5,17 @@ with keys `design`, `seeds`, `width`, `height`, and `steps`. Values for the
 integer parameters are rounded down. Each candidate uses the same model seeds,
 which permits paired comparisons. Undefined neighbor shares remain null.
 """
+import copy
 import json
 import math
 import sys
 import abmseed
+from .validate_design import validate_design
 
 
 def evaluate(spec):
     design = spec['design']
-    if design['format_version'] != 1 or design['sampler'] != 'python-random-latin-hypercube-v1':
-        raise ValueError('unsupported design format')
+    validate_design(design)
     names = [axis['name'] for axis in design['dimensions']]
     if sorted(names) != ['density', 'threshold']:
         raise ValueError('design must contain density and threshold exactly once')
@@ -34,18 +35,24 @@ def evaluate(spec):
     points = design['points']
     if not isinstance(points, list) or not points:
         raise ValueError('design must have at least one point')
-    candidates = []
+    parameters = []
     for index, point in enumerate(points):
         if set(point) != set(names):
             raise ValueError(f'point {index} has unexpected parameters')
         values = [point[n] for n in ('density', 'threshold')]
         if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not 0 <= x < 101 for x in values):
             raise ValueError(f'point {index} is outside the model range')
-        density, threshold = map(math.floor, values)
+        parameters.append(tuple(map(math.floor, values)))
+    candidates = []
+    cache = {}
+    for index, (point, (density, threshold)) in enumerate(zip(points, parameters)):
         outcomes = []
         for seed in seed_values:
-            model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
-            outcomes.append({'seed': str(seed), 'statistics': model.step(spec['steps'])})
+            key = (density, threshold, seed)
+            if key not in cache:
+                model = abmseed.Schelling(spec['width'], spec['height'], density, threshold, seed)
+                cache[key] = model.step(spec['steps'])
+            outcomes.append({'seed': str(seed), 'statistics': copy.deepcopy(cache[key])})
         candidates.append({'index': index, 'point': point, 'parameters': {'density': density, 'threshold': threshold}, 'outcomes': outcomes})
     return {'format_version': 1, 'engine_version': abmseed.__version__, 'design': design,
             'width': spec['width'], 'height': spec['height'], 'steps': spec['steps'],

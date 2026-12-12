@@ -50,3 +50,5 @@ dependencies. Keep the wheel, source changes, input records and analysis code
 with the outputs when another researcher must reproduce the experiment.
 
 For parameter exploration, see [Latin hypercube calibration](latin-hypercube-guide.md).
+
+For portable reports and replay checks, see [calibration bundles](bundle-guide.md).
