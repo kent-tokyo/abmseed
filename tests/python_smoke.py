@@ -1,14 +1,23 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
+from importlib.metadata import version
 from pathlib import Path
 import abmseed as a
+
+assert a.__version__ == version("abmseed")
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
+positions_before = small.agent_positions()
 assert small.first_divergence(20, 5) == expected["divergence"]
 assert small.step_traced() == expected["actions"]
+positions_after = small.agent_positions()
+for action in expected["actions"]:
+    assert positions_before[action["id"]] == action["from"]
+    expected_position = action["target"] if action["moved"] else action["from"]
+    assert positions_after[action["id"]] == expected_position
 assert list(small.snapshot()) == expected["small"]
 assert town.step(100) == expected["stats"]
 series_town = a.Schelling(19, 13, 80, 45, seed)
@@ -23,6 +32,16 @@ assert flock_series.step_series(3) == [flock_steps.step(1) for _ in range(3)]
 assert list(town.snapshot()) == expected["cells"]
 assert a.market(7, 5, 17, 100) == expected["market"]
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
+seeds = [17, seed, 17]
+batch = a.exchange_batch(64, 2, seeds, 100)
+assert batch == [[str(s), a.exchange(64, 2, s, 100)] for s in seeds]
+assert a.exchange_batch(64, 2, [], 100) == []
+try:
+    a.exchange_batch(1, 2, [17], 100)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid exchange population accepted")
 assert a.compare(15, 18, 80, [30, 40], [17, seed], 10) == expected["comparison"]
 try:
     a.Schelling(2, 3, 80, 40, seed)
@@ -50,6 +69,15 @@ crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"
 crowd_series = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 crowd_steps = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 assert crowd_series.step_series(3) == [crowd_steps.step(1) for _ in range(3)]
+crowd_from_data = a.Crowd.from_data(crowd_case["config"], crowd_case["people"])
 assert crowd.step(20) == expected["crowd"]
+assert crowd_from_data.step(20) == expected["crowd"]
 assert crowd.snapshot() == expected["crowd_states"]
+assert crowd_from_data.snapshot() == expected["crowd_states"]
+try:
+    a.Crowd.from_data({}, [])
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid crowd configuration accepted")
 print("Python matches Rust")
