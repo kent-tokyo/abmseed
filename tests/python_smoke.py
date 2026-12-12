@@ -59,6 +59,14 @@ except ValueError:
 else:
     raise AssertionError("invalid checkpoint accepted")
 assert a.market(7, 5, 17, 100) == expected["market"]
+market = a.Market(7, 5, 17)
+assert market.run_events(100) == expected["market"]
+market = a.Market(2, 0, 9)
+assert market.leave(1) and not market.leave(1)
+market.restock(0, 1)
+assert market.next_event() == {"time": "0", "event": {"Restock": 1}}
+assert market.leave(0)
+assert market.next_event() is None
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
 exchange = a.Exchange(64, 2, 17)
 assert exchange.step(100) == expected["exchange"]
