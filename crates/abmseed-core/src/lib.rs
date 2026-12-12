@@ -5,6 +5,8 @@ mod graph;
 pub use graph::Graph;
 mod directed_graph;
 pub use directed_graph::DirectedGraph;
+mod space;
+pub use space::PeriodicSpace2D;
 
 /// SplitMix64 finalizer. The random stream is part of the replay format.
 fn mix(mut z: u64) -> u64 {
