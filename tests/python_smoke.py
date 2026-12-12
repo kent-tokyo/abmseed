@@ -178,6 +178,15 @@ except ValueError:
     pass
 else:
     raise AssertionError("unmatched paired observations accepted")
+effect = a.paired_effect_size([1, 1, 1], [2, 3, 4])
+assert effect["observations"] == 3 and abs(effect["mean_difference"] - 2) < 1e-15
+assert abs(effect["sample_stddev"] - 1) < 1e-15 and abs(effect["cohen_dz"] - 2) < 1e-15
+try:
+    a.paired_effect_size([0, 0], [1, 1])
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero-variance paired effect accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
