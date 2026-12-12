@@ -121,7 +121,7 @@ krABMagaの `parallel` 機能を有効にすると、公開されているスケ
 | 1024²・10ステップ | 2 | 54.305 ms | 4136.900 ms |
 | 1024²・10ステップ | 4 | 42.637 ms | 8475.994 ms |
 
-256²は10組、1024²は3組の予備計測の中央値。この条件ではkrABMagaの並列実装はスレッド数を増やすと遅くなった。abmseedの4スレッド版は、以前の100ステップの測定で直列比2.11倍、今回の10ステップの予備測定では1.76倍だった。100ステップでの競合の並列比較は、実行時間が長いため初回で中断した。[256²の標本](krabmaga-within-run-256.csv)・[1024²の標本](krabmaga-within-run-1024-short.csv)
+256²は10組、1024²は3組の予備計測の中央値。この条件ではkrABMagaの並列実装はスレッド数を増やすと遅くなった。abmseedの4スレッド版は、以前の100ステップの測定で直列比2.11倍、今回の10ステップの予備測定では1.76倍だった。100ステップの並列比較は後日、下記の追加検証で各1回実施した。[256²の標本](krabmaga-within-run-256.csv)・[1024²の標本](krabmaga-within-run-1024-short.csv)
 
 ```sh
 cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 256 --within-run
@@ -204,4 +204,22 @@ cargo run --release --locked -p benchmarks --bin async_schelling
 
 ```sh
 cargo run --release --locked --manifest-path comparison/Cargo.toml --bin market
+```
+
+Mesaとmesa-framesでは、256²でseed 0の2条件を各100ステップ動かす追加の検証も行った。毎ステップおよび両条件の最終盤面がRustと一致した。1回の予備計測で、Mesaは16.880秒（比較時のabmseedは31.8 ms）、mesa-framesは3.334秒（同27.5 ms）。別ジョブが同時に動いていたため、速度の比は参考値。200試行を実測したのはNumPyとの比較のみ。[Mesa](mesa-256-single.csv)・[mesa-frames](mesa-frames-256-single.csv)
+
+### 1024²・100ステップでの並列実行の追加検証
+
+abmseedとkrABMagaの並列機能を1・2・4スレッドで実行し、各ステップの盤面と全個体の位置を照合した。各組を1回計時した値は以下の通り。
+
+| スレッド | abmseed | krABMaga並列機能 |
+| ---: | ---: | ---: |
+| 1 | 436.358 ms | 23.002 s |
+| 2 | 290.100 ms | 41.804 s |
+| 4 | 206.988 ms | 84.857 s |
+
+abmseedはこの回の直列に対し4スレッドで約2.11倍。krABMagaの直列専用ビルドの値は前節の[生データ](krabmaga-timings-1024.txt)を参照。今回の計測では別ジョブも一部の時間に動いていた。単回の測定なので、安定した性能差の推定には256²の10組の計測を使う。[1024²の追加測定](krabmaga-within-run-1024-full.csv)
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --features parallel-comparison --bin abmseed-scheduler-comparison -- 1024 --within-run 100 1
 ```
