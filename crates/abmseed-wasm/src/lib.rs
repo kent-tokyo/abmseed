@@ -176,6 +176,24 @@ pub fn replay_record(record: &str) -> Result<String, String> {
     Ok(m::json(&record.replay()?))
 }
 
+/// Attach caller-supplied source provenance to a JSON experiment record.
+#[wasm_bindgen]
+pub fn create_envelope(record: &str, revision: String, dirty: bool) -> Result<String, String> {
+    let record: m::ExperimentRecord =
+        serde_json::from_str(record).map_err(|error| error.to_string())?;
+    Ok(m::json(&m::ExperimentEnvelope::new(
+        record, revision, dirty,
+    )?))
+}
+
+/// Replay a JSON envelope after validating its format and revision syntax.
+#[wasm_bindgen]
+pub fn replay_envelope(envelope: &str) -> Result<String, String> {
+    let envelope: m::ExperimentEnvelope =
+        serde_json::from_str(envelope).map_err(|error| error.to_string())?;
+    Ok(m::json(&envelope.replay()?))
+}
+
 #[cfg(feature = "demo")]
 mod demo;
 
