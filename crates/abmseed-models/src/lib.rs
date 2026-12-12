@@ -5,6 +5,7 @@ pub use abmseed::Graph;
 pub use abmseed::Grid;
 pub use abmseed::OneAtATime;
 pub use abmseed::ParameterGrid;
+pub use abmseed::PeriodicSpace2D;
 pub use abmseed::bootstrap_mean_interval;
 pub use abmseed::{GridSearchError, grid_search};
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};

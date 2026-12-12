@@ -110,6 +110,16 @@ except ValueError:
     pass
 else:
     raise AssertionError("removed graph node accepted")
+space = a.PeriodicSpace2D(10.0, 8.0)
+assert space.wrap((-1, 9)) == (9.0, 1.0)
+assert abs(space.distance((0.5, 0.5), (9.5, 7.5)) - 2.0**0.5) < 1e-15
+assert space.within_radius((0.5, 0.5), [(9.5, 0.5), (5, 4), (0.5, 0.5)], 1.0) == [0, 2]
+try:
+    space.within_radius((float("nan"), 0), [], 1.0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid space center accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
