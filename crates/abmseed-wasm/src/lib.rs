@@ -12,6 +12,17 @@ where
     m::json(&observations)
 }
 
+fn sampled<M: Model>(model: &mut M, steps: u32, interval: u32) -> Result<String, String>
+where
+    M::Output: serde::Serialize,
+{
+    let mut results = Vec::new();
+    model.run_sampled(steps, interval, |step, observation| {
+        results.push((step, observation))
+    })?;
+    Ok(m::json(&results))
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
@@ -54,6 +65,11 @@ impl Schelling {
     /// JSON statistics after each completed step.
     pub fn step_series(&mut self, steps: u32) -> String {
         series(&mut self.0, steps)
+    }
+
+    /// Return JSON pairs of relative step and statistics at each interval.
+    pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
+        sampled(&mut self.0, steps, interval)
     }
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
@@ -192,6 +208,11 @@ impl Flock {
     pub fn step_series(&mut self, steps: u32) -> String {
         series(&mut self.0, steps)
     }
+
+    /// Return JSON pairs of relative step and statistics at each interval.
+    pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
+        sampled(&mut self.0, steps, interval)
+    }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
     }
@@ -261,6 +282,11 @@ impl Crowd {
     /// JSON statistics after each completed step.
     pub fn step_series(&mut self, steps: u32) -> String {
         series(&mut self.0, steps)
+    }
+
+    /// Return JSON pairs of relative step and statistics at each interval.
+    pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
+        sampled(&mut self.0, steps, interval)
     }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
