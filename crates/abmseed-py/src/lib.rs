@@ -141,6 +141,37 @@ fn exchange(
     decoded(py, m::json(&py.detach(|| e.run(steps))))
 }
 
+#[pyclass(module = "abmseed")]
+struct Exchange(m::Exchange);
+
+#[pymethods]
+impl Exchange {
+    #[new]
+    fn new(population: u32, minimum: u64, seed: u64) -> PyResult<Self> {
+        Ok(Self(value(m::Exchange::new(population, minimum, seed))?))
+    }
+    fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+    }
+    fn balances(&self) -> Vec<u64> {
+        self.0.balances().to_vec()
+    }
+    fn checkpoint<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        decoded(py, m::json(&self.0.checkpoint()))
+    }
+    #[staticmethod]
+    fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json: String = checkpoint
+            .py()
+            .import("json")?
+            .call_method1("dumps", (checkpoint,))?
+            .extract()?;
+        let checkpoint: m::ExchangeCheckpoint = serde_json::from_str(&json)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        Ok(Self(value(m::Exchange::from_checkpoint(checkpoint))?))
+    }
+}
+
 /// Run independent exchange simulations for each seed in input order.
 #[pyfunction]
 fn exchange_batch(
@@ -388,6 +419,7 @@ impl Crowd {
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
+    module.add_class::<Exchange>()?;
     module.add_class::<Market>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;

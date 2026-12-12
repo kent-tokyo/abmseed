@@ -70,6 +70,20 @@ assert market.next_event() == {"time": "0", "event": {"Restock": 1}}
 assert market.leave(0)
 assert market.next_event() is None
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
+exchange = a.Exchange(64, 2, 17)
+assert exchange.step(100) == expected["exchange"]
+assert sum(exchange.balances()) == 640
+exchange_checkpoint = json.loads(json.dumps(exchange.checkpoint()))
+exchange_resumed = a.Exchange.from_checkpoint(exchange_checkpoint)
+assert exchange_resumed.step(10) == exchange.step(10)
+assert exchange_resumed.balances() == exchange.balances()
+exchange_checkpoint["balances"][0] += 1
+try:
+    a.Exchange.from_checkpoint(exchange_checkpoint)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid exchange checkpoint accepted")
 seeds = [17, seed, 17]
 batch = a.exchange_batch(64, 2, seeds, 100)
 assert batch == [[str(s), a.exchange(64, 2, s, 100)] for s in seeds]
