@@ -18,6 +18,52 @@ pub struct ExperimentRecord {
     pub initial_fnv1a64: String,
 }
 
+/// An experiment plus caller-supplied source provenance.
+/// The revision and dirty flag are descriptive and are not verified against
+/// the running binary. A dirty tree requires preserving the changes separately.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ExperimentEnvelope {
+    pub format_version: u32,
+    pub source_revision: String,
+    pub source_dirty: bool,
+    pub record: ExperimentRecord,
+}
+
+impl ExperimentEnvelope {
+    pub fn new(
+        record: ExperimentRecord,
+        revision: String,
+        dirty: bool,
+    ) -> Result<Self, &'static str> {
+        let envelope = Self {
+            format_version: 1,
+            source_revision: revision,
+            source_dirty: dirty,
+            record,
+        };
+        envelope.validate()?;
+        Ok(envelope)
+    }
+    fn validate(&self) -> Result<(), &'static str> {
+        if self.format_version != 1 {
+            return Err("unsupported envelope format");
+        }
+        if ![40, 64].contains(&self.source_revision.len())
+            || !self
+                .source_revision
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
+        {
+            return Err("source revision must be a full hexadecimal Git object ID");
+        }
+        Ok(())
+    }
+    pub fn replay(&self) -> Result<Replay, &'static str> {
+        self.validate()?;
+        self.record.replay()
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Divergence {
     pub tick: u64,
@@ -168,5 +214,24 @@ mod tests {
         );
         restored.rng = "other".into();
         assert_eq!(restored.replay().unwrap_err(), "random algorithm mismatch");
+    }
+
+    #[test]
+    fn provenance_round_trips_and_replays_existing_records() {
+        let record = ExperimentRecord::new(10, 10, 80, [30, 40], u64::MAX, 2).unwrap();
+        let expected = serde_json::to_value(record.replay().unwrap()).unwrap();
+        let envelope = ExperimentEnvelope::new(record.clone(), "a".repeat(40), true).unwrap();
+        let json = serde_json::to_string(&envelope).unwrap();
+        let restored: ExperimentEnvelope = serde_json::from_str(&json).unwrap();
+        assert!(restored.source_dirty);
+        assert_eq!(
+            serde_json::to_value(restored.replay().unwrap()).unwrap(),
+            expected
+        );
+        assert!(ExperimentEnvelope::new(record.clone(), "abc".into(), false).is_err());
+        assert!(ExperimentEnvelope::new(record, "x".repeat(64), false).is_err());
+        let mut invalid = restored;
+        invalid.format_version = 2;
+        assert_eq!(invalid.replay().unwrap_err(), "unsupported envelope format");
     }
 }

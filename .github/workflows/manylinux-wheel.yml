@@ -1,0 +1,35 @@
+name: Build manylinux wheel
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python scripts/check-package-versions.py
+      - name: Build manylinux x86_64 wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64
+          manylinux: auto
+          args: --release --locked --out dist --manifest-path crates/abmseed-py/Cargo.toml -i python3.10
+      - run: mkdir -p target && cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+      - name: Verify installed wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/abmseed-manylinux"
+          "$RUNNER_TEMP/abmseed-manylinux/bin/python" -m pip install --no-index --no-deps dist/*.whl
+          "$RUNNER_TEMP/abmseed-manylinux/bin/python" -m pip check
+          "$RUNNER_TEMP/abmseed-manylinux/bin/python" tests/python_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manylinux-x86_64-wheel
+          path: dist/*.whl
+          if-no-files-found: error
