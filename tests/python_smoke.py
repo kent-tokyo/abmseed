@@ -4,6 +4,16 @@ from pathlib import Path
 import abmseed as a
 
 expected = json.loads(Path('target/reference.json').read_text())
+ranking = a.rank_grid([[3, 1, 2, 1]], 3, lambda p: p[0])
+assert ranking == {"evaluated": 4, "ranked": [{"parameters": [1.0], "score": 1.0}, {"parameters": [1.0], "score": 1.0}, {"parameters": [2.0], "score": 2.0}]}
+assert a.rank_grid([[]], 1, lambda p: 0) == {"evaluated": 0, "ranked": []}
+for limit, objective in [(0, lambda p: 0), (1, lambda p: float("nan"))]:
+    try:
+        a.rank_grid([[1]], limit, objective)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid ranking accepted")
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
