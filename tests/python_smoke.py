@@ -82,6 +82,20 @@ except ValueError:
     pass
 else:
     raise AssertionError("invalid grid dimensions accepted")
+graph = a.Graph()
+assert [graph.add_node() for _ in range(3)] == [0, 1, 2]
+assert graph.add_edge(0, 2) and graph.add_edge(0, 1)
+assert not graph.add_edge(1, 0)
+assert graph.neighbors(0) == [1, 2] and graph.neighbors(2) == [0]
+assert graph.node_count == 3 and graph.edge_count == 2
+assert graph.remove_edge(2, 0) and not graph.remove_edge(2, 0)
+try:
+    graph.add_edge(0, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid graph edge accepted")
+assert graph.edge_count == 1
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
