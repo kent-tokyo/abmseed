@@ -61,6 +61,17 @@ impl Default for OnlineStatistics {
     }
 }
 
+/// Return paired bias, MAE, and RMSE as JSON.
+#[wasm_bindgen]
+pub fn error_metrics(simulated: Vec<f64>, observed: Vec<f64>) -> Result<String, String> {
+    let result = m::error_metrics(&simulated, &observed)?;
+    Ok(
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 fn series<M: Model>(model: &mut M, steps: u32) -> String
 where
     M::Output: serde::Serialize,
