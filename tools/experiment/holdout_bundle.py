@@ -8,7 +8,7 @@ import json
 import sys
 from .bundle import inspect
 from .calibration_score import score
-from .digest import load_json, wrap, verify
+from .digest import canonical, load_json, wrap, verify
 from .holdout import evaluate_holdout
 
 
@@ -22,10 +22,10 @@ def create(training_bundle, seeds):
 
 def check(envelope):
     payload = verify(envelope)
-    if not isinstance(payload, dict) or payload.get('format_version') != 1 or payload.get('kind') != 'holdout-bundle':
+    if not isinstance(payload, dict) or type(payload.get('format_version')) is not int or payload.get('format_version') != 1 or payload.get('kind') != 'holdout-bundle':
         raise ValueError('unsupported holdout bundle')
     expected = create(payload['training_bundle'], payload['holdout']['seeds'])['payload']
-    if payload != expected:
+    if canonical(payload) != canonical(expected):
         raise ValueError('holdout replay or score mismatch')
     return payload
 

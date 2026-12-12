@@ -12,9 +12,17 @@ import sys
 def score(evaluation, observed):
     if isinstance(observed, bool) or not isinstance(observed, (int, float)) or not math.isfinite(observed) or not 0 <= observed <= 1:
         raise ValueError('observed share must be finite and between 0 and 1')
-    if evaluation['format_version'] != 1 or not evaluation['seeds']:
+    if type(evaluation['format_version']) is not int or evaluation['format_version'] != 1 or not isinstance(evaluation['seeds'], list) or not evaluation['seeds']:
         raise ValueError('invalid evaluation')
+    for seed in evaluation['seeds']:
+        if not isinstance(seed, str) or not seed.isascii() or not seed.isdecimal():
+            raise ValueError('seed must be canonical u64 text')
+        number = int(seed)
+        if not 0 <= number < 2**64 or str(number) != seed:
+            raise ValueError('seed must be canonical u64 text')
     candidates = evaluation['candidates']
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError('evaluation must contain candidates')
     ids = [item['index'] for item in candidates]
     if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in ids) or len(set(ids)) != len(ids):
         raise ValueError('candidate indices must be unique nonnegative integers')

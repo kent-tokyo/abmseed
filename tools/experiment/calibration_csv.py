@@ -20,16 +20,18 @@ def write(scored, output):
     scores = scored['scores']
     if len(scores) != len(points) or {r['index'] for r in scores} != set(points):
         raise ValueError('scores do not match candidate indices')
-    writer = csv.DictWriter(output, fieldnames=FIELDS, lineterminator='\n')
-    writer.writeheader()
+    rows = []
     for item in scores:
         candidate = points[item['index']]
         if item['parameters'] != candidate['parameters']:
             raise ValueError('score parameters differ from evaluation')
-        writer.writerow({'index':item['index'], 'density_sample':candidate['point']['density'],
+        rows.append({'index':item['index'], 'density_sample':candidate['point']['density'],
                          'threshold_sample':candidate['point']['threshold'], 'density':item['parameters']['density'],
                          'threshold':item['parameters']['threshold'], 'mean_absolute_error':item['mean_absolute_error'],
                          'valid':item['valid'], 'total':item['total']})
+    writer = csv.DictWriter(output, fieldnames=FIELDS, lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(rows)
 
 
 def main(): write(json.load(sys.stdin), sys.stdout)

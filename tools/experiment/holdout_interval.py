@@ -20,6 +20,9 @@ def interval(holdout, baseline_index, treatment_index, seed, confidence, resampl
         raise ValueError('resamples must be positive')
     if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 < confidence < 1:
         raise ValueError('confidence must be strictly between zero and one')
+    for index in (baseline_index, treatment_index):
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            raise ValueError('candidate indices must be nonnegative integers')
     candidates = holdout['candidates']
     def find(index):
         matches = [c for c in candidates if c['index'] == index]

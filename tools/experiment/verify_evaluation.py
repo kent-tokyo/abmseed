@@ -10,7 +10,7 @@ import abmseed
 
 
 def verify(evaluation):
-    if evaluation['format_version'] != 1 or evaluation['engine_version'] != abmseed.__version__:
+    if type(evaluation['format_version']) is not int or evaluation['format_version'] != 1 or evaluation['engine_version'] != abmseed.__version__:
         raise ValueError('incompatible evaluation version')
     seeds = evaluation['seeds']
     if not isinstance(seeds, list) or not seeds:
