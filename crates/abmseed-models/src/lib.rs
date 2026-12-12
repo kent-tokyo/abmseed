@@ -92,7 +92,7 @@ mod tests {
 }
 
 mod flocking;
-pub use flocking::{Boid, Flock, FlockConfig, FlockStats};
+pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats};
 
 mod experiment;
 pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
