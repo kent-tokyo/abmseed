@@ -1,4 +1,5 @@
 """Exercise the installed wheel against the native Rust reference."""
+import ast
 import json
 from importlib.metadata import distribution, version
 from importlib.resources import files
@@ -15,6 +16,21 @@ for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
     assert package.locate_file(matches[0]).read_bytes() == Path(license_name).read_bytes()
 assert files("abmseed").joinpath("__init__.pyi").is_file()
 assert files("abmseed").joinpath("py.typed").is_file()
+
+# A partial stub hides real APIs from type checkers even though imports work.
+stub = ast.parse(files("abmseed").joinpath("__init__.pyi").read_text())
+public_definitions = {
+    item.name: item for item in stub.body
+    if isinstance(item, (ast.ClassDef, ast.FunctionDef)) and not item.name.startswith("_")
+}
+runtime_names = {name for name in dir(a) if not name.startswith("_")} - {"abmseed"}
+assert public_definitions.keys() == runtime_names, (public_definitions.keys(), runtime_names)
+for name, definition in public_definitions.items():
+    if isinstance(definition, ast.ClassDef):
+        declared = {item.name for item in definition.body
+                    if isinstance(item, ast.FunctionDef) and not item.name.startswith("_")}
+        runtime = {item for item in dir(getattr(a, name)) if not item.startswith("_")}
+        assert declared == runtime, (name, declared, runtime)
 
 expected = json.loads(Path('target/reference.json').read_text())
 grid = a.ParameterGrid([[1, 2], [7, 7, 9]])
