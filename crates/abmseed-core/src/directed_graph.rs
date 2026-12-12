@@ -63,6 +63,38 @@ impl DirectedGraph {
         }
         Ok(None)
     }
+
+    /// Components after ignoring edge direction, sorted by node ID.
+    /// Isolates appear as singletons and removed nodes are omitted.
+    pub fn weakly_connected_components(&self) -> Vec<Vec<u32>> {
+        let mut seen = vec![false; self.outgoing.len()];
+        let mut components = Vec::new();
+        for (index, neighbors) in self.outgoing.iter().enumerate() {
+            if neighbors.is_none() || seen[index] {
+                continue;
+            }
+            seen[index] = true;
+            let mut queue = VecDeque::from([index as u32]);
+            let mut component = Vec::new();
+            while let Some(node) = queue.pop_front() {
+                component.push(node);
+                for &neighbor in self
+                    .successors(node)
+                    .unwrap()
+                    .iter()
+                    .chain(self.predecessors(node).unwrap())
+                {
+                    if !seen[neighbor as usize] {
+                        seen[neighbor as usize] = true;
+                        queue.push_back(neighbor);
+                    }
+                }
+            }
+            component.sort_unstable();
+            components.push(component);
+        }
+        components
+    }
     /// Insert a directed edge, returning false if it already exists.
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, &'static str> {
         self.validate(from, to)?;
@@ -189,5 +221,26 @@ mod tests {
         assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 2, 3])));
         assert!(graph.shortest_path(0, 1).is_err());
         assert_eq!(graph.shortest_path(0, 4), Ok(None));
+    }
+    #[test]
+    fn weak_components_include_isolates_and_ignore_edge_direction() {
+        let mut graph = DirectedGraph::new();
+        assert!(graph.weakly_connected_components().is_empty());
+        for _ in 0..7 {
+            graph.add_node().unwrap();
+        }
+        for (a, b) in [(3, 0), (3, 2), (2, 0), (6, 4)] {
+            graph.add_edge(a, b).unwrap();
+        }
+        graph.remove_node(1);
+        assert_eq!(
+            graph.weakly_connected_components(),
+            [vec![0, 2, 3], vec![4, 6], vec![5]]
+        );
+        graph.remove_node(3);
+        assert_eq!(
+            graph.weakly_connected_components(),
+            [vec![0, 2], vec![4, 6], vec![5]]
+        );
     }
 }
