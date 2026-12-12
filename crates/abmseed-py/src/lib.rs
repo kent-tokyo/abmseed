@@ -44,6 +44,10 @@ impl Schelling {
         let (width, height) = self.0.dimensions();
         array.call_method1("reshape", (height, width))
     }
+    /// Row-major cell index for each stable agent ID.
+    fn agent_positions(&self) -> Vec<u32> {
+        self.0.agent_positions().to_vec()
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
@@ -187,6 +191,14 @@ impl Crowd {
             .map_err(|err| PyValueError::new_err(err.to_string()))?;
         Ok(Self(value(m::Crowd::new(config, people))?))
     }
+    /// Create a crowd from Python dictionaries and lists.
+    #[staticmethod]
+    fn from_data(config: &Bound<'_, PyAny>, people: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json = config.py().import("json")?;
+        let config_json: String = json.call_method1("dumps", (config,))?.extract()?;
+        let people_json: String = json.call_method1("dumps", (people,))?.extract()?;
+        Self::new(&config_json, &people_json)
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
@@ -197,6 +209,7 @@ impl Crowd {
 
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
