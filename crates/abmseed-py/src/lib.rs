@@ -31,6 +31,10 @@ impl Graph {
     fn shortest_path(&self, start: u32, end: u32) -> PyResult<Option<Vec<u32>>> {
         value(self.0.shortest_path(start, end))
     }
+    /// Return connected components in ascending node-ID order.
+    fn connected_components(&self) -> Vec<Vec<u32>> {
+        self.0.connected_components()
+    }
     fn add_edge(&mut self, a: u32, b: u32) -> PyResult<bool> {
         value(self.0.add_edge(a, b))
     }
