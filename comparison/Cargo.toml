@@ -12,7 +12,7 @@ parallel-comparison = ["krabmaga/parallel", "abmseed-models/parallel"]
 
 [dependencies]
 abmseed = { path = "../crates/abmseed" }
-abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler"] }
+abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler", "profiling"] }
 krabmaga = "=0.6.2"
 rayon = "1.12"
 serde = { version = "1", features = ["derive"] }

@@ -349,21 +349,58 @@ impl ScheduledTown {
         self.town.positions.len()
     }
     pub fn begin(&mut self) {
-        assert_eq!(self.pending, 0);
-        self.town.prepare();
-        self.pending = self.population();
-        // Valid cell IDs and NONE never equal the unscheduled sentinel.
-        self.town.proposals.fill(NONE - 1);
+        self.begin_with_checks::<true>();
     }
     pub fn activate(&mut self, id: usize) {
-        assert_eq!(self.town.proposals[id], NONE - 1, "duplicate activation");
-        self.town.proposals[id] = self.town.propose(id);
-        self.pending -= 1;
+        self.activate_with_checks::<true>(id);
     }
     pub fn finish(&mut self) {
-        assert_eq!(self.pending, 0, "missing activation");
+        self.finish_with_checks::<true>();
+    }
+    fn begin_with_checks<const CHECK: bool>(&mut self) {
+        if CHECK {
+            assert_eq!(self.pending, 0);
+        }
+        self.town.prepare();
+        if CHECK {
+            self.pending = self.population();
+            // Valid cell IDs and NONE never equal the unscheduled sentinel.
+            self.town.proposals.fill(NONE - 1);
+        }
+    }
+    fn activate_with_checks<const CHECK: bool>(&mut self, id: usize) {
+        if CHECK {
+            assert_eq!(self.town.proposals[id], NONE - 1, "duplicate activation");
+        }
+        self.town.proposals[id] = self.town.propose(id);
+        if CHECK {
+            self.pending -= 1;
+        }
+    }
+    fn finish_with_checks<const CHECK: bool>(&mut self) {
+        if CHECK {
+            assert_eq!(self.pending, 0, "missing activation");
+        }
         self.town.resolve();
         self.town.apply();
+    }
+
+    /// Starts a benchmark step. With checks disabled, the benchmark caller
+    /// must schedule each agent exactly once before finishing the step.
+    #[cfg(feature = "profiling")]
+    #[doc(hidden)]
+    pub fn begin_measured<const CHECK: bool>(&mut self) {
+        self.begin_with_checks::<CHECK>();
+    }
+    #[cfg(feature = "profiling")]
+    #[doc(hidden)]
+    pub fn activate_measured<const CHECK: bool>(&mut self, id: usize) {
+        self.activate_with_checks::<CHECK>(id);
+    }
+    #[cfg(feature = "profiling")]
+    #[doc(hidden)]
+    pub fn finish_measured<const CHECK: bool>(&mut self) {
+        self.finish_with_checks::<CHECK>();
     }
 }
 #[cfg(all(test, feature = "external-scheduler"))]

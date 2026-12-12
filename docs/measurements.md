@@ -45,6 +45,13 @@ cargo run --release --manifest-path comparison/Cargo.toml -- 256
 
 上の初回計測時点では依存関係を取得できなかった。後日、krABMagaの独立した格子実装も含めて比較できた。結果を下に記す。
 
+同じkrABMagaスケジューラー上で、全個体が各ステップで1回ずつ起動したことを調べる検査の費用を測る。検査あり・計測用に検査を外した版それぞれの軌跡を最初に照合する。その後に10組を交互の順番で計時し、検査あり・なしの時間をCSVに出力する。通常の比較には検査ありの版を使う。
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256 --activation-guards > activation-guards.csv
+python3 comparison/python/summarize_timings.py --activation-guards activation-guards.csv
+```
+
 ## 空き区画探索の並列化後
 
 同じmacOS arm64環境で再計測した。1024×1024、入居率80%、閾値40%、100ステップ、seed 17。初期化と最終集計を含む。1回のウォームアップ後、5回の中央値は直列419.828 ms、4スレッド198.683 msで、直列比約2.11倍だった。

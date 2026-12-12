@@ -7,14 +7,14 @@ use krabmaga::engine::{agent::Agent, schedule::Schedule, state::State};
 use std::{any::Any, hint::black_box, time::Instant};
 
 #[derive(Clone)]
-struct Resident(usize);
-impl Agent for Resident {
+struct Resident<const CHECK: bool>(usize);
+impl<const CHECK: bool> Agent for Resident<CHECK> {
     fn step(&mut self, state: &mut dyn State) {
-        let city = state.as_any_mut().downcast_mut::<City>().unwrap();
-        city.town.activate(self.0);
+        let city = state.as_any_mut().downcast_mut::<City<CHECK>>().unwrap();
+        city.town.activate_measured::<CHECK>(self.0);
     }
 }
-struct City {
+struct City<const CHECK: bool> {
     town: ScheduledTown,
     side: u32,
 }
@@ -30,10 +30,10 @@ fn schedule(workers: usize) -> Schedule {
 fn model(n: u32) -> Schelling {
     Schelling::new(n, n, 80, 40, 17).unwrap()
 }
-impl State for City {
+impl<const CHECK: bool> State for City<CHECK> {
     fn init(&mut self, s: &mut Schedule) {
         for id in 0..self.town.population() {
-            s.schedule_repeating(Box::new(Resident(id)), 0.0, 0);
+            s.schedule_repeating(Box::new(Resident::<CHECK>(id)), 0.0, 0);
         }
     }
     fn as_any_mut(&mut self) -> &mut dyn Any {
@@ -54,25 +54,55 @@ impl State for City {
     fn update(&mut self, _step: u64) {}
 }
 fn scheduled(side: u32, verify: bool) -> Stats {
+    scheduled_with_checks::<true>(side, verify)
+}
+
+fn scheduled_with_checks<const CHECK: bool>(side: u32, verify: bool) -> Stats {
     let mut reference = verify.then(|| model(side));
-    let mut city = City {
+    let mut city = City::<CHECK> {
         town: ScheduledTown::new(model(side)),
         side,
     };
     let mut s = schedule(1);
     city.init(&mut s);
     for tick in 1..=100 {
-        city.town.begin();
+        city.town.begin_measured::<CHECK>();
         s.step(&mut city);
-        city.town.finish();
+        city.town.finish_measured::<CHECK>();
         if let Some(model) = reference.as_mut() {
             model.step();
             assert_eq!(model.snapshot(), city.town.town().snapshot(), "tick {tick}");
+            assert_eq!(
+                model.agent_positions(),
+                city.town.town().agent_positions(),
+                "positions at tick {tick}"
+            );
             assert_eq!(model.observe(), city.town.town().observe(), "tick {tick}");
         }
     }
     city.town.town().observe()
 }
+fn compare_activation_guards(side: u32) {
+    let expected = scheduled_with_checks::<true>(side, true);
+    assert_eq!(scheduled_with_checks::<false>(side, true), expected);
+
+    let runs = [
+        scheduled_with_checks::<true>,
+        scheduled_with_checks::<false>,
+    ];
+    println!("sample,checked_us,unchecked_us");
+    for sample in 0..10 {
+        let mut micros = [0; 2];
+        for mode in [sample % 2, 1 - sample % 2] {
+            let start = Instant::now();
+            let result = black_box(runs[mode](side, false));
+            micros[mode] = start.elapsed().as_micros();
+            assert_eq!(result, expected);
+        }
+        println!("{},{},{}", sample + 1, micros[0], micros[1]);
+    }
+}
+
 fn batch(side: u32, samples: usize) {
     use rayon::prelude::*;
     let pool = rayon::ThreadPoolBuilder::new()
@@ -176,6 +206,10 @@ fn main() {
     }
     let side = first.map(|s| s.parse().unwrap()).unwrap_or(256);
     let selector = std::env::args().nth(2);
+    if selector.as_deref() == Some("--activation-guards") {
+        compare_activation_guards(side);
+        return;
+    }
     #[cfg(feature = "parallel-comparison")]
     if selector.as_deref() == Some("--within-run") {
         let steps = std::env::args()

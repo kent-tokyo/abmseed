@@ -83,6 +83,33 @@ def summarize_thread_scaling(path: Path, threads: int):
     }
 
 
+def summarize_activation_guards(path: Path):
+    with path.open(newline="") as source:
+        reader = csv.DictReader(source)
+        required = {"sample", "checked_us", "unchecked_us"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"{path}: expected sample, checked_us and unchecked_us")
+        times = {}
+        for row in reader:
+            sample = int(row["sample"])
+            if sample in times:
+                raise ValueError(f"{path}: duplicate sample {sample}")
+            times[sample] = (int(row["unchecked_us"]), int(row["checked_us"]))
+
+    pairs = [(unchecked * 1e-6, checked * 1e-6) for unchecked, checked in times.values()]
+    summary = summarize_pairs(pairs)
+    return {
+        "samples": summary["samples"],
+        "checked_median_seconds": summary["competitor_median_seconds"],
+        "unchecked_median_seconds": summary["abmseed_median_seconds"],
+        "checked_minus_unchecked_median_seconds": median(
+            checked - unchecked for unchecked, checked in times.values()
+        ) * 1e-6,
+        "checked_to_unchecked_median_ratio": summary["median_speed_ratio"],
+        "paired_ratio_ci95": summary["paired_speed_ratio_ci95"],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("samples", nargs="+", type=Path)
@@ -90,9 +117,13 @@ def main():
     mode.add_argument("--threads", type=int, help="make a separate summary for this thread count")
     mode.add_argument("--thread-scaling", type=int, metavar="THREADS",
                       help="compare abmseed at this thread count with its one-thread results")
+    mode.add_argument("--activation-guards", action="store_true",
+                      help="summarize checked and unchecked scheduler runs")
     args = parser.parse_args()
     try:
-        if args.thread_scaling is None:
+        if args.activation_guards:
+            results = [summarize_activation_guards(path) for path in args.samples]
+        elif args.thread_scaling is None:
             results = [summarize(path, args.threads) for path in args.samples]
         else:
             results = [summarize_thread_scaling(path, args.thread_scaling) for path in args.samples]

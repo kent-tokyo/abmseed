@@ -80,6 +80,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16
+      - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16 --activation-guards
       - name: Verify both engines with recorded draws
         run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- --verify-draws comparison/fixtures/schelling-draws.json
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --features parallel-comparison --bin abmseed-scheduler-comparison -- 16 --within-run
