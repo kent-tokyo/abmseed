@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 mod schelling;
-pub use abmseed::Graph;
+pub use abmseed::{DirectedGraph, Graph};
 pub use abmseed::{Model, compare_interval, compare_models, paired_interval, sweep};
 pub use schelling::{Decision, Schelling, SchellingCheckpoint, Stats};
 mod economy;

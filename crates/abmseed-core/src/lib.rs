@@ -1,6 +1,8 @@
 //! Deterministic primitives shared by native and wasm32 simulations.
 #![forbid(unsafe_code)]
 use std::collections::BTreeMap;
+mod directed_graph;
+pub use directed_graph::DirectedGraph;
 mod graph;
 pub use graph::Graph;
 

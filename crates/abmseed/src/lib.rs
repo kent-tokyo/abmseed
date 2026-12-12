@@ -1,6 +1,6 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
-pub use abmseed_core::{Graph, Grid, Schedule, Ticket, draw, sample};
+pub use abmseed_core::{DirectedGraph, Graph, Grid, Schedule, Ticket, draw, sample};
 mod statistics;
 pub use statistics::{MeanInterval, bootstrap_mean_interval};
 
