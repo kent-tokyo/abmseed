@@ -6,6 +6,8 @@ mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
 pub use statistics::{MeanInterval, bootstrap_mean_interval};
+mod ranking;
+pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
 
 pub trait Model {
     type Output;
