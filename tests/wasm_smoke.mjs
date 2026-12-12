@@ -39,10 +39,16 @@ small.free();
 town.free();
 
 
-const {create_record: wasmCreate, replay_record: wasmReplay} = await import("../target/web/abmseed.js");
+const {create_record: wasmCreate, replay_record: wasmReplay, create_envelope, replay_envelope} = await import("../target/web/abmseed.js");
 const record = JSON.parse(wasmCreate(256,256,80,Uint8Array.of(30,40),75n,2));
 assert.equal(record.seed, "75");
 const replay = JSON.parse(wasmReplay(JSON.stringify(record)));
+const envelope = JSON.parse(create_envelope(JSON.stringify(record), "a".repeat(40), true));
+assert.equal(envelope.source_dirty, true);
+assert.equal(envelope.source_revision, "a".repeat(40));
+assert.deepEqual(JSON.parse(replay_envelope(JSON.stringify(envelope))), replay);
+envelope.source_revision = "invalid";
+assert.throws(() => replay_envelope(JSON.stringify(envelope)), /source revision/);
 assert.equal(replay.first_decision.baseline.id, 4);
 assert.equal(replay.first_decision.tick, 1);
 record.rng = "unsupported";
