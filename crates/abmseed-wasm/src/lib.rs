@@ -74,6 +74,10 @@ impl DirectedGraph {
     pub fn remove_node(&mut self, node: u32) -> bool {
         self.0.remove_node(node)
     }
+    /// Follow outgoing edges to a shortest path, or undefined if disconnected.
+    pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, String> {
+        Ok(self.0.shortest_path(start, end)?)
+    }
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, String> {
         Ok(self.0.add_edge(from, to)?)
     }
