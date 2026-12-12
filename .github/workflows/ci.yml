@@ -32,10 +32,21 @@ jobs:
       - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
+      - name: Test Chromium and Firefox controls
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium firefox
+          python tests/browser_smoke.py
   scheduler:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install krABMaga system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16
+      - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --features parallel-comparison --bin abmseed-scheduler-comparison -- 16 --within-run
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16 --batch

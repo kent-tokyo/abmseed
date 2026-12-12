@@ -163,12 +163,22 @@ pub fn run(side: u32, verify: bool) -> Stats {
 }
 
 pub fn run_condition(side: u32, seed: u64, threshold: u8, verify: bool) -> Stats {
+    run_with_schedule(side, seed, threshold, verify, super::schedule(1), 100)
+}
+
+pub fn run_with_schedule(
+    side: u32,
+    seed: u64,
+    threshold: u8,
+    verify: bool,
+    mut schedule: Schedule,
+    steps: u32,
+) -> Stats {
     let initial = Schelling::new(side, side, 80, threshold, seed).unwrap();
     let mut town = Town::new(side, initial.snapshot(), seed, threshold);
     let mut reference = verify.then_some(initial);
-    let mut schedule = Schedule::new();
     town.init(&mut schedule);
-    for tick in 1..=100 {
+    for tick in 1..=steps {
         schedule.step(&mut town);
         if let Some(reference) = &mut reference {
             reference.step();

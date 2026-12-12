@@ -7,6 +7,9 @@ publish = false
 
 [workspace]
 
+[features]
+parallel-comparison = ["krabmaga/parallel", "abmseed-models/parallel"]
+
 [dependencies]
 abmseed = { path = "../crates/abmseed" }
 abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler"] }

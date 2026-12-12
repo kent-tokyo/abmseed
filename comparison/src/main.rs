@@ -17,6 +17,15 @@ struct City {
     town: ScheduledTown,
     side: u32,
 }
+fn schedule(workers: usize) -> Schedule {
+    #[cfg(feature = "parallel-comparison")]
+    return Schedule::with_threads(workers);
+    #[cfg(not(feature = "parallel-comparison"))]
+    {
+        assert_eq!(workers, 1);
+        Schedule::new()
+    }
+}
 fn model(n: u32) -> Schelling {
     Schelling::new(n, n, 80, 40, 17).unwrap()
 }
@@ -49,7 +58,7 @@ fn scheduled(side: u32, verify: bool) -> Stats {
         town: ScheduledTown::new(model(side)),
         side,
     };
-    let mut s = Schedule::new();
+    let mut s = schedule(1);
     city.init(&mut s);
     for tick in 1..=100 {
         city.town.begin();
@@ -102,12 +111,61 @@ fn batch(side: u32) {
     }
 }
 
+#[cfg(feature = "parallel-comparison")]
+fn compare_parallel(side: u32, steps: u32, samples: usize) {
+    println!("threads,sample,abmseed_us,krabmaga_us");
+    let expected = model(side).run(steps);
+    for workers in [1, 2, 4] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .build()
+            .unwrap();
+        let run_abmseed = || {
+            let mut town = model(side);
+            town.set_parallel(workers > 1);
+            pool.install(|| town.run(steps))
+        };
+        let run_krabmaga =
+            || native_grid::run_with_schedule(side, 17, 40, false, schedule(workers), steps);
+        assert_eq!(run_abmseed(), expected);
+        assert_eq!(
+            native_grid::run_with_schedule(side, 17, 40, true, schedule(workers), steps),
+            expected
+        );
+        for sample in 0..samples {
+            let runs: [&dyn Fn() -> Stats; 2] = [&run_abmseed, &run_krabmaga];
+            let mut micros = [0; 2];
+            for mode in [sample % 2, 1 - sample % 2] {
+                let start = Instant::now();
+                let result = black_box(runs[mode]());
+                micros[mode] = start.elapsed().as_micros();
+                assert_eq!(result, expected);
+            }
+            println!("{workers},{},{},{}", sample + 1, micros[0], micros[1]);
+        }
+    }
+}
+
 fn main() {
     let side = std::env::args()
         .nth(1)
         .map(|s| s.parse().unwrap())
         .unwrap_or(256);
     let selector = std::env::args().nth(2);
+    #[cfg(feature = "parallel-comparison")]
+    if selector.as_deref() == Some("--within-run") {
+        let steps = std::env::args()
+            .nth(3)
+            .map(|s| s.parse().unwrap())
+            .unwrap_or(100);
+        let samples = std::env::args()
+            .nth(4)
+            .map(|s| s.parse().unwrap())
+            .unwrap_or(10);
+        assert!(steps > 0 && samples > 0);
+        compare_parallel(side, steps, samples);
+        return;
+    }
     if selector.as_deref() == Some("--batch") {
         batch(side);
         return;
