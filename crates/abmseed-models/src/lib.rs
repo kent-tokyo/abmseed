@@ -106,7 +106,7 @@ mod flocking;
 pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats};
 
 mod experiment;
-pub use experiment::{Divergence, ExperimentRecord, Replay};
+pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
 
 mod crowd;
 pub use crowd::{Crowd, CrowdConfig, CrowdStats, Pedestrian, PedestrianState, Point};
