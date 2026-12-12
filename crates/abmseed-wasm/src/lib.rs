@@ -58,6 +58,10 @@ impl Schelling {
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
     }
+    /// Row-major cell index for each stable agent ID.
+    pub fn agent_positions(&self) -> Vec<u32> {
+        self.0.agent_positions().to_vec()
+    }
     /// Serialize the current simulation state as JSON.
     pub fn checkpoint(&self) -> String {
         m::json(&self.0.checkpoint())
