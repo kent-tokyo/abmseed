@@ -59,6 +59,12 @@ impl Grid {
         }
         Some((cell % self.width, cell / self.width))
     }
+    pub fn width(self) -> u32 {
+        self.width
+    }
+    pub fn height(self) -> u32 {
+        self.height
+    }
     /// Returns None for an invalid cell.
     pub fn neighbors(self, cell: u32) -> Option<[u32; 8]> {
         if cell >= self.area() {
