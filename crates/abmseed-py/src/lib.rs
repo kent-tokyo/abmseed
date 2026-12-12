@@ -188,6 +188,7 @@ impl Crowd {
 
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;

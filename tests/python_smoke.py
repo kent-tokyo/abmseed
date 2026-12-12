@@ -1,7 +1,10 @@
 """Exercise the installed wheel against the native Rust reference."""
 import json
+from importlib.metadata import version
 from pathlib import Path
 import abmseed as a
+
+assert a.__version__ == version("abmseed")
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
