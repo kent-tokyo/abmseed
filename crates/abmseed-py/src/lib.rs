@@ -145,6 +145,33 @@ fn market(
         }))?),
     )
 }
+
+/// Stateful market with scheduled restocks and individual event processing.
+#[pyclass(module = "abmseed")]
+struct Market(m::Market);
+#[pymethods]
+impl Market {
+    #[new]
+    fn new(buyers: u32, stock: u32, seed: u64) -> PyResult<Self> {
+        Ok(Self(value(m::Market::new(buyers, stock, seed))?))
+    }
+    fn restock(&mut self, time: u64, quantity: u32) -> PyResult<()> {
+        value(self.0.restock(time, quantity))?;
+        Ok(())
+    }
+    fn leave(&mut self, id: u32) -> bool {
+        self.0.leave(id)
+    }
+    fn next_event<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let event = value(self.0.next_event())?
+            .map(|(time, event)| serde_json::json!({"time": time.to_string(), "event": event}));
+        decoded(py, m::json(&event))
+    }
+    fn run_events<'py>(&mut self, py: Python<'py>, limit: u32) -> PyResult<Bound<'py, PyAny>> {
+        let stats = value(py.detach(|| self.0.run_events(limit)))?;
+        decoded(py, m::json(&stats))
+    }
+}
 #[pyclass(module = "abmseed")]
 struct Flock(m::Flock);
 #[pymethods]
@@ -305,6 +332,7 @@ impl Crowd {
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
+    module.add_class::<Market>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
