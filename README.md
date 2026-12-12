@@ -63,6 +63,8 @@ print(ab.exchange(1000, 1, 17, 100))
 print(ab.market(100, 500, 17, 1000))
 ```
 
+盤面をNumPyで扱う場合は、`np.frombuffer(grid, dtype=np.uint8).reshape(256, 256)` で読み取り専用の配列として参照できます。更新可能な配列が必要なときは `.copy()` を使います。メモリに余裕がない環境で対比較を実行するときは、PythonやRustの起動前に `RAYON_NUM_THREADS=1` を指定すると、同時に実行する試行を1つに抑えられます。
+
 ## ブラウザとWasm
 
 ```sh
@@ -83,7 +85,7 @@ const cells = town.snapshot();
 town.free();
 ```
 
-seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
+seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算をブラウザで行うときは、1回の呼び出しを短くします。例えば `step(10)` を呼んだ後、次の呼び出しまで `await new Promise(requestAnimationFrame)` で描画を待てます。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
 
 ## 評価版の配布物を試す
 
@@ -139,12 +141,16 @@ Rustの `compare_models` は任意の `Model` に対して同じseedの2条件�
 import abmseed
 record = abmseed.create_record(256, 256, 80, [30, 40], 75, 100)
 result = abmseed.replay_record(record)
-print(result["first_decision"], result["first_movement"])
+print(result["first_decision"])
+print(result["first_movement"])
+share_a = result["baseline"]["same_neighbor_share"]
+share_b = result["treatment"]["same_neighbor_share"]
+print(share_b - share_a if share_a is not None and share_b is not None else None)
 ```
 
 記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
 
-独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、モデルの状態更新と条件比較を実行できます。
+独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、送金条件を変えたときのジニ係数の差と95%区間を計算できます。例では重複seedを別々に残し、欠測の件数も表示します。
 
 ## 障害物のある群集モデル
 

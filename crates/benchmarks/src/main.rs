@@ -22,9 +22,44 @@ fn main() {
         m.set_parallel(parallel);
         m.run(100)
     };
+    let run_batch = |parallel_within| {
+        let seeds: Vec<_> = (0..100).collect();
+        let pair = |seed| {
+            [
+                run(seed, 30, parallel_within),
+                run(seed, 40, parallel_within),
+            ]
+        };
+        if parallel_within {
+            seeds.into_iter().map(pair).collect::<Vec<_>>()
+        } else {
+            sweep(&seeds, pair)
+        }
+    };
+    if args.get(2).is_some_and(|mode| mode == "--compare-batch") {
+        let expected = run_batch(false);
+        assert_eq!(run_batch(true), expected);
+        println!("sample,between_us,within_us");
+        for sample in 0..10 {
+            let mut micros = [0; 2];
+            for mode in [sample % 2, 1 - sample % 2] {
+                let start = Instant::now();
+                let actual = black_box(run_batch(mode == 1));
+                micros[mode] = start.elapsed().as_micros();
+                assert_eq!(actual, expected);
+            }
+            println!("{},{},{}", sample + 1, micros[0], micros[1]);
+        }
+        return;
+    }
     // Run exactly one case so peak RSS excludes profiling and other configurations.
     if let Some(mode @ ("serial" | "parallel")) = args.get(2).map(String::as_str) {
         println!("{:?}", black_box(run(17, 40, mode == "parallel")));
+        return;
+    }
+    if let Some(mode @ ("batch-between" | "batch-within")) = args.get(2).map(String::as_str) {
+        let results = black_box(run_batch(mode == "batch-within"));
+        println!("{} trials", 2 * results.len());
         return;
     }
     println!("side={side},threads={}", rayon::current_num_threads());
@@ -62,9 +97,6 @@ fn main() {
             .unwrap()
     });
     if args.iter().any(|a| a == "--batch") {
-        let seeds: Vec<_> = (0..100).collect();
-        measure("batch_200", || {
-            sweep(&seeds, |s| [run(s, 30, false), run(s, 40, false)])
-        });
+        measure("batch_200", || run_batch(false));
     }
 }

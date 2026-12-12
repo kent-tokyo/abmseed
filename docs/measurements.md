@@ -73,6 +73,13 @@ RAYON_NUM_THREADS=4 python3 scripts/compare-rss.py target/release/benchmarks --p
 
 4スレッドは1スレッド比3.51倍。JSON変換は、差分と信頼区間のみを対象にした。全試行の統計とメタデータを返すPythonの公開APIも4スレッドで計測した。5回の中央値は1.264 s、範囲は1.259〜1.268 s。Rustの段階別計測とは実行順と出力量が異なるため、この差からバインディングの負担は推定できない。計測はスレッド数ごとに順に実行しており、競合との比較値には使わない。
 
+同じCPU予算で試行間並列と試行内並列を比べるには、次のコマンドを使う。各方式で100 seed・2条件の全統計が一致したことを確認し、実行順を交互に変えて10組を計時する。試行内並列は1試行ずつ実行する。試行間並列で同時に処理する試行を抑える場合は、`RAYON_NUM_THREADS` に小さい値を指定する。
+
+```sh
+RAYON_NUM_THREADS=4 cargo run --release --locked -p benchmarks --bin benchmarks -- 256 --compare-batch
+RAYON_NUM_THREADS=4 python3 scripts/compare-rss.py target/release/benchmarks --prefix=256 --engines batch-between batch-within
+```
+
 ## krABMaga 0.6.2との直接比較
 
 macOS arm64、Rust 1.100.0、release、256×256、入居率80%、閾値40%、seed 17、100ステップ、直列。3実装の盤面と統計を毎ステップ照合した。krABMaga独自の格子を使う版では、IDごとの位置も照合した。初期化から最終集計までを10回計時し、実行順を交互に逆転した。

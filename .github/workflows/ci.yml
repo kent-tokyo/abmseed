@@ -51,6 +51,13 @@ jobs:
           python -m pip install 'playwright==1.56.0'
           python -m playwright install --with-deps chromium firefox
           python tests/browser_smoke.py
+      - name: Exercise benchmark commands
+        if: runner.os == 'Linux'
+        env:
+          RAYON_NUM_THREADS: "2"
+        run: |
+          cargo run --release --locked -p benchmarks --bin benchmarks -- 16 --compare-batch
+          python scripts/compare-rss.py target/release/benchmarks --prefix=16 --engines serial parallel batch-between batch-within
       - run: cp LICENSE-MIT LICENSE-APACHE target/
       - name: Retain build outputs
         uses: actions/upload-artifact@v4
