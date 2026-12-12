@@ -1,8 +1,17 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
+import init, { Crowd, OneAtATime, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
+const design = new OneAtATime(Float64Array.of(1,10), "[[1,2,2],[10,20]]");
+assert.deepEqual(JSON.parse(design.next_combination()), [null, [1,10]]);
+assert.deepEqual(JSON.parse(design.next_combination()), [0, [2,10]]);
+assert.deepEqual(JSON.parse(design.next_combination()), [0, [2,10]]);
+assert.deepEqual(JSON.parse(design.next_combination()), [1, [1,20]]);
+assert.equal(design.next_combination(), undefined);
+design.free();
+assert.throws(() => new OneAtATime(Float64Array.of(NaN), "[[1]]"), /finite/);
+assert.throws(() => new OneAtATime(Float64Array.of(1), "[]"), /equal length/);
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
