@@ -24,6 +24,33 @@ pub fn random_sample(
     Ok(m::sample(seed, tick, agent, stream, bound))
 }
 
+/// Draw one value per agent in input order.
+#[wasm_bindgen]
+pub fn random_draws(seed: u64, tick: u64, agents: Vec<u32>, stream: u32) -> Vec<u64> {
+    agents
+        .into_iter()
+        .map(|agent| m::draw(seed, tick, agent, stream))
+        .collect()
+}
+
+/// Sample one bounded value per agent in input order.
+#[wasm_bindgen]
+pub fn random_samples(
+    seed: u64,
+    tick: u64,
+    agents: Vec<u32>,
+    stream: u32,
+    bound: u32,
+) -> Result<Vec<u32>, String> {
+    if bound == 0 {
+        return Err("bound must be positive".into());
+    }
+    Ok(agents
+        .into_iter()
+        .map(|agent| m::sample(seed, tick, agent, stream, bound))
+        .collect())
+}
+
 #[wasm_bindgen]
 pub struct Schelling(m::Schelling);
 
