@@ -13,9 +13,12 @@ pub use correlation::pearson_correlation;
 mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
-pub use statistics::{MeanInterval, bootstrap_mean_interval, paired_bootstrap_interval};
 mod ranking;
 pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
+pub use statistics::{
+    MeanInterval, PairedEffectSize, bootstrap_mean_interval, paired_bootstrap_interval,
+    paired_effect_size,
+};
 
 pub trait Model {
     type Output;
