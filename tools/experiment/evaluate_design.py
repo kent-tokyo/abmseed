@@ -9,12 +9,12 @@ import json
 import math
 import sys
 import abmseed
+from .validate_design import validate_design
 
 
 def evaluate(spec):
     design = spec['design']
-    if design['format_version'] != 1 or design['sampler'] != 'python-random-latin-hypercube-v1':
-        raise ValueError('unsupported design format')
+    validate_design(design)
     names = [axis['name'] for axis in design['dimensions']]
     if sorted(names) != ['density', 'threshold']:
         raise ValueError('design must contain density and threshold exactly once')
