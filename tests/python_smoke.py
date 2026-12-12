@@ -31,6 +31,17 @@ except RuntimeError as exc:
     assert str(exc) == "objective failed"
 else:
     raise AssertionError("objective error swallowed")
+design = a.OneAtATime([1, 10], [[1, 2, 2], [10, 20]])
+assert iter(design) is design
+assert list(design) == [(None, [1, 10]), (0, [2, 10]), (0, [2, 10]), (1, [1, 20])]
+assert list(a.OneAtATime([], [])) == [(None, [])]
+for baseline, axes in [([1], []), ([float("nan")], [[2]])]:
+    try:
+        a.OneAtATime(baseline, axes)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid sensitivity design accepted")
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)

@@ -71,6 +71,30 @@ impl ParameterGrid {
     }
 }
 
+/// Lazily vary one numeric parameter at a time around a baseline.
+#[pyclass(module = "abmseed")]
+struct OneAtATime(m::OneAtATime<f64>);
+#[pymethods]
+impl OneAtATime {
+    #[new]
+    fn new(baseline: Vec<f64>, axes: Vec<Vec<f64>>) -> PyResult<Self> {
+        if baseline
+            .iter()
+            .chain(axes.iter().flatten())
+            .any(|value| !value.is_finite())
+        {
+            return Err(PyValueError::new_err("parameter values must be finite"));
+        }
+        Ok(Self(value(m::OneAtATime::new(baseline, axes))?))
+    }
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+    fn __next__(&mut self) -> Option<(Option<usize>, Vec<f64>)> {
+        self.0.next()
+    }
+}
+
 /// Minimize a Python objective over numeric parameter combinations.
 #[pyfunction]
 fn grid_search<'py>(
@@ -496,6 +520,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Exchange>()?;
     module.add_class::<Market>()?;
     module.add_class::<ParameterGrid>()?;
+    module.add_class::<OneAtATime>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
