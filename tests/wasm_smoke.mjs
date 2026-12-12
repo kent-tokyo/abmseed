@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid } from "../target/web/abmseed.js";
+import init, { Crowd, DirectedGraph, EventQueue, Exchange, Flock, Graph, Market, OneAtATime, ParameterGrid, PeriodicGrid, PeriodicSpace2D, Schelling, market, exchange, compare, grid_search, rank_grid, random_draw, random_sample } from "../target/web/abmseed.js";
 import { MajorityGrid } from "../examples/web/majority_grid.mjs";
 await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
@@ -131,6 +131,10 @@ const sampleStepFlock = new Flock(10,10,2,1,1,0.1,sampleBoids);
 assert.deepEqual(JSON.parse(sampledFlock.step_sampled(4,2)), [[2, JSON.parse(sampleStepFlock.step(2))], [4, JSON.parse(sampleStepFlock.step(2))]]);
 sampledFlock.free();
 sampleStepFlock.free();
+assert.equal(random_draw(seed, 7n, 3, 9).toString(), expected.random_draw);
+assert.equal(random_sample(seed, 7n, 3, 9, 17), expected.random_sample);
+assert.equal(random_sample(seed, 7n, 3, 9, 1), 0);
+assert.throws(() => random_sample(seed, 7n, 3, 9, 0), /bound must be positive/);
 const town = new Schelling(19, 13, 80, 45, seed);
 const small = Schelling.from_cells(3, 3, Uint8Array.of(1,1,2,2,2,2,0,0,0), 30, 17n);
 const positionsBefore = small.agent_positions();
