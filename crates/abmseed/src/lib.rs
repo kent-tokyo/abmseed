@@ -33,18 +33,30 @@ pub fn paired_interval(differences: &[f64], seed: u64) -> Option<(f64, f64, f64)
     }
     let mut means: Vec<f64> = (0..1000)
         .map(|i| {
-            (0..n)
-                .map(|j| differences[sample(seed, i, j, 64, n) as usize])
-                .sum::<f64>()
-                / f64::from(n)
+            finite_mean(
+                (0..n).map(|j| differences[sample(seed, i, j, 64, n) as usize]),
+                n,
+            )
         })
         .collect();
     means.sort_unstable_by(f64::total_cmp);
     Some((
-        differences.iter().sum::<f64>() / f64::from(n),
+        finite_mean(differences.iter().copied(), n),
         means[24],
         means[974],
     ))
+}
+
+// Scale only when summing finite observations overflows. This preserves the
+// ordinary calculation while keeping the mean within the observed range.
+fn finite_mean(values: impl Iterator<Item = f64> + Clone, n: u32) -> f64 {
+    let sum: f64 = values.clone().sum();
+    if sum.is_finite() {
+        return sum / f64::from(n);
+    }
+    let scale = values.clone().map(f64::abs).fold(0.0_f64, f64::max);
+    let normalized: f64 = values.map(|value| (value / scale) / f64::from(n)).sum();
+    normalized.clamp(-1.0, 1.0) * scale
 }
 /// An observation pair. Duplicate seeds remain separate observations in input order.
 #[derive(Debug, Clone, PartialEq)]
@@ -136,5 +148,21 @@ mod tests {
         assert_eq!(paired_interval(&[], 4), None);
         assert_eq!(paired_interval(&[0.5; 10], 4), Some((0.5, 0.5, 0.5)));
         assert_eq!(sweep(&[3, 1, 3], |s| s + 1), [4, 2, 4]);
+    }
+    #[test]
+    fn interval_handles_large_finite_observations() {
+        let large = f64::MAX;
+        assert_eq!(
+            paired_interval(&[large, large], 0),
+            Some((large, large, large))
+        );
+        assert_eq!(
+            paired_interval(&[-large, -large], 0),
+            Some((-large, -large, -large))
+        );
+        let (mean, lower, upper) = paired_interval(&[large, large, -large], 3).unwrap();
+        assert!((mean / large - 1.0 / 3.0).abs() < 1e-15);
+        assert!(lower.is_finite() && upper.is_finite());
+        assert_eq!(paired_interval(&[f64::INFINITY], 0), None);
     }
 }
