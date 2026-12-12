@@ -63,12 +63,55 @@ fn scheduled(side: u32, verify: bool) -> Stats {
     }
     city.town.town().observe()
 }
+fn batch(side: u32) {
+    use rayon::prelude::*;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(4)
+        .build()
+        .unwrap();
+    let run = |krabmaga: bool| {
+        pool.install(|| {
+            (0..100_u64)
+                .into_par_iter()
+                .map(|seed| {
+                    [30, 40].map(|threshold| {
+                        if krabmaga {
+                            native_grid::run_condition(side, seed, threshold, false)
+                        } else {
+                            Schelling::new(side, side, 80, threshold, seed)
+                                .unwrap()
+                                .run(100)
+                        }
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+    };
+    let expected = run(false);
+    assert_eq!(run(true), expected);
+    println!("sample,abmseed_us,krabmaga_us");
+    for sample in 0..3 {
+        let mut micros = [0; 2];
+        for mode in [sample % 2, 1 - sample % 2] {
+            let start = Instant::now();
+            let output = black_box(run(mode == 1));
+            micros[mode] = start.elapsed().as_micros();
+            assert_eq!(output, expected);
+        }
+        println!("{},{},{}", sample + 1, micros[0], micros[1]);
+    }
+}
+
 fn main() {
     let side = std::env::args()
         .nth(1)
         .map(|s| s.parse().unwrap())
         .unwrap_or(256);
     let selector = std::env::args().nth(2);
+    if selector.as_deref() == Some("--batch") {
+        batch(side);
+        return;
+    }
     let run = |i| match i {
         0 => model(side).run(100),
         1 => scheduled(side, false),

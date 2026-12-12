@@ -83,3 +83,27 @@ cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
 ```
 
 [時間の生データ](krabmaga-timings.txt)と[ピークRSSの生データ](krabmaga-rss.csv)。RSSは実装を引数で指定して別プロセスで1回ずつ起動し、macOSの `wait4` が返す最大常駐メモリを記録した。
+
+同じ直列比較を1024×1024でも実施した。中央値はabmseedが436.314 ms、krABMagaの独自格子版が6646.703 msだった。この回は別ジョブが一部の測定と重なったため、[大規模ケースの生データ](krabmaga-timings-1024.txt)は予備結果として扱う。krABMagaの試行内並列は未計測。
+
+### 入荷と注文の離散イベント
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml --bin event_queue
+```
+
+1時刻あたり入荷1件と注文99件を登録し、1万時刻で100万件を処理した。入荷1件は80個で、各時刻に完売する。処理順の指紋、販売、欠品と在庫を順次適用した参照結果と照合した。予約から全件の処理までの中央値はabmseed 68.738 ms、krABMaga 175.441 ms。単独プロセスのピークRSSはそれぞれ60.14 MiBと114.55 MiBだった。予約時刻と優先順が共通のケースで、取消や注文ごとの次回予約を加えた比較は残っている。
+
+[時間の生データ](krabmaga-events.csv)と[ピークRSSの生データ](krabmaga-event-rss.csv)。
+
+256²と100万イベントの計測では、同じ回の実行時間から速度比を作り、10組をペアのまま1万回再標本化した。速度比の中央値と95%区間は、256²の独自格子同士で12.90倍［12.74、12.98］、100万イベントで2.53倍［2.49、2.56］。この区間は、同じ端末の測定のばらつきを示す。
+
+### 4スレッドで200試行
+
+```sh
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256 --batch
+```
+
+両実装とも4本のスレッドで試行間を並列化した。256²、閾値30%と40%、seed 0〜99、各100ステップ。全200試行の最終統計を照合し、初期化から最終統計の取得までの3回の中央値はabmseed 1.425秒、krABMagaの独自格子版20.610秒だった。[全標本](krabmaga-batch.csv)
+
+今回の3回は予備測定で、指定した10組の計測と速度比の区間推定は残っている。krABMagaの並列化は同じ外側のRayonプールで実施した。

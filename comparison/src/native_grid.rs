@@ -1,6 +1,6 @@
 //! Schelling rules implemented with krABMaga's own dense grid and scheduler.
 use abmseed::{draw, sample};
-use abmseed_models::{Model, Stats};
+use abmseed_models::{Model, Schelling, Stats};
 use krabmaga::engine::{
     agent::Agent,
     fields::{dense_number_grid_2d::DenseNumberGrid2D, field::Field},
@@ -10,10 +10,10 @@ use krabmaga::engine::{
 };
 use std::{any::Any, cmp::Reverse};
 
-const SEED: u64 = 17;
-
 struct Town {
     side: i32,
+    threshold: u32,
+    seed: u64,
     grid: DenseNumberGrid2D<u8>,
     positions: Vec<u32>,
     groups: Vec<u8>,
@@ -24,9 +24,11 @@ struct Town {
 }
 
 impl Town {
-    fn new(side: u32, cells: &[u8]) -> Self {
+    fn new(side: u32, cells: &[u8], seed: u64, threshold: u8) -> Self {
         let mut town = Self {
             side: side as i32,
+            seed,
+            threshold: u32::from(threshold),
             grid: DenseNumberGrid2D::new(side as i32, side as i32),
             positions: Vec::new(),
             groups: Vec::new(),
@@ -74,7 +76,7 @@ impl Town {
         let (mut sum, mut count, mut unhappy) = (0.0, 0, 0);
         for (&cell, &group) in self.positions.iter().zip(&self.groups) {
             let (same, occupied) = self.neighborhood(cell, group);
-            unhappy += u32::from(100 * same < 40 * occupied);
+            unhappy += u32::from(100 * same < self.threshold * occupied);
             if occupied != 0 {
                 sum += f64::from(same) / f64::from(occupied);
                 count += 1;
@@ -97,11 +99,11 @@ impl Agent for Resident {
         let town = state.as_any_mut().downcast_mut::<Town>().unwrap();
         let id = self.0;
         let (same, n) = town.neighborhood(town.positions[id], town.groups[id]);
-        if 100 * same >= 40 * n || town.vacant.is_empty() {
+        if 100 * same >= town.threshold * n || town.vacant.is_empty() {
             return;
         }
-        let rank = |i: usize| (draw(SEED, town.tick, i as u32, 3), Reverse(i));
-        let choice = sample(SEED, town.tick, id as u32, 2, town.vacant.len() as u32);
+        let rank = |i: usize| (draw(town.seed, town.tick, i as u32, 3), Reverse(i));
+        let choice = sample(town.seed, town.tick, id as u32, 2, town.vacant.len() as u32);
         let slot = &mut town.winners[town.vacant[choice as usize] as usize];
         if slot.is_none_or(|other| rank(id) > rank(other)) {
             *slot = Some(id);
@@ -128,7 +130,8 @@ impl State for Town {
     }
     fn reset(&mut self) {
         let side = self.side as u32;
-        *self = Self::new(side, super::model(side).snapshot());
+        let initial = Schelling::new(side, side, 80, self.threshold as u8, self.seed).unwrap();
+        *self = Self::new(side, initial.snapshot(), self.seed, self.threshold as u8);
     }
     fn update(&mut self, _step: u64) {}
     fn before_step(&mut self, _: &mut Schedule) {
@@ -156,8 +159,12 @@ impl State for Town {
 }
 
 pub fn run(side: u32, verify: bool) -> Stats {
-    let initial = super::model(side);
-    let mut town = Town::new(side, initial.snapshot());
+    run_condition(side, 17, 40, verify)
+}
+
+pub fn run_condition(side: u32, seed: u64, threshold: u8, verify: bool) -> Stats {
+    let initial = Schelling::new(side, side, 80, threshold, seed).unwrap();
+    let mut town = Town::new(side, initial.snapshot(), seed, threshold);
     let mut reference = verify.then_some(initial);
     let mut schedule = Schedule::new();
     town.init(&mut schedule);

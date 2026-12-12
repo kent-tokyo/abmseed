@@ -1,5 +1,6 @@
 [package]
 name = "abmseed-scheduler-comparison"
+default-run = "abmseed-scheduler-comparison"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -10,3 +11,4 @@ publish = false
 abmseed = { path = "../crates/abmseed" }
 abmseed-models = { path = "../crates/abmseed-models", features = ["external-scheduler"] }
 krabmaga = "=0.6.2"
+rayon = "1.12"

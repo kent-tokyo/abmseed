@@ -38,3 +38,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16
+      - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16 --batch

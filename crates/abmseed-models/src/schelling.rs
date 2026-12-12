@@ -348,6 +348,25 @@ fn activation_order_does_not_change_state() {
     }
 }
 
+#[cfg(all(test, feature = "external-scheduler"))]
+#[test]
+#[should_panic(expected = "duplicate activation")]
+fn scheduler_detects_duplicate_activation() {
+    let mut adapter = ScheduledTown::new(Schelling::new(4, 4, 80, 40, 17).unwrap());
+    adapter.begin();
+    adapter.activate(0);
+    adapter.activate(0);
+}
+
+#[cfg(all(test, feature = "external-scheduler"))]
+#[test]
+#[should_panic(expected = "missing activation")]
+fn scheduler_detects_missing_activation() {
+    let mut adapter = ScheduledTown::new(Schelling::new(4, 4, 80, 40, 17).unwrap());
+    adapter.begin();
+    adapter.finish();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
