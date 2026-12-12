@@ -10,6 +10,23 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Compare paired observations using weighted bias, MAE, and RMSE.
+#[pyfunction]
+fn weighted_error_metrics(
+    py: Python<'_>,
+    simulated: Vec<f64>,
+    observed: Vec<f64>,
+    weights: Vec<f64>,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = value(py.detach(|| m::weighted_error_metrics(&simulated, &observed, &weights)))?;
+    decoded(
+        py,
+        serde_json::json!({"count": result.count, "bias": result.bias,
+        "mae": result.mae, "rmse": result.rmse})
+        .to_string(),
+    )
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -194,6 +211,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(create_record, module)?)?;
     module.add_function(wrap_pyfunction!(replay_record, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
+    module.add_function(wrap_pyfunction!(weighted_error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
