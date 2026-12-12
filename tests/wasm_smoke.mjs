@@ -1,7 +1,17 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import init, { Crowd, Schelling, market, exchange, compare } from "../target/web/abmseed.js";
-await init({ module_or_path: readFileSync("target/web/abmseed_bg.wasm") });
+const packageName = process.argv[2];
+const moduleUrl = packageName
+    ? import.meta.resolve(packageName)
+    : new URL("../target/web/abmseed.js", import.meta.url);
+const { default: init, Crowd, Schelling, market, exchange, compare,
+    create_record: wasmCreate, replay_record: wasmReplay } = await import(moduleUrl);
+const metadata = JSON.parse(readFileSync(new URL("package.json", moduleUrl), "utf8"));
+assert.equal(metadata.license, "MIT OR Apache-2.0");
+for (const licenseName of ["LICENSE-MIT", "LICENSE-APACHE"]) {
+    assert.deepEqual(readFileSync(new URL(licenseName, moduleUrl)), readFileSync(licenseName));
+}
+await init({ module_or_path: readFileSync(new URL("abmseed_bg.wasm", moduleUrl)) });
 const expected = JSON.parse(readFileSync("target/reference.json", "utf8"));
 const seed = 2n ** 64n - 1n;
 const town = new Schelling(19, 13, 80, 45, seed);
@@ -19,7 +29,6 @@ small.free();
 town.free();
 
 
-const {create_record: wasmCreate, replay_record: wasmReplay} = await import("../target/web/abmseed.js");
 const record = JSON.parse(wasmCreate(256,256,80,Uint8Array.of(30,40),75n,2));
 assert.equal(record.seed, "75");
 const replay = JSON.parse(wasmReplay(JSON.stringify(record)));

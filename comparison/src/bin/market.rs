@@ -1,4 +1,4 @@
-//! Compare recurring buyer events, incoming inventory and pre-run withdrawals.
+//! Compare recurring buyer events and incoming inventory, with optional withdrawals.
 #[cfg(feature = "parallel-comparison")]
 fn main() -> std::process::ExitCode {
     eprintln!("market ordering requires the serial scheduler");
@@ -115,12 +115,17 @@ mod serial {
 
     type Result = (MarketStats, Option<Vec<(u64, Event)>>);
 
-    fn native(verify: bool) -> Result {
+    fn withdrawn_buyers(cancel: bool) -> impl Iterator<Item = u32> {
+        let end = if cancel { BUYERS } else { 0 };
+        (0..end).step_by(10)
+    }
+
+    fn native(verify: bool, cancel: bool) -> Result {
         let mut market = Market::new(BUYERS, INITIAL, SEED).unwrap();
         for (time, amount) in RESTOCKS {
             market.restock(time, amount).unwrap();
         }
-        for id in (0..BUYERS).step_by(10) {
+        for id in withdrawn_buyers(cancel) {
             assert!(market.leave(id));
         }
         if verify {
@@ -132,7 +137,7 @@ mod serial {
         (market.run_events(LIMIT).unwrap(), None)
     }
 
-    fn competing(verify: bool) -> Result {
+    fn competing(verify: bool, cancel: bool) -> Result {
         let mut state = MarketState {
             stats: MarketStats {
                 stock: u64::from(INITIAL),
@@ -154,7 +159,7 @@ mod serial {
                 },
             );
         }
-        for id in (0..BUYERS).step_by(10) {
+        for id in withdrawn_buyers(cancel) {
             assert!(queue.dequeue(Box::new(next_order(0, id)), id));
         }
         while state.stats.processed < u64::from(LIMIT) {
@@ -164,18 +169,25 @@ mod serial {
     }
 
     pub fn run() {
+        let mut args = std::env::args().skip(1).peekable();
+        let cancel = args.next_if_eq("--no-cancel").is_none();
+        let engine = args.next();
+        assert!(
+            args.next().is_none(),
+            "usage: market [--no-cancel] [abmseed|krabmaga]"
+        );
         let engines = [native, competing];
-        if let Some(engine) = std::env::args().nth(1) {
+        if let Some(engine) = engine {
             let index = match engine.as_str() {
                 "abmseed" => 0,
                 "krabmaga" => 1,
                 _ => panic!("unknown engine"),
             };
-            println!("{:?}", black_box(engines[index](false)).0);
+            println!("{:?}", black_box(engines[index](false, cancel)).0);
             return;
         }
-        let expected = native(true);
-        assert_eq!(expected, competing(true));
+        let expected = native(true, cancel);
+        assert_eq!(expected, competing(true, cancel));
         assert_eq!(
             expected.0.stock + expected.0.sold,
             u64::from(INITIAL) + expected.0.supplied
@@ -186,7 +198,7 @@ mod serial {
             let mut elapsed = [0; 2];
             for index in [sample % 2, 1 - sample % 2] {
                 let start = Instant::now();
-                let actual = black_box(engines[index](false));
+                let actual = black_box(engines[index](false, cancel));
                 elapsed[index] = start.elapsed().as_micros();
                 assert_eq!(actual.0, expected);
             }

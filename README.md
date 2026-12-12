@@ -85,6 +85,19 @@ town.free();
 
 seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。独自モデルを公開する場合は各バインディングへの追加と再ビルドが必要です。
 
+## 評価版の配布物を試す
+
+[GitHub Actions](https://github.com/kent-tokyo/abmseed/actions/workflows/ci.yml) で、試すコミットに対応する成功済みの実行を開きます。macOS arm64 は `abmseed-macos-latest`、Linux x86_64 は `abmseed-ubuntu-24.04` をダウンロードして展開してください。wheelはPython 3.10以降で利用できます。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-index --no-deps ./wheels/abmseed-*.whl
+.venv/bin/python -c 'import abmseed; print(abmseed.Schelling(19, 13, 80, 45, 17).step(1))'
+npm install ./abmseed-wasm-0.1.0.tgz
+```
+
+デモは `abmseed-demo.html` をブラウザで直接開けます。Rustから使う場合は、配布物と同じコミットをチェックアウトし、`cargo test --locked` で確かめてください。
+
 ## 検証と現状
 
 ```sh
@@ -161,3 +174,7 @@ cargo run --release --locked -q -p abmseed-models --example replay -- run < expe
 
 
 外部crateのモデルをPythonとWasmに組み込む例もあります。仮想環境でmaturinを導入し、Wasmのビルド環境を用意してから `./examples/external_model/verify-bindings.sh` を実行すると、外部モデルの100ステップ後の全残高を3環境で照合できます。
+
+## ライセンス
+
+[MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-APACHE) のいずれかを選んで利用できます。

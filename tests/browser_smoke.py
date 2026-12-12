@@ -1,4 +1,4 @@
-"""Serve the split Wasm demo and exercise the interactive controls."""
+"""Exercise the served demo and the standalone HTML distributed with it."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -45,8 +45,10 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as playwright:
                 url = f"http://127.0.0.1:{server.server_port}/"
-                verify_demo(playwright.chromium, url)
-                verify_demo(playwright.firefox, url)
+                standalone = Path("target/abmseed-demo.html").resolve(strict=True).as_uri()
+                for browser_type in (playwright.chromium, playwright.firefox):
+                    verify_demo(browser_type, url)
+                    verify_demo(browser_type, standalone)
         finally:
             server.shutdown()
             thread.join()

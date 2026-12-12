@@ -27,12 +27,31 @@ jobs:
       - run: cargo run --locked -q -p abmseed-models --example reference > target/reference.json
       - run: python -m pip install 'maturin>=1.9,<2'
       - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
-      - run: python -m pip install target/wheels/*.whl
-      - run: python tests/python_smoke.py
+      - name: Verify the wheel in a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/abmseed-python"
+          "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install --no-index --no-deps target/wheels/*.whl
+          "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
       - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
       - run: ./scripts/web.sh
       - run: node tests/wasm_smoke.mjs
       - run: npm pack ./target/web --pack-destination target
+      - name: Verify the installed npm package
+        run: |
+          consumer="$RUNNER_TEMP/abmseed-node"
+          mkdir "$consumer"
+          npm install --prefix "$consumer" --offline --ignore-scripts --no-audit --no-fund "$PWD"/target/abmseed-wasm-*.tgz
+          cp tests/wasm_smoke.mjs "$consumer/verify.mjs"
+          node "$consumer/verify.mjs" abmseed-wasm
+      - run: ./examples/external_model/verify-bindings.sh
+      - name: Test Chromium and Firefox controls
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium firefox
+          python tests/browser_smoke.py
+      - run: cp LICENSE-MIT LICENSE-APACHE target/
       - name: Retain build outputs
         uses: actions/upload-artifact@v4
         with:
@@ -42,13 +61,8 @@ jobs:
             target/wheels/*.whl
             target/abmseed-wasm-*.tgz
             target/abmseed-demo.html
-      - run: ./examples/external_model/verify-bindings.sh
-      - name: Test Chromium and Firefox controls
-        if: runner.os == 'Linux'
-        run: |
-          python -m pip install 'playwright==1.56.0'
-          python -m playwright install --with-deps chromium firefox
-          python tests/browser_smoke.py
+            target/LICENSE-MIT
+            target/LICENSE-APACHE
   scheduler:
     runs-on: ubuntu-latest
     steps:
@@ -62,3 +76,4 @@ jobs:
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --features parallel-comparison --bin abmseed-scheduler-comparison -- 16 --within-run
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked -- 16 --batch 3
       - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --bin market
+      - run: cargo run --manifest-path comparison/Cargo.toml --release --locked --bin market -- --no-cancel

@@ -115,25 +115,43 @@ fn batch(side: u32, samples: usize) {
 fn compare_parallel(side: u32, steps: u32, samples: usize) {
     println!("threads,sample,abmseed_us,krabmaga_us");
     let expected = model(side).run(steps);
-    for workers in [1, 2, 4] {
-        let pool = rayon::ThreadPoolBuilder::new()
+    let pools = [1, 2, 4].map(|workers| {
+        rayon::ThreadPoolBuilder::new()
             .num_threads(workers)
             .build()
-            .unwrap();
-        let run_abmseed = || {
-            let mut town = model(side);
-            town.set_parallel(workers > 1);
-            pool.install(|| town.run(steps))
-        };
-        let run_krabmaga =
-            || native_grid::run_with_schedule(side, 17, 40, false, schedule(workers), steps);
-        assert_eq!(run_abmseed(), expected);
+            .unwrap()
+    });
+    let run_abmseed = |pool: &rayon::ThreadPool| {
+        let mut town = model(side);
+        town.set_parallel(pool.current_num_threads() > 1);
+        pool.install(|| town.run(steps))
+    };
+    for pool in &pools {
+        assert_eq!(run_abmseed(pool), expected);
         assert_eq!(
-            native_grid::run_with_schedule(side, 17, 40, true, schedule(workers), steps),
+            native_grid::run_with_schedule(
+                side,
+                17,
+                40,
+                true,
+                schedule(pool.current_num_threads()),
+                steps,
+            ),
             expected
         );
-        for sample in 0..samples {
-            let runs: [&dyn Fn() -> Stats; 2] = [&run_abmseed, &run_krabmaga];
+    }
+    for sample in 0..samples {
+        let order = if sample % 2 == 0 {
+            [0, 1, 2]
+        } else {
+            [2, 1, 0]
+        };
+        for index in order {
+            let pool = &pools[index];
+            let workers = pool.current_num_threads();
+            let runs: [&dyn Fn() -> Stats; 2] = [&|| run_abmseed(pool), &|| {
+                native_grid::run_with_schedule(side, 17, 40, false, schedule(workers), steps)
+            }];
             let mut micros = [0; 2];
             for mode in [sample % 2, 1 - sample % 2] {
                 let start = Instant::now();

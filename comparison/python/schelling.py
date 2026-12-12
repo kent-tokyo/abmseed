@@ -154,6 +154,7 @@ def main():
             return perf_counter() - start, results
 
         _, expected = run(rust)
+        run(competitor)
         writer = csv.writer(sys.stdout)
         writer.writerow(("sample", "abmseed_seconds", f"{args.backend}_seconds"))
         sys.stdout.flush()

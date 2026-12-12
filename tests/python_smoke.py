@@ -1,7 +1,13 @@
 """Exercise the installed wheel against the native Rust reference."""
+from importlib.metadata import distribution
 import json
 from pathlib import Path
 import abmseed as a
+
+package = distribution("abmseed")
+assert package.metadata["License-Expression"] == "MIT OR Apache-2.0"
+for license_name in ("LICENSE-MIT", "LICENSE-APACHE"):
+    assert package.read_text(f"licenses/{license_name}") == Path(license_name).read_text()
 
 expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
