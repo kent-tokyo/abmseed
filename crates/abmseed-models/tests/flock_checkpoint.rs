@@ -57,3 +57,24 @@ fn invalid_checkpoints_are_rejected() {
     invalid.engine_version = "other".into();
     assert!(Flock::from_checkpoint(invalid).is_err());
 }
+
+#[test]
+fn checkpoint_json_preserves_float_bits() {
+    let mut original = flock();
+    // This value rounds to the adjacent float with serde_json's default parser.
+    let mut checkpoint = original.checkpoint();
+    checkpoint.boids[0].x = f64::from_bits(4609795308118888390);
+    original = Flock::from_checkpoint(checkpoint).unwrap();
+    let json = serde_json::to_string(&original.checkpoint()).unwrap();
+    let restored: FlockCheckpoint = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+        restored.boids[0].x.to_bits(),
+        original.snapshot()[0].x.to_bits()
+    );
+    let mut resumed = Flock::from_checkpoint(restored).unwrap();
+    for _ in 0..20 {
+        original.step();
+        resumed.step();
+        assert_eq!(original.snapshot(), resumed.snapshot());
+    }
+}
