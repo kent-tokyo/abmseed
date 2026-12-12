@@ -54,6 +54,23 @@ where
     Ok(m::json(&results))
 }
 
+/// Lazily iterate the Cartesian product of numeric parameter axes.
+#[pyclass(module = "abmseed")]
+struct ParameterGrid(m::ParameterGrid<f64>);
+#[pymethods]
+impl ParameterGrid {
+    #[new]
+    fn new(axes: Vec<Vec<f64>>) -> Self {
+        Self(m::ParameterGrid::new(axes))
+    }
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+    fn __next__(&mut self) -> Option<Vec<f64>> {
+        self.0.next()
+    }
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -451,6 +468,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Schelling>()?;
     module.add_class::<Exchange>()?;
     module.add_class::<Market>()?;
+    module.add_class::<ParameterGrid>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
     module.add_function(wrap_pyfunction!(create_record, module)?)?;

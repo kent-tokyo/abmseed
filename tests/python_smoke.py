@@ -8,6 +8,12 @@ assert a.self_check() is None
 assert a.__version__ == version("abmseed")
 
 expected = json.loads(Path('target/reference.json').read_text())
+grid = a.ParameterGrid([[1, 2], [7, 7, 9]])
+assert iter(grid) is grid
+assert next(grid) == [1.0, 7.0]
+assert list(grid) == [[1.0, 7.0], [1.0, 9.0], [2.0, 7.0], [2.0, 7.0], [2.0, 9.0]]
+assert list(a.ParameterGrid([[1], []])) == []
+assert list(a.ParameterGrid([])) == [[]]
 seed = 2**64 - 1
 sampled_town = a.Schelling(19, 13, 80, 45, seed)
 step_town = a.Schelling(19, 13, 80, 45, seed)
