@@ -3,12 +3,23 @@
 pub struct OnlineStatistics {
     count: u64,
     mean: f64,
+    residual: f64,
     m2: f64,
 }
 
 impl OnlineStatistics {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    // Error-free two-sum for the mean update. The low part matters when
+    // the mean falls between two representable observations.
+    fn updated_mean(&self, increment: f64) -> (f64, f64) {
+        let step = increment + self.residual;
+        let mean = self.mean + step;
+        let applied = mean - self.mean;
+        let residual = (self.mean - (mean - applied)) + (step - applied);
+        (mean, residual)
     }
 
     /// Add one observation. On an invalid value or numerical overflow, the state is unchanged.
@@ -20,14 +31,15 @@ impl OnlineStatistics {
             .count
             .checked_add(1)
             .ok_or("observation count overflow")?;
-        let delta = value - self.mean;
-        let mean = self.mean + delta / count as f64;
-        let m2 = self.m2 + delta * (value - mean);
+        let delta = (value - self.mean) - self.residual;
+        let (mean, residual) = self.updated_mean(delta / count as f64);
+        let m2 = self.m2 + delta * ((value - mean) - residual);
         if !mean.is_finite() || !m2.is_finite() {
             return Err("statistics overflow");
         }
         self.count = count;
         self.mean = mean;
+        self.residual = residual;
         self.m2 = m2;
         Ok(())
     }
@@ -45,15 +57,16 @@ impl OnlineStatistics {
             .count
             .checked_add(other.count)
             .ok_or("observation count overflow")?;
-        let delta = other.mean - self.mean;
+        let delta = (other.mean - self.mean) + (other.residual - self.residual);
         let weight = other.count as f64 / count as f64;
-        let mean = self.mean + delta * weight;
+        let (mean, residual) = self.updated_mean(delta * weight);
         let m2 = self.m2 + other.m2 + delta * delta * (self.count as f64 * weight);
         if !mean.is_finite() || !m2.is_finite() {
             return Err("statistics overflow");
         }
         self.count = count;
         self.mean = mean;
+        self.residual = residual;
         self.m2 = m2;
         Ok(())
     }
@@ -89,6 +102,27 @@ mod tests {
         assert_eq!(stats.population_variance(), Some(4.0));
         assert_eq!(stats.sample_variance(), Some(32.0 / 7.0));
     }
+    #[test]
+    fn variance_survives_large_offsets_and_partitioning() {
+        for values in [[0.0, 2.0, 4.0, 6.0], [6.0, 4.0, 2.0, 0.0]] {
+            let mut all = OnlineStatistics::new();
+            let mut parts = [OnlineStatistics::new(), OnlineStatistics::new()];
+            for (i, v) in values.into_iter().enumerate() {
+                all.push(1e16 + v).unwrap();
+                parts[i / 2].push(1e16 + v).unwrap();
+            }
+            let [mut first, second] = parts;
+            assert_eq!(first.population_variance(), Some(1.0));
+            assert!(first.push(f64::MAX).is_err());
+            first.merge(&second).unwrap();
+            for stats in [first, all] {
+                assert_eq!(stats.population_variance(), Some(5.0));
+                assert_eq!(stats.sample_variance(), Some(20.0 / 3.0));
+                assert_eq!(stats.mean(), Some(1e16 + 4.0));
+            }
+        }
+    }
+
     #[test]
     fn rejected_values_leave_state_unchanged() {
         let mut stats = OnlineStatistics::new();
