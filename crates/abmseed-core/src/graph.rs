@@ -61,6 +61,36 @@ impl Graph {
         components
     }
 
+    /// Find a shortest unweighted path, breaking ties by ascending neighbor ID.
+    /// Returns `Ok(None)` for disconnected nodes and an error for invalid IDs.
+    pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, &'static str> {
+        if self.neighbors(start).is_none() || self.neighbors(end).is_none() {
+            return Err("invalid node ID");
+        }
+        let mut previous = vec![None; self.neighbors.len()];
+        previous[start as usize] = Some(start);
+        let mut queue = VecDeque::from([start]);
+        while let Some(node) = queue.pop_front() {
+            if node == end {
+                let mut path = vec![end];
+                let mut current = end;
+                while current != start {
+                    current = previous[current as usize].unwrap();
+                    path.push(current);
+                }
+                path.reverse();
+                return Ok(Some(path));
+            }
+            for &neighbor in self.neighbors(node).unwrap() {
+                if previous[neighbor as usize].is_none() {
+                    previous[neighbor as usize] = Some(node);
+                    queue.push_back(neighbor);
+                }
+            }
+        }
+        Ok(None)
+    }
+
     /// Remove a node and all incident edges. IDs are never reused.
     /// Returns false for an absent or already removed node.
     pub fn remove_node(&mut self, node: u32) -> bool {
@@ -207,5 +237,23 @@ mod tests {
             graph.connected_components(),
             [vec![0], vec![2, 3], vec![4, 6], vec![5]]
         );
+    }
+
+    #[test]
+    fn shortest_path_is_stable_and_respects_deletion() {
+        let mut graph = Graph::new();
+        for _ in 0..5 {
+            graph.add_node().unwrap();
+        }
+        for (a, b) in [(0, 2), (2, 3), (0, 1), (1, 3)] {
+            graph.add_edge(a, b).unwrap();
+        }
+        assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 1, 3])));
+        assert_eq!(graph.shortest_path(0, 0), Ok(Some(vec![0])));
+        assert_eq!(graph.shortest_path(0, 4), Ok(None));
+        assert!(graph.remove_node(1));
+        assert_eq!(graph.shortest_path(0, 3), Ok(Some(vec![0, 2, 3])));
+        assert!(graph.shortest_path(0, 1).is_err());
+        assert!(graph.shortest_path(9, 0).is_err());
     }
 }
