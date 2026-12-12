@@ -82,6 +82,20 @@ for thresholds, seeds in [([], [17]), ([30], []), ([101], [17])]:
         pass
     else:
         raise AssertionError("invalid sweep accepted")
+boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
+flock = a.Flock(10.0, 10.0, 2.0, 1.0, 1.0, 0.1, boids)
+flock.step(17)
+checkpoint = json.loads(json.dumps(flock.checkpoint()))
+resumed = a.Flock.from_checkpoint(checkpoint)
+assert resumed.step(20) == flock.step(20)
+assert resumed.snapshot() == flock.snapshot()
+checkpoint["boids"][0]["x"] = -1.0
+try:
+    a.Flock.from_checkpoint(checkpoint)
+except ValueError:
+    pass
+else:
+    raise AssertionError("invalid flock checkpoint accepted")
 try:
     a.Schelling(2, 3, 80, 40, seed)
 except ValueError as exc:
