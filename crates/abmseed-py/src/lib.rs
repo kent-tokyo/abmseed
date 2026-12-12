@@ -35,6 +35,10 @@ impl Schelling {
     fn snapshot<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, self.0.snapshot())
     }
+    /// Row-major cell index for each stable agent ID.
+    fn agent_positions(&self) -> Vec<u32> {
+        self.0.agent_positions().to_vec()
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
@@ -115,6 +119,26 @@ fn exchange(
 ) -> PyResult<Bound<'_, PyAny>> {
     let mut e = value(m::Exchange::new(population, minimum, seed))?;
     decoded(py, m::json(&py.detach(|| e.run(steps))))
+}
+
+/// Run independent exchange simulations for each seed in input order.
+#[pyfunction]
+fn exchange_batch(
+    py: Python<'_>,
+    population: u32,
+    minimum: u64,
+    seeds: Vec<u64>,
+    steps: u32,
+) -> PyResult<Bound<'_, PyAny>> {
+    let results = value(py.detach(|| {
+        m::sweep(&seeds, |seed| {
+            let mut model = m::Exchange::new(population, minimum, seed)?;
+            Ok((seed.to_string(), model.run(steps)))
+        })
+        .into_iter()
+        .collect::<Result<Vec<_>, &'static str>>()
+    }))?;
+    decoded(py, m::json(&results))
 }
 #[pyfunction]
 fn market(
@@ -211,6 +235,14 @@ impl Crowd {
             .map_err(|err| PyValueError::new_err(err.to_string()))?;
         Ok(Self(value(m::Crowd::new(config, people))?))
     }
+    /// Create a crowd from Python dictionaries and lists.
+    #[staticmethod]
+    fn from_data(config: &Bound<'_, PyAny>, people: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let json = config.py().import("json")?;
+        let config_json: String = json.call_method1("dumps", (config,))?.extract()?;
+        let people_json: String = json.call_method1("dumps", (people,))?.extract()?;
+        Self::new(&config_json, &people_json)
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
@@ -221,6 +253,7 @@ impl Crowd {
 
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Flock>()?;
     module.add_class::<Crowd>()?;
@@ -229,6 +262,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(schelling_sweep, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
+    module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;
     Ok(())
 }
