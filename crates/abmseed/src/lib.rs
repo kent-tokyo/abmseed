@@ -13,7 +13,7 @@ pub use correlation::pearson_correlation;
 mod statistics;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
-pub use statistics::{MeanInterval, bootstrap_mean_interval};
+pub use statistics::{MeanInterval, bootstrap_mean_interval, paired_bootstrap_interval};
 mod ranking;
 pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
 

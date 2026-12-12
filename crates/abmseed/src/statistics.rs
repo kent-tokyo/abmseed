@@ -65,6 +65,34 @@ pub fn bootstrap_mean_interval(
     })
 }
 
+/// Bootstrap paired treatment-minus-baseline differences. Each index is one
+/// matched observation and is resampled as a unit. Returns `None` for mismatched
+/// lengths, non-finite inputs or differences, or invalid bootstrap settings.
+pub fn paired_bootstrap_interval(
+    baseline: &[f64],
+    treatment: &[f64],
+    seed: u64,
+    confidence: f64,
+    resamples: u32,
+) -> Option<MeanInterval> {
+    if baseline.len() != treatment.len() {
+        return None;
+    }
+    let differences: Vec<_> = baseline
+        .iter()
+        .zip(treatment)
+        .map(|(&a, &b)| b - a)
+        .collect();
+    if baseline
+        .iter()
+        .chain(treatment)
+        .any(|value| !value.is_finite())
+    {
+        return None;
+    }
+    bootstrap_mean_interval(&differences, seed, confidence, resamples)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,5 +123,16 @@ mod tests {
         assert!(bootstrap_mean_interval(&[1.0], 0, f64::NAN, 100).is_none());
         assert!(bootstrap_mean_interval(&[1.0], 0, 1.0, 100).is_none());
         assert!(bootstrap_mean_interval(&[1.0], 0, 0.95, 0).is_none());
+    }
+    #[test]
+    fn paired_intervals_resample_differences_and_validate_inputs() {
+        let baseline = [10.0, 20.0, 50.0];
+        let treatment = [12.0, 22.0, 52.0];
+        let result = paired_bootstrap_interval(&baseline, &treatment, 7, 0.95, 100).unwrap();
+        assert_eq!((result.mean, result.lower, result.upper), (2.0, 2.0, 2.0));
+        assert_eq!(result.observations, 3);
+        assert!(paired_bootstrap_interval(&baseline, &treatment[..2], 7, 0.95, 100).is_none());
+        assert!(paired_bootstrap_interval(&[f64::MAX], &[-f64::MAX], 7, 0.95, 100).is_none());
+        assert!(paired_bootstrap_interval(&[f64::NAN], &[1.0], 7, 0.95, 100).is_none());
     }
 }
