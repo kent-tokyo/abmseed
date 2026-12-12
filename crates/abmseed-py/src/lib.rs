@@ -336,6 +336,21 @@ impl PeriodicSpace2D {
     }
 }
 
+/// Draw a reproducible 64-bit value for a seed, tick, agent, and stream.
+#[pyfunction]
+fn random_draw(seed: u64, tick: u64, agent: u32, stream: u32) -> u64 {
+    m::draw(seed, tick, agent, stream)
+}
+
+/// Sample uniformly from [0, bound) for a seed, tick, agent, and stream.
+#[pyfunction]
+fn random_sample(seed: u64, tick: u64, agent: u32, stream: u32, bound: u32) -> PyResult<u32> {
+    if bound == 0 {
+        return Err(PyValueError::new_err("bound must be positive"));
+    }
+    Ok(m::sample(seed, tick, agent, stream, bound))
+}
+
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
 #[pymethods]
@@ -779,6 +794,8 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(grid_search, module)?)?;
     module.add_function(wrap_pyfunction!(rank_grid, module)?)?;
     module.add_function(wrap_pyfunction!(bootstrap_mean, module)?)?;
+    module.add_function(wrap_pyfunction!(random_draw, module)?)?;
+    module.add_function(wrap_pyfunction!(random_sample, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;
     module.add_function(wrap_pyfunction!(exchange_batch, module)?)?;
     module.add_function(wrap_pyfunction!(market, module)?)?;

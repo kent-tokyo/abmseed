@@ -137,6 +137,15 @@ boids = [(1.0, 1.0, 0.5, 0.0), (2.0, 2.0, 0.0, 0.5)]
 sampled_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
 step_flock = a.Flock(10, 10, 2, 1, 1, 0.1, boids)
 assert sampled_flock.step_sampled(4, 2) == [[2, step_flock.step(2)], [4, step_flock.step(2)]]
+assert str(a.random_draw(seed, 7, 3, 9)) == expected["random_draw"]
+assert a.random_sample(seed, 7, 3, 9, 17) == expected["random_sample"]
+assert a.random_sample(seed, 7, 3, 9, 1) == 0
+try:
+    a.random_sample(seed, 7, 3, 9, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero random bound accepted")
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
 positions_before = small.agent_positions()
