@@ -10,8 +10,14 @@ expected = json.loads(Path('target/reference.json').read_text())
 seed = 2**64 - 1
 town = a.Schelling(19, 13, 80, 45, seed)
 small = a.Schelling.from_cells(3, 3, [1, 1, 2, 2, 2, 2, 0, 0, 0], 30, 17)
+positions_before = small.agent_positions()
 assert small.first_divergence(20, 5) == expected["divergence"]
 assert small.step_traced() == expected["actions"]
+positions_after = small.agent_positions()
+for action in expected["actions"]:
+    assert positions_before[action["id"]] == action["from"]
+    expected_position = action["target"] if action["moved"] else action["from"]
+    assert positions_after[action["id"]] == expected_position
 assert list(small.snapshot()) == expected["small"]
 assert town.step(100) == expected["stats"]
 assert list(town.snapshot()) == expected["cells"]

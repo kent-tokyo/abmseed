@@ -35,6 +35,10 @@ impl Schelling {
     fn snapshot<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, self.0.snapshot())
     }
+    /// Row-major cell index for each stable agent ID.
+    fn agent_positions(&self) -> Vec<u32> {
+        self.0.agent_positions().to_vec()
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.run(steps))))
     }
