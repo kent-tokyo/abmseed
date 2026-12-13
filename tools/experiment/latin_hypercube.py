@@ -4,11 +4,11 @@ Each dimension must have a unique name and finite, increasing numeric bounds.
 One uniform point is sampled from each of the equally sized strata in every
 dimension. The Python implementation and version are saved with the design.
 """
-import json
 import math
 import platform
 import random
 import sys
+from .cli_output import write_json
 from .digest import load_json
 
 
@@ -59,8 +59,7 @@ def design(spec):
 
 
 def main():
-    json.dump(design(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(design(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__':

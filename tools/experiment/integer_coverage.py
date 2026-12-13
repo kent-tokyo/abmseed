@@ -1,7 +1,7 @@
 """Summarize distinct model parameters after rounding design samples down."""
-import json
 import math
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from collections import Counter
 from .validate_design import validate_design
@@ -23,8 +23,7 @@ def coverage(design):
 
 
 def main():
-    json.dump(coverage(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(coverage(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

@@ -7,6 +7,7 @@ outputs on the current installation, not the original source provenance.
 import json
 import math
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from .validate_design import validate_design
 from .validation import schelling_dimensions, schelling_parameters
@@ -73,8 +74,7 @@ def verify(evaluation):
 
 
 def main():
-    json.dump(verify(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(verify(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

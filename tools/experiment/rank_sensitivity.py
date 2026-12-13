@@ -4,9 +4,9 @@ Ties receive average ranks. Undefined scores are excluded. A constant column
 or fewer than two valid candidates yields a null correlation. These marginal
 correlations are exploratory and cannot quantify parameter interactions.
 """
-import json
 import statistics
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from .validation import finite_number
 
@@ -48,8 +48,7 @@ def summarize(scored):
 
 
 def main():
-    json.dump(summarize(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(summarize(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()
