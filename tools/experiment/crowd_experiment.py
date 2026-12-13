@@ -5,12 +5,12 @@ its initial scenario. Positions and exit times are retained at every tick.
 """
 
 import copy
-import csv
 import json
 import math
 import sys
 
 import abmseed
+from .csv_output import dict_writer
 from .digest import canonical, load_json, verify, wrap
 
 
@@ -409,16 +409,14 @@ def compare(left, right):
 def write_counts(record, output):
     rows = counts(record)
     fields = ("tick", "active", "exited", "blocked_last_step")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     writer.writerows(rows)
 
 
 def write_positions(record, output):
     value = check(record)
     fields = ("tick", "person", "x", "y", "next_waypoint", "exit_tick")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for f in value["frames"]:
         for i, state in enumerate(f["states"]):
             writer.writerow(
@@ -435,10 +433,7 @@ def write_positions(record, output):
 
 def write_exits(record, output):
     rows = exit_times(record)
-    writer = csv.DictWriter(
-        output, fieldnames=("person", "exit_tick"), lineterminator="\n"
-    )
-    writer.writeheader()
+    writer = dict_writer(output, ("person", "exit_tick"))
     writer.writerows(rows)
 
 

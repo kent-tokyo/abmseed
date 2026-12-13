@@ -12,6 +12,7 @@ import heapq
 import json
 import sys
 import abmseed
+from .csv_output import dict_writer
 from .digest import load_json, verify, wrap
 
 
@@ -280,8 +281,7 @@ def write_nodes(snapshot, output):
         ["node", "in_degree", "out_degree"] if value["directed"] else ["node", "degree"]
     )
     rows = degrees(snapshot)
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     writer.writerows(rows)
 
 
