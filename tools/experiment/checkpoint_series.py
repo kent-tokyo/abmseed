@@ -5,25 +5,19 @@ step request yields no rows. Each row includes a checkpoint for later resumption
 """
 import json
 import sys
+from .checkpoint_steps import check_tick_advance, intervals, validate_sampling
 from .digest import load_json
 from .schelling_checkpoint import advance, restore
 
 
 def sample(state, steps, interval):
-    if any(isinstance(v,bool) or not isinstance(v,int) for v in (steps,interval)):
-        raise ValueError('steps and interval must be integers')
-    if not 0 <= steps <= 2**32-1 or not 1 <= interval <= 2**32-1:
-        raise ValueError('steps or interval out of range')
+    validate_sampling(steps, interval)
     model=restore(state)
-    if int(model.checkpoint()['tick'])+steps > 2**64-1:
-        raise ValueError('tick would overflow')
-    remaining=steps
-    while remaining:
-        part=min(interval,remaining)
+    check_tick_advance(int(model.checkpoint()['tick']), steps)
+    for part in intervals(steps, interval):
         result=advance(state,part)
         state=result['checkpoint']
         yield result
-        remaining-=part
 
 
 def main():

@@ -10,6 +10,7 @@ import json
 import sys
 from collections import Counter
 
+from .checkpoint_steps import check_tick_advance
 from . import checkpoint_fork_record
 from .digest import canonical, load_json, verify, wrap
 from .schelling_checkpoint import capture, restore
@@ -21,8 +22,7 @@ def create(fork_record, steps):
     fork = checkpoint_fork_record.inspect(fork_record)
     initial = fork["original"]["payload"]["checkpoint"]
     start = int(initial["tick"])
-    if start + steps > 2**64 - 1:
-        raise ValueError("tick would overflow")
+    check_tick_advance(start, steps)
     left, right = restore(fork["original"]), restore(fork["branch"])
     frames = []
     for offset in range(1, steps + 1):

@@ -9,6 +9,7 @@ import csv
 import json
 import math
 import sys
+from .checkpoint_steps import check_tick_advance
 from . import (
     checkpoint_compare,
     checkpoint_divergence,
@@ -130,8 +131,7 @@ def inspect(batch):
 def advance(batch, steps):
     _steps(steps)
     payload = inspect(batch)
-    if int(payload["tick"]) + steps > 2**64 - 1:
-        raise ValueError("tick would overflow")
+    check_tick_advance(int(payload["tick"]), steps)
     return _make(
         [
             schelling_checkpoint.advance(row["checkpoint"], steps)["checkpoint"]

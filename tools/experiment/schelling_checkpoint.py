@@ -4,6 +4,7 @@ These records retain the engine checkpoint, including stable agent IDs and tick.
 The digest detects changes but is not a signature or proof of binary identity.
 """
 import abmseed
+from .checkpoint_steps import check_tick_advance
 from .digest import wrap, verify
 
 
@@ -41,7 +42,6 @@ def advance(envelope, steps):
         raise ValueError('steps must fit in u32')
     model = restore(envelope)
     tick = int(model.checkpoint()['tick'])
-    if tick + steps > 2**64-1:
-        raise ValueError('tick would overflow')
+    check_tick_advance(tick, steps)
     statistics = model.step(steps)
     return {'checkpoint':capture(model), 'statistics':statistics}

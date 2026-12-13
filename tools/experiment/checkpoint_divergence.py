@@ -5,6 +5,7 @@ seed and dimensions. A matching state does not prove shared provenance.
 """
 import json
 import sys
+from .checkpoint_steps import check_tick_advance
 from .checkpoint_compare import compare
 from .digest import load_json
 from .schelling_checkpoint import capture, restore
@@ -17,7 +18,7 @@ def find(left,right,steps):
     if same['agents_moved'] or same['different_cells']:
         raise ValueError('starting states differ')
     start=int(same['tick'])
-    if start+steps > 2**64-1: raise ValueError('tick would overflow')
+    check_tick_advance(start, steps)
     a,b=restore(left),restore(right)
     decision=movement=None
     for offset in range(1,steps+1):
