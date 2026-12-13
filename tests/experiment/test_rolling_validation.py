@@ -147,6 +147,20 @@ class RollingValidationTests(unittest.TestCase):
             r.write_folds(bad, output)
         self.assertEqual(output.getvalue(), "")
 
+    def test_prediction_export_tracks_validation_rows_and_seeds(self):
+        rows = r.validation_rows(self.record)
+        out = io.StringIO(newline="")
+        r.write_predictions(self.record, out)
+        exported = list(csv.DictReader(io.StringIO(out.getvalue())))
+        self.assertEqual(len(exported), len(rows) * 2)
+        for row, pair in zip(rows, zip(exported[::2], exported[1::2])):
+            self.assertEqual([value["seed"] for value in pair], ["3", "4"])
+            self.assertEqual([int(value["source_index"]) for value in pair], [row["source_index"]] * 2)
+            self.assertEqual([float(value["prediction"]) for value in pair], row["predictions"])
+        score = r.overall_score(self.record)
+        self.assertEqual(score["observations"], len(rows))
+        self.assertEqual(score["defined"], sum(row["residual"] is not None for row in rows))
+
     def test_csv_and_all_cli(self):
         out = io.StringIO()
         r.write_residuals(self.record, out)
