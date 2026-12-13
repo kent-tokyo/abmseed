@@ -1,0 +1,63 @@
+name: Publish a tagged release
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        type: choice
+        required: true
+        options: [pypi, npm, crates]
+      verify_only:
+        description: Check an existing publication without uploading
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency: publish-${{ github.ref }}-${{ inputs.registry }}
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.registry }}
+    env:
+      REGISTRY: ${{ inputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - run: |
+          python scripts/check-package-versions.py
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Verify release files
+        if: "!inputs.verify_only && inputs.registry != 'crates'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir dist
+          python scripts/stage-release.py "$REGISTRY" "$VERSION"
+      - if: "!inputs.verify_only && inputs.registry == 'pypi'"
+        run: python -m pip install twine
+      - if: "!inputs.verify_only && inputs.registry == 'pypi'"
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: python -m twine upload verified/*
+      - if: "!inputs.verify_only && inputs.registry == 'npm'"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish "verified/abmseed-wasm-$VERSION.tgz" --ignore-scripts --access public
+      - if: "!inputs.verify_only && inputs.registry == 'crates'"
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_TOKEN }}
+        run: |
+          for crate in abmseed-core abmseed abmseed-models abmseed-games; do
+            cargo publish --locked -p "$crate"
+          done
+      - name: Install from the public registry
+        run: bash scripts/verify-registry.sh "$REGISTRY" "$VERSION"
