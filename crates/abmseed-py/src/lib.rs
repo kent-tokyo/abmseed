@@ -120,21 +120,13 @@ fn random_draw(seed: u64, tick: u64, agent: u32, stream: u32) -> u64 {
 /// Sample uniformly from [0, bound) for a seed, tick, agent, and stream.
 #[pyfunction]
 fn random_sample(seed: u64, tick: u64, agent: u32, stream: u32, bound: u32) -> PyResult<u32> {
-    if bound == 0 {
-        return Err(PyValueError::new_err("bound must be positive"));
-    }
-    Ok(m::sample(seed, tick, agent, stream, bound))
+    value(m::sample_checked(seed, tick, agent, stream, bound))
 }
 
 /// Draw one value per agent, preserving input order and duplicate IDs.
 #[pyfunction]
 fn random_draws(py: Python<'_>, seed: u64, tick: u64, agents: Vec<u32>, stream: u32) -> Vec<u64> {
-    py.detach(|| {
-        agents
-            .into_iter()
-            .map(|agent| m::draw(seed, tick, agent, stream))
-            .collect()
-    })
+    py.detach(|| m::draw_many(seed, tick, &agents, stream))
 }
 
 /// Sample one bounded value per agent, preserving input order and duplicate IDs.
@@ -147,15 +139,7 @@ fn random_samples(
     stream: u32,
     bound: u32,
 ) -> PyResult<Vec<u32>> {
-    if bound == 0 {
-        return Err(PyValueError::new_err("bound must be positive"));
-    }
-    Ok(py.detach(|| {
-        agents
-            .into_iter()
-            .map(|agent| m::sample(seed, tick, agent, stream, bound))
-            .collect()
-    }))
+    value(py.detach(|| m::sample_many(seed, tick, &agents, stream, bound)))
 }
 
 /// Incrementally compute the mean and variance of finite observations.
