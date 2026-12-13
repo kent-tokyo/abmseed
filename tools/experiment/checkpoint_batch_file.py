@@ -1,8 +1,8 @@
 """Create, resume, inspect and fork atomic multi-seed checkpoint files."""
 
 import argparse
-import json
 import sys
+from .cli_output import write_json
 from . import checkpoint_batch as batch
 from . import checkpoint_batch_storage as storage
 
@@ -47,8 +47,7 @@ def main(argv=None):
         if args.command == "resume"
         else batch.summarize(storage.load(args.path))
     )
-    json.dump(result, sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write("\n")
+    write_json(result, sys.stdout)
 
 
 if __name__ == "__main__":

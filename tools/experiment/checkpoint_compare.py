@@ -3,8 +3,8 @@
 Equal dimensions, tick and seed are required. Matching fields do not prove
 that checkpoints share an ancestor. Agent positions are compared by stable ID.
 """
-import json
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from .schelling_checkpoint import restore
 
@@ -27,8 +27,7 @@ def compare(left,right):
 
 def main():
     data=load_json(sys.stdin)
-    json.dump(compare(data['baseline'],data['treatment']),sys.stdout,indent=2,allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(compare(data['baseline'],data['treatment']), sys.stdout)
 
 
 if __name__ == '__main__': main()

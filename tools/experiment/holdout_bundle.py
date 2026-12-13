@@ -4,8 +4,8 @@ The result embeds the checked training bundle, holdout outcomes and holdout
 scores. Verification checks both digests and replays the holdout simulations.
 A holdout over simulation seeds is not independent empirical validation.
 """
-import json
 import sys
+from .cli_output import write_json
 from .record_version import is_version_one
 from .bundle import inspect
 from .calibration_score import score
@@ -36,8 +36,7 @@ def main():
         raise SystemExit('usage: python -m tools.experiment.holdout_bundle create|check')
     data = load_json(sys.stdin)
     result = create(data['training_bundle'],data['seeds']) if sys.argv[1] == 'create' else check(data)
-    json.dump(result, sys.stdout, indent=2, ensure_ascii=False, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(result, sys.stdout, ensure_ascii=False)
 
 
 if __name__ == '__main__': main()

@@ -4,8 +4,8 @@ A revision is a full 40- or 64-digit Git object ID. The revision and dirty flag
 are assertions by the caller and are not verified against the installed wheel.
 A dirty flag requires preserving changes separately for future reproduction.
 """
-import json
 import sys
+from .cli_output import write_json
 from .bundle import inspect
 from .digest import load_json, wrap, verify
 
@@ -34,8 +34,7 @@ def main():
         raise SystemExit('usage: python -m tools.experiment.bundle_provenance attach|inspect')
     data = load_json(sys.stdin)
     result = attach(data['bundle'],data['revision'],data['dirty']) if sys.argv[1] == 'attach' else inspect_provenance(data)
-    json.dump(result, sys.stdout, indent=2, ensure_ascii=False, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(result, sys.stdout, ensure_ascii=False)
 
 
 if __name__ == '__main__': main()

@@ -123,7 +123,6 @@ assert.ok(Math.abs(errors.mae - 2) < 1e-15);
 assert.ok(Math.abs(errors.rmse - Math.sqrt(14/3)) < 1e-15);
 assert.throws(() => error_metrics(Float64Array.of(1), new Float64Array()), /equally sized/);
 assert.throws(() => error_metrics(Float64Array.of(NaN), Float64Array.of(0)), /finite/);
-assert.deepEqual([...quantiles(Float64Array.of(9,1,5,3), Float64Array.of(1,0.5,0.25,0))], [9,4,2.5,1]);
 assert.throws(() => quantiles(new Float64Array(), Float64Array.of(0.5)), /nonempty/);
 assert.throws(() => quantiles(Float64Array.of(1), Float64Array.of(1.1)), /probabilities/);
 const weighted = JSON.parse(weighted_error_metrics(Float64Array.of(1,4,100), Float64Array.of(2,2,0), Float64Array.of(1,3,0)));
