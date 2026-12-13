@@ -28,6 +28,32 @@ pub fn json<T: Serialize>(v: &T) -> String {
     serde_json::to_string(v).expect("built-in values serialize")
 }
 
+/// Advance a model and serialize every observation in step order.
+pub fn observed_json<M: Model>(model: &mut M, steps: u32) -> String
+where
+    M::Output: Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_observed(steps, |_, observation| observations.push(observation));
+    json(&observations)
+}
+
+/// Advance a model and serialize observations at the requested interval.
+pub fn sampled_json<M: Model>(
+    model: &mut M,
+    steps: u32,
+    interval: u32,
+) -> Result<String, &'static str>
+where
+    M::Output: Serialize,
+{
+    let mut observations = Vec::new();
+    model.run_sampled(steps, interval, |step, observation| {
+        observations.push((step, observation))
+    })?;
+    Ok(json(&observations))
+}
+
 #[derive(Debug, Serialize)]
 pub struct Pair {
     #[serde(serialize_with = "seed_text")]
