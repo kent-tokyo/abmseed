@@ -22,13 +22,12 @@ pub enum GridSearchError<E> {
     CountOverflow,
 }
 
-/// Evaluate candidates lazily and minimize the score. The first candidate
-/// wins ties. An empty axis yields `Ok(None)` without calling the objective.
-pub fn grid_search<T: Clone, E>(
+/// Evaluate a grid in order, checking scores and the number of completed evaluations.
+pub(crate) fn evaluate_grid<T: Clone, E>(
     axes: Vec<Vec<T>>,
     mut objective: impl FnMut(&[T]) -> Result<f64, E>,
-) -> Result<Option<GridSearchResult<T>>, GridSearchError<E>> {
-    let mut best: Option<GridSearchResult<T>> = None;
+    mut accept: impl FnMut(Vec<T>, f64),
+) -> Result<usize, GridSearchError<E>> {
     let mut evaluated = 0usize;
     for parameters in ParameterGrid::new(axes) {
         let score = objective(&parameters).map_err(GridSearchError::Evaluation)?;
@@ -38,6 +37,19 @@ pub fn grid_search<T: Clone, E>(
         evaluated = evaluated
             .checked_add(1)
             .ok_or(GridSearchError::CountOverflow)?;
+        accept(parameters, score);
+    }
+    Ok(evaluated)
+}
+
+/// Evaluate candidates lazily and minimize the score. The first candidate
+/// wins ties. An empty axis yields `Ok(None)` without calling the objective.
+pub fn grid_search<T: Clone, E>(
+    axes: Vec<Vec<T>>,
+    objective: impl FnMut(&[T]) -> Result<f64, E>,
+) -> Result<Option<GridSearchResult<T>>, GridSearchError<E>> {
+    let mut best: Option<GridSearchResult<T>> = None;
+    let evaluated = evaluate_grid(axes, objective, |parameters, score| {
         if best.as_ref().is_none_or(|current| score < current.score) {
             best = Some(GridSearchResult {
                 parameters,
@@ -45,7 +57,7 @@ pub fn grid_search<T: Clone, E>(
                 evaluated: 0,
             });
         }
-    }
+    })?;
     if let Some(result) = &mut best {
         result.evaluated = evaluated;
     }
