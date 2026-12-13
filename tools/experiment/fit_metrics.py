@@ -60,48 +60,46 @@ def _ratio_squares(numerator, denominator):
     return ratio * ratio
 
 
+def _summarize_errors(observed, predicted, operation, *, minimum=1):
+    """Apply an error statistic only when enough matched pairs exist."""
+    errors = _errors(observed, predicted)
+    return operation(errors) if len(errors) >= minimum else None
+
+
 def residuals(observed, predicted):
-    return [y-x for x, y in _pairs(observed, predicted)]
+    return _errors(observed, predicted)
 
 
 def mean_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.fmean(errors) if errors else None
+    return _summarize_errors(observed, predicted, statistics.fmean)
 
 
 def median_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.median(errors) if errors else None
+    return _summarize_errors(observed, predicted, statistics.median)
 
 
 def mean_absolute_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.fmean(abs(e) for e in errors) if errors else None
+    return _summarize_errors(observed, predicted, lambda errors: statistics.fmean(abs(e) for e in errors))
 
 
 def median_absolute_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.median(abs(e) for e in errors) if errors else None
+    return _summarize_errors(observed, predicted, lambda errors: statistics.median(abs(e) for e in errors))
 
 
 def maximum_absolute_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return max(map(abs, errors)) if errors else None
+    return _summarize_errors(observed, predicted, lambda errors: max(map(abs, errors)))
 
 
 def mean_squared_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.fmean(e*e for e in errors) if errors else None
+    return _summarize_errors(observed, predicted, lambda errors: statistics.fmean(e*e for e in errors))
 
 
 def root_mean_squared_error(observed, predicted):
-    errors = _errors(observed, predicted)
-    return math.hypot(*errors)/math.sqrt(len(errors)) if errors else None
+    return _summarize_errors(observed, predicted, lambda errors: math.hypot(*errors)/math.sqrt(len(errors)))
 
 
 def error_stddev(observed, predicted):
-    errors = _errors(observed, predicted)
-    return statistics.stdev(errors) if len(errors) >= 2 else None
+    return _summarize_errors(observed, predicted, statistics.stdev, minimum=2)
 
 
 def mean_absolute_percentage_error(observed, predicted):
