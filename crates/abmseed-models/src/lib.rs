@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod checkpoint;
 mod schelling;
 pub use abmseed::DirectedGraph;
 pub use abmseed::Graph;

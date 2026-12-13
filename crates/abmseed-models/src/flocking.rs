@@ -56,14 +56,8 @@ impl Flock {
 
     /// Restore a checkpoint, validating the same invariants as a new flock.
     pub fn from_checkpoint(checkpoint: FlockCheckpoint) -> Result<Self, &'static str> {
-        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
-        {
-            return Err("incompatible checkpoint version");
-        }
-        let tick = checkpoint
-            .tick
-            .parse()
-            .map_err(|_| "invalid checkpoint tick")?;
+        crate::checkpoint::check_version(checkpoint.format_version, &checkpoint.engine_version)?;
+        let tick = crate::checkpoint::parse_u64(&checkpoint.tick, "invalid checkpoint tick")?;
         let mut flock = Self::new(checkpoint.config, checkpoint.boids)?;
         flock.tick = tick;
         Ok(flock)

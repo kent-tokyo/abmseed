@@ -73,18 +73,9 @@ impl Schelling {
 
     /// Restore a checkpoint, rejecting incompatible or inconsistent state.
     pub fn from_checkpoint(checkpoint: SchellingCheckpoint) -> Result<Self, &'static str> {
-        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
-        {
-            return Err("incompatible checkpoint version");
-        }
-        let seed = checkpoint
-            .seed
-            .parse()
-            .map_err(|_| "invalid checkpoint seed")?;
-        let tick = checkpoint
-            .tick
-            .parse()
-            .map_err(|_| "invalid checkpoint tick")?;
+        crate::checkpoint::check_version(checkpoint.format_version, &checkpoint.engine_version)?;
+        let seed = crate::checkpoint::parse_u64(&checkpoint.seed, "invalid checkpoint seed")?;
+        let tick = crate::checkpoint::parse_u64(&checkpoint.tick, "invalid checkpoint tick")?;
         let mut model = Self::from_cells(
             checkpoint.width,
             checkpoint.height,
