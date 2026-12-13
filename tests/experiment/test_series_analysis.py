@@ -77,6 +77,20 @@ class SeriesAnalysis(unittest.TestCase):
         self.assertEqual(a.peaks([]), [])
         self.assertIsNone(a.linear_trend(rows([1],[2])))
 
+    def test_shift_fill_and_threshold_boundaries(self):
+        s = rows([0, 3, 4, 9, 12], [None, 2, None, 2, None])
+        self.assertEqual(values(a.lag(s, 0)), [None, 2, None, 2, None])
+        self.assertEqual(values(a.difference(s, 2)), [None, None, None, 0, None])
+        self.assertEqual(values(a.percent_change(s, 2)), [None, None, None, 0, None])
+        self.assertEqual(values(a.forward_fill(s, 3)), [None, 2, 2, 2, 2])
+        self.assertEqual(values(a.backward_fill(s, 3)), [2, 2, None, 2, None])
+        self.assertEqual(a.first_passage(s, 2, 'below'), {'tick': 3, 'value': 2})
+        self.assertEqual(a.longest_run(s, 2, 'below'), {'start_tick': 3, 'end_tick': 3, 'count': 1})
+        for operation in (a.first_passage, a.longest_run):
+            with self.subTest(operation=operation.__name__):
+                with self.assertRaisesRegex(ValueError, 'direction must be above or below'):
+                    operation(s, 2, 'invalid')
+
     def test_all_cli_operations_and_strict_json(self):
         s = rows([0, 1, 2, 3], [0, 2, 1, 4])
         args = {'rolling_mean': {'window':2}, 'rolling_stddev': {'window':2}, 'rolling_min': {'window':2},
