@@ -5,13 +5,13 @@ positions and does not represent the actual path travelled between samples.
 """
 
 import copy
-import csv
 import json
 import math
 import sys
 from collections import Counter, deque
 
 import abmseed
+from .csv_output import dict_writer
 from .digest import canonical, load_json, verify, wrap
 
 _CONFIG = ("width", "height", "radius", "separation", "speed", "dt")
@@ -432,8 +432,7 @@ def compare(left, right):
 def write_series(record, output):
     value = check(record)
     fields = ("offset", "tick", "population", "polarization")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for f in value["frames"]:
         writer.writerow({k: f[k] for k in fields})
 
@@ -441,8 +440,7 @@ def write_series(record, output):
 def write_agents(record, output):
     value = check(record)
     fields = ("offset", "tick", "agent", "x", "y", "vx", "vy")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for f in value["frames"]:
         for i, b in enumerate(f["checkpoint"]["boids"]):
             writer.writerow({"offset": f["offset"], "tick": f["tick"], "agent": i, **b})

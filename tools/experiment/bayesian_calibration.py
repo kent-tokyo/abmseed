@@ -5,13 +5,13 @@ expected improvement. Model outputs are averaged over explicit common seeds.
 """
 
 import copy
-import csv
 import json
 import math
 import platform
 import sys
 
 import abmseed
+from .csv_output import dict_writer
 from . import sobol_sensitivity as common
 from .digest import canonical, load_json, verify, wrap
 
@@ -478,8 +478,7 @@ def write_history(record, output):
         "proposal_std",
         "expected_improvement",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for row in value["history"]:
         writer.writerow(
             {
@@ -498,8 +497,7 @@ def write_history(record, output):
 def write_seed_results(record, output):
     value = check(record)
     fields = ("iteration", "density", "threshold", "seed", "share")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for row in value["history"]:
         for seed, share in zip(
             value["specification"]["config"]["seeds"], row["values"]

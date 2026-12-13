@@ -1,7 +1,6 @@
 """GeoJSON LineString networks with bounded spherical routing operations."""
 from collections import deque
 import copy
-import csv
 import heapq
 import json
 import math
@@ -10,6 +9,7 @@ import statistics
 import sys
 
 import abmseed
+from .csv_output import dict_writer
 from . import network_snapshot as ns
 from . import paired_metric_series as common
 from .digest import canonical, load_json, verify, wrap
@@ -332,13 +332,12 @@ def feature_segments(record, ident):
 
 
 def write_nodes_csv(record, output):
-    writer=csv.DictWriter(output,fieldnames=('id','longitude','latitude'),lineterminator='\n')
-    writer.writeheader();writer.writerows(nodes(record))
+    writer=dict_writer(output, ('id','longitude','latitude'))
+    writer.writerows(nodes(record))
 
 
 def write_edges_csv(record, output):
-    writer=csv.DictWriter(output,fieldnames=('source','target','length_m','features'),lineterminator='\n')
-    writer.writeheader()
+    writer=dict_writer(output, ('source','target','length_m','features'))
     for row in edges(record):
         writer.writerow({**row,'features':json.dumps(row['features'],ensure_ascii=False,separators=(',',':'))})
 
