@@ -75,8 +75,11 @@ def mean_absolute_deviation(values):
 
 
 def median_absolute_deviation(values):
-    values=_values(values);median=statistics.median(values)
-    return statistics.median(abs(v-median) for v in values)
+    values=sorted(_values(values));n=len(values)
+    # Keep the midpoint and deviations integral until the final conversion.
+    median_twice=values[(n-1)//2]+values[n//2]
+    deviations=sorted(abs(2*v-median_twice) for v in values)
+    return (deviations[(n-1)//2]+deviations[n//2])/4
 
 
 def interquartile_range(values):

@@ -26,6 +26,8 @@ def design(spec):
     dimensions = spec['dimensions']
     if not isinstance(dimensions, list) or not dimensions:
         raise ValueError('at least one dimension is required')
+    if count * len(dimensions) > 1_000_000:
+        raise ValueError('design exceeds one million sampled values')
     axes = []
     for item in dimensions:
         name, low, high = item['name'], item['lower'], item['upper']
