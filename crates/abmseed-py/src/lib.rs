@@ -55,6 +55,7 @@ mod parameters;
 use parameters::{OneAtATime, grid_search, rank_grid};
 
 mod events;
+mod games;
 use events::EventQueue;
 
 mod spatial;
@@ -366,6 +367,7 @@ use crowd::Crowd;
 
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    games::register(module)?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Exchange>()?;

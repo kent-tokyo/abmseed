@@ -1,0 +1,11 @@
+[package]
+name = "abmseed-games"
+description = "Seeded repeated two-player games and round robin tournaments"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = ["crates-io"]
+
+[dependencies]
+abmseed-core.workspace = true
