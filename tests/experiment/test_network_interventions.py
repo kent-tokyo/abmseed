@@ -93,6 +93,22 @@ class NetworkInterventions(unittest.TestCase):
         self.assertEqual(ni.connect_components(empty), empty)
         self.assertEqual(ni.largest_component(empty), empty)
 
+    def test_sampling_complements_and_validation_order(self):
+        source = graph()
+        original_nodes = set(range(6))
+        original_edges = state(source)[1]
+        for count in (0, 1, 5):
+            with self.subTest(count=count):
+                removed_nodes = set(state(ni.remove_random_nodes(source, count, 17))[0]) - {6}
+                retained_nodes = original_nodes - (set(state(ni.sample_nodes(source, count, 17))[0]) - {6})
+                self.assertEqual(removed_nodes, retained_nodes)
+                self.assertEqual(original_edges - state(ni.remove_random_edges(source, count, 17))[1],
+                                 state(ni.sample_edges(source, count, 17))[1])
+        for operation in (ni.remove_random_nodes, ni.sample_nodes, ni.remove_random_edges, ni.sample_edges):
+            with self.subTest(operation=operation.__name__):
+                with self.assertRaisesRegex(ValueError, 'seed must fit u64'):
+                    operation(source, -1, True)
+
     def test_records_cli_and_sir(self):
         s = graph()
         params = {'nodes': [2]}
