@@ -73,6 +73,24 @@ class FitMetrics(unittest.TestCase):
         self.assertIsNone(m.relative_absolute_error([0,5e-324],[1e100,1e100]))
         self.assertIsNone(m.mean_absolute_percentage_error([1e-208,1e-208],[1e100,1e100]))
 
+    def test_error_aggregates_use_only_complete_pairs(self):
+        observed = [None, 4, 9, 3]
+        predicted = [5, 1, None, 7]
+        expected = {'residuals': [-3, 4], 'mean_error': .5, 'median_error': .5,
+                    'mean_absolute_error': 3.5, 'median_absolute_error': 3.5,
+                    'maximum_absolute_error': 4, 'mean_squared_error': 12.5,
+                    'root_mean_squared_error': math.sqrt(12.5), 'error_stddev': 7 / math.sqrt(2)}
+        for name, value in expected.items():
+            with self.subTest(name=name):
+                actual = getattr(m, name)(observed, predicted)
+                if isinstance(value, list):
+                    self.assertEqual(actual, value)
+                else:
+                    self.assertAlmostEqual(actual, value)
+                with self.assertRaises(ValueError):
+                    getattr(m, name)([None], [float('nan')])
+        self.assertIsNone(m.error_stddev([None, 1], [2, 3]))
+
     def test_all_cli_operations_and_strict_json(self):
         for name in m._NAMES:
             with self.subTest(name=name):
