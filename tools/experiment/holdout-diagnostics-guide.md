@@ -14,3 +14,7 @@ Python callers can use `report`, `paired_rows`, or `write_rows`. The CSV keeps t
 Quartiles use linear interpolation at positions `(n - 1) * p` in the sorted paired differences. Standard deviation uses `n - 1`; it and the standard error are null with fewer than two complete pairs. Correlation is null when fewer than two pairs are complete or either series is constant. Other distribution statistics are null when no pairs are complete. Counts always remain available. Missing counts overlap: `both_missing` is included in each individual missing count.
 
 These are descriptive statistics for the specified simulation seeds, not an inferential test, a confidence interval, or evidence of fit to real observations. Higher values are reported by direction without assuming whether higher is better. For a bootstrap interval, use the separate `holdout_interval` tool. Do not treat duplicate seeds as independent observations.
+
+Bootstrap requests are limited to 100,000 resamples and 10,000,000 sampled values. Requests exceeding either limit fail before resampling; this bound does not eliminate the cost of validating or replaying the input record.
+
+Root mean square differences use scaled values to preserve representable results for very small differences.

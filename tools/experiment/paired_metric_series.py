@@ -5,6 +5,7 @@ replay simulations or prove that matching seeds are comparable.
 """
 
 import copy
+from fractions import Fraction
 import csv
 import json
 import math
@@ -14,6 +15,7 @@ import re
 import sys
 
 from .digest import canonical, load_json, verify, wrap
+from .validation import bootstrap_budget
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
@@ -236,22 +238,17 @@ def _mean(values):
     try:
         return math.fsum(values) / len(values)
     except OverflowError:
-        origin = values[0]
-        shifted = [v - origin for v in values]
-        if all(math.isfinite(v) for v in shifted):
-            scale = max(abs(v) for v in shifted)
-            return origin + (
-                math.fsum(v / scale for v in shifted) / len(values) * scale
-                if scale
-                else 0.0
-            )
-        scale = max(abs(v) for v in values)
-        return math.fsum(v / scale for v in values) / len(values) * scale
+        # Scaling by the largest value can erase a small residual when large
+        # positive and negative values cancel. Use exact binary ratios only
+        # on this exceptional path, then round the final mean once.
+        return float(sum((Fraction(v) for v in values), Fraction(0)) / len(values))
 
 
 def _midpoint(a, b):
-    diff = b - a
-    return a + diff / 2 if math.isfinite(diff) else a / 2 + b / 2
+    total = a + b
+    # Adding first preserves subnormal midpoints; halve first only when the
+    # sum overflows for large same-sign values.
+    return total / 2 if math.isfinite(total) else a / 2 + b / 2
 
 
 def _stddev(values):
@@ -379,8 +376,7 @@ def bootstrap(record, tick, metric, seed, resamples, confidence):
     seed = _u64(seed)
     if len(values) < 2:
         raise ValueError("at least two complete pairs are required")
-    if type(resamples) is not int or resamples < 1:
-        raise ValueError("resamples must be positive")
+    bootstrap_budget(resamples, len(values))
     if type(confidence) not in (int, float) or not 0 < confidence < 1:
         raise ValueError("confidence must be between zero and one")
     rng = random.Random(int(seed))

@@ -361,8 +361,12 @@ def batch_summary(record):
 
 def compare_batches(left, right):
     a, b = check_batch(left), check_batch(right)
+    # Compare normalized model specifications: input node lists can be in
+    # different orders even when they describe the same initial state.
+    left_spec = a["runs"][0]["payload"]["specification"]
+    right_spec = b["runs"][0]["payload"]["specification"]
     if a["seeds"] != b["seeds"] or any(
-        a["template"].get(k) != b["template"].get(k)
+        left_spec[k] != right_spec[k]
         for k in ("graph", "steps", "infected", "initial_vaccinated")
     ):
         raise ValueError(

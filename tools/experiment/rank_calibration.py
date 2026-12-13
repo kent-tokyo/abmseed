@@ -15,6 +15,8 @@ from .validation import finite_number
 def rank(scored, limit):
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError('limit must be a positive integer')
+    if not finite_number(scored['observed_share']) or not 0 <= scored['observed_share'] <= 1:
+        raise ValueError('observed share must be between zero and one')
     values = scored['scores']
     indices = [row['index'] for row in values]
     if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in indices) or len(set(indices)) != len(indices):
@@ -22,9 +24,15 @@ def rank(scored, limit):
     eligible = []
     for row in values:
         val = row['mean_absolute_error']
+        if 'valid' in row or 'total' in row:
+            valid, total = row.get('valid'), row.get('total')
+            if type(valid) is not int or type(total) is not int or total <= 0 or not 0 <= valid <= total:
+                raise ValueError('invalid outcome counts')
+            if (val is None) != (valid < total):
+                raise ValueError('score does not match outcome completeness')
         if val is None:
             continue
-        if not finite_number(val) or val < 0:
+        if not finite_number(val) or not 0 <= val <= 1:
             raise ValueError('invalid score')
         eligible.append(row)
     eligible.sort(key=lambda row: row['mean_absolute_error'])

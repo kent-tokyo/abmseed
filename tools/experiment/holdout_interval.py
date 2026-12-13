@@ -13,14 +13,13 @@ import random
 import statistics
 import sys
 from .digest import load_json
-from .validation import canonical_seeds, finite_number
+from .validation import bootstrap_budget, canonical_seeds, finite_number
 
 
 def interval(holdout, baseline_index, treatment_index, seed, confidence, resamples):
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**64:
         raise ValueError('invalid bootstrap seed')
-    if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples <= 0:
-        raise ValueError('resamples must be positive')
+    bootstrap_budget(resamples, 0)
     if not finite_number(confidence) or not 0 < confidence < 1:
         raise ValueError('confidence must be strictly between zero and one')
     for index in (baseline_index, treatment_index):
@@ -43,6 +42,7 @@ def interval(holdout, baseline_index, treatment_index, seed, confidence, resampl
                 raise ValueError('invalid share')
         if x is not None and y is not None: diffs.append(y - x)
     if not diffs: raise ValueError('no defined paired observations')
+    bootstrap_budget(resamples, len(diffs))
     rng = random.Random(seed)
     estimates = sorted(statistics.fmean(rng.choice(diffs) for _ in diffs) for _ in range(resamples))
     tail = (1 - confidence) / 2

@@ -64,3 +64,7 @@ Other commands are `pairs`, `summary-series`, and `seed-series`; see the CLI sou
 Bootstrap resamples complete **paired differences**, not individual observations independently, and needs at least two complete pairs. It reports nearest-rank percentile bounds and the Python runtime and RNG seed. This preserves the pairing described in the [SciPy bootstrap documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html), but does not ensure that the seed-level pairs are independent or that the interval has exact coverage. Intervals are computed separately for each tick and metric; they are not simultaneous confidence bands and do not adjust for multiple comparisons.
 
 Matching seed IDs does not establish that simulations share comparable initial conditions or random-number coupling. The tool validates the supplied data and its digest; it does not rerun the model, authenticate provenance, or validate results against observations. All replicas and summaries are held in memory, so use bounded datasets.
+
+Bootstrap requests are limited to 100,000 resamples and 10,000,000 sampled values. Requests exceeding either limit fail before resampling; this bound does not eliminate the cost of validating or replaying the input record.
+
+For extreme signed values, mean computation uses an exact-rational fallback if ordinary summation overflows, preserving small residuals after cancellation. The median handles subnormal midpoints without discarding representable values.

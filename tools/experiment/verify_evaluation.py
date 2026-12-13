@@ -9,12 +9,14 @@ import math
 import sys
 from .digest import load_json
 from .validate_design import validate_design
+from .validation import schelling_dimensions, schelling_parameters
 import abmseed
 
 
 def verify(evaluation):
     if type(evaluation['format_version']) is not int or evaluation['format_version'] != 1 or evaluation['engine_version'] != abmseed.__version__:
         raise ValueError('incompatible evaluation version')
+    schelling_dimensions(evaluation['width'], evaluation['height'], evaluation['steps'])
     seeds = evaluation['seeds']
     if not isinstance(seeds, list) or not seeds:
         raise ValueError('evaluation has no seeds')
@@ -37,6 +39,7 @@ def verify(evaluation):
             raise ValueError('invalid or duplicate candidate index')
         seen.add(index)
         params = candidate['parameters']
+        schelling_parameters(params)
         if has_design:
             if index >= len(design['points']):
                 raise ValueError('candidate index is outside design')

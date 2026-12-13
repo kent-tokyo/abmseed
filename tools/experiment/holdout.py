@@ -8,12 +8,14 @@ import copy
 import json
 import sys
 from .digest import load_json
+from .validation import schelling_dimensions, schelling_parameters
 import abmseed
 
 
 def evaluate_holdout(ranking, training, seeds):
     if ranking['engine_version'] != training['engine_version'] or ranking['engine_version'] != abmseed.__version__:
         raise ValueError('engine version mismatch')
+    schelling_dimensions(training['width'], training['height'], training['steps'])
     if not isinstance(seeds, list) or not seeds:
         raise ValueError('holdout seeds must be nonempty')
     parsed = []
@@ -44,10 +46,13 @@ def evaluate_holdout(ranking, training, seeds):
         raise ValueError('training and selected candidate indices must be unique and selection nonempty')
     if any(isinstance(i, bool) or not isinstance(i, int) or i < 0 for i in ids + ranked_ids):
         raise ValueError('candidate indices must be nonnegative integers')
+    for candidate in entries:
+        schelling_parameters(candidate['parameters'])
     candidates = {c['index']: c['parameters'] for c in entries}
     results = []
     for item in ranking['ranked']:
         params = item['parameters']
+        schelling_parameters(params)
         if candidates.get(item['index']) != params:
             raise ValueError('ranked parameters do not match the training evaluation')
         rows = []
