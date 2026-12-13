@@ -4,8 +4,10 @@ Use a new version and tag containing these workflows. Existing v0.1.0
 artifacts predate the games package. Check ownership of all package names
 and run scripts/check-package-versions.py before tagging. Restrict the
 github-release, pypi, npm and crates environments to reviewed release tags.
-Set PYPI_TOKEN, NPM_TOKEN and CRATES_TOKEN in the respective registry
-environments. Only the upload steps receive those credentials.
+Set PYPI_TOKEN and NPM_TOKEN in their respective registry environments.
+The crates upload reads CARGO_REGISTRY_TOKEN from GitHub Actions secrets
+at repository level or in the crates environment. An environment secret
+takes precedence. Only the upload steps receive those credentials.
 
 1. Collect the tag builds for macOS ARM64, Windows x64, the sdist and the
    npm archive. Create the GitHub release with these files and SHA256SUMS
