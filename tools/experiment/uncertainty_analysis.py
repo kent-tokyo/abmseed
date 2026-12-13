@@ -315,7 +315,8 @@ def wilson_interval(successes, trials, confidence=.95):
     denominator = 1+z*z/trials
     center = (proportion+z*z/(2*trials))/denominator
     radius = z*math.sqrt(proportion*(1-proportion)/trials+z*z/(4*trials*trials))/denominator
-    return {'estimate':proportion, 'lower':max(0.0,center-radius), 'upper':min(1.0,center+radius),
+    return {'estimate':proportion, 'lower':0.0 if successes == 0 else max(0.0,center-radius),
+            'upper':1.0 if successes == trials else min(1.0,center+radius),
             'successes':successes, 'trials':trials, 'confidence':confidence, 'method':'wilson'}
 
 
