@@ -50,27 +50,50 @@ def _out(rows, values):
     return [{'tick': row['tick'], 'value': value} for row, value in zip(rows, values)]
 
 
+def _shifted_values(rows, periods):
+    for i, row in enumerate(rows):
+        yield (rows[i-periods]['value'] if i >= periods else None, row['value'])
+
+
+def _fill(rows, max_gap, *, backward=False):
+    values = [None] * len(rows)
+    reference = None
+    indices = range(len(rows)-1, -1, -1) if backward else range(len(rows))
+    for i in indices:
+        row = rows[i]
+        if row['value'] is not None:
+            reference = row
+        distance = abs(row['tick'] - reference['tick']) if reference is not None else None
+        values[i] = row['value'] if row['value'] is not None else (
+            reference['value'] if reference is not None and distance <= max_gap else None)
+    return values
+
+
+def _threshold_predicate(threshold, direction):
+    if direction not in ('above', 'below'):
+        raise ValueError('direction must be above or below')
+    return lambda value: value is not None and (
+        value >= threshold if direction == 'above' else value <= threshold)
+
+
 def lag(series, periods=1):
     rows = _rows(series)
     _integer(periods, 'periods', 0, MAX_ROWS)
-    return _out(rows, [rows[i-periods]['value'] if i >= periods else None for i in range(len(rows))])
+    return _out(rows, [old for old, _ in _shifted_values(rows, periods)])
 
 
 def difference(series, periods=1):
     rows = _rows(series)
     _integer(periods, 'periods', 1, MAX_ROWS)
-    return _out(rows, [rows[i]['value'] - rows[i-periods]['value'] if i >= periods and
-                      rows[i]['value'] is not None and rows[i-periods]['value'] is not None else None
-                      for i in range(len(rows))])
+    return _out(rows, [value - old if value is not None and old is not None else None
+                       for old, value in _shifted_values(rows, periods)])
 
 
 def percent_change(series, periods=1):
     rows = _rows(series)
     _integer(periods, 'periods', 1, MAX_ROWS)
     values = []
-    for i, row in enumerate(rows):
-        old = rows[i-periods]['value'] if i >= periods else None
-        value = row['value']
+    for old, value in _shifted_values(rows, periods):
         if old is None or old == 0 or value is None:
             values.append(None)
         else:
@@ -195,27 +218,13 @@ def interpolate(series):
 def forward_fill(series, max_gap):
     rows = _rows(series)
     _integer(max_gap, 'max_gap', 0, 2**32-1)
-    previous = None
-    values = []
-    for row in rows:
-        if row['value'] is not None:
-            previous = row
-        values.append(row['value'] if row['value'] is not None else
-                      (previous['value'] if previous is not None and row['tick']-previous['tick'] <= max_gap else None))
-    return _out(rows, values)
+    return _out(rows, _fill(rows, max_gap))
 
 
 def backward_fill(series, max_gap):
     rows = _rows(series)
     _integer(max_gap, 'max_gap', 0, 2**32-1)
-    following, values = None, [None]*len(rows)
-    for i in range(len(rows)-1, -1, -1):
-        row = rows[i]
-        if row['value'] is not None:
-            following = row
-        values[i] = row['value'] if row['value'] is not None else (
-            following['value'] if following is not None and following['tick']-row['tick'] <= max_gap else None)
-    return _out(rows, values)
+    return _out(rows, _fill(rows, max_gap, backward=True))
 
 
 def resample_last(series, ticks, max_gap):
@@ -323,11 +332,10 @@ def linear_trend(series):
 def first_passage(series, threshold, direction='above'):
     rows = _rows(series)
     threshold = _number(threshold, 'threshold')
-    if direction not in ('above', 'below'):
-        raise ValueError('direction must be above or below')
+    matches_threshold = _threshold_predicate(threshold, direction)
     for row in rows:
         value = row['value']
-        if value is not None and (value >= threshold if direction == 'above' else value <= threshold):
+        if matches_threshold(value):
             return row
     return None
 
@@ -335,12 +343,11 @@ def first_passage(series, threshold, direction='above'):
 def longest_run(series, threshold, direction='above'):
     rows = _rows(series)
     threshold = _number(threshold, 'threshold')
-    if direction not in ('above', 'below'):
-        raise ValueError('direction must be above or below')
+    matches_threshold = _threshold_predicate(threshold, direction)
     best, current, start = None, 0, None
     for row in rows:
         value = row['value']
-        matches = value is not None and (value >= threshold if direction == 'above' else value <= threshold)
+        matches = matches_threshold(value)
         if not matches:
             current, start = 0, None
             continue
