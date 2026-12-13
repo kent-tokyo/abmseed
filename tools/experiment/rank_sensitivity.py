@@ -5,10 +5,10 @@ or fewer than two valid candidates yields a null correlation. These marginal
 correlations are exploratory and cannot quantify parameter interactions.
 """
 import json
-import math
 import statistics
 import sys
 from .digest import load_json
+from .validation import finite_number
 
 
 def ranks(values):
@@ -30,13 +30,13 @@ def summarize(scored):
     for item in scored['scores']:
         value = item['mean_absolute_error']
         if value is None: continue
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        if not finite_number(value) or value < 0:
             raise ValueError('invalid score')
         valid.append(item)
     result = {}
     for name in ('density', 'threshold'):
         params = [item['parameters'][name] for item in valid]
-        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in params):
+        if any(not finite_number(x) for x in params):
             raise ValueError('invalid parameter')
         errors = [item['mean_absolute_error'] for item in valid]
         if len(valid) < 2 or len(set(params)) < 2 or len(set(errors)) < 2:

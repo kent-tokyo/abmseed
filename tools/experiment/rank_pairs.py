@@ -6,14 +6,14 @@ These are exploratory selections, not confidence intervals or significance tests
 """
 import argparse
 import json
-import math
 import sys
 from .digest import load_json
+from .validation import finite_number
 import abmseed
 
 
 def select(comparison, limit):
-    if limit < 1:
+    if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
     if comparison["version"] != abmseed.__version__:
         raise ValueError("comparison engine version differs from installed version")
@@ -21,7 +21,7 @@ def select(comparison, limit):
     for pair in comparison["pairs"]:
         value = pair["delta"]
         if value is not None:
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            if not finite_number(value):
                 raise ValueError("delta must be finite or null")
             eligible.append(pair)
     eligible.sort(key=lambda p: -abs(p["delta"]))

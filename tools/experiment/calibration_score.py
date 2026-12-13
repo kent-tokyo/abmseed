@@ -9,10 +9,11 @@ import json
 import math
 import sys
 from .digest import load_json
+from .validation import finite_number
 
 
 def score(evaluation, observed):
-    if isinstance(observed, bool) or not isinstance(observed, (int, float)) or not math.isfinite(observed) or not 0 <= observed <= 1:
+    if not finite_number(observed) or not 0 <= observed <= 1:
         raise ValueError('observed share must be finite and between 0 and 1')
     if type(evaluation['format_version']) is not int or evaluation['format_version'] != 1 or not isinstance(evaluation['seeds'], list) or not evaluation['seeds']:
         raise ValueError('invalid evaluation')
@@ -38,7 +39,7 @@ def score(evaluation, observed):
             value = row['statistics']['same_neighbor_share']
             if value is None:
                 continue
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
+            if not finite_number(value) or not 0 <= value <= 1:
                 raise ValueError('neighbor share is invalid')
             errors.append(abs(value - observed))
         scored.append({'index': candidate['index'], 'parameters': copy.deepcopy(candidate['parameters']),
