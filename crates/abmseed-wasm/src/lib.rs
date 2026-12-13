@@ -1,7 +1,6 @@
 //! Use bigint for seeds, Uint8Array for grids, BigUint64Array for seed lists.
 use abmseed_models as m;
 use m::Model;
-use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
 /// Draw a reproducible 64-bit value for a seed, tick, agent, and stream.
@@ -22,98 +21,11 @@ pub fn random_sample(
     m::sample_checked(seed, tick, agent, stream, bound).map_err(String::from)
 }
 
-/// Incremental mean and variance of finite observations.
-#[wasm_bindgen]
-pub struct OnlineStatistics(m::OnlineStatistics);
-
-#[wasm_bindgen]
-impl OnlineStatistics {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self(m::OnlineStatistics::new())
-    }
-    pub fn push(&mut self, observation: f64) -> Result<(), String> {
-        Ok(self.0.push(observation)?)
-    }
-    #[wasm_bindgen(getter)]
-    pub fn count(&self) -> u64 {
-        self.0.count()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn mean(&self) -> Option<f64> {
-        self.0.mean()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn population_variance(&self) -> Option<f64> {
-        self.0.population_variance()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn sample_variance(&self) -> Option<f64> {
-        self.0.sample_variance()
-    }
-}
-impl Default for OnlineStatistics {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Return paired bias, MAE, and RMSE as JSON.
-#[wasm_bindgen]
-pub fn error_metrics(simulated: Vec<f64>, observed: Vec<f64>) -> Result<String, String> {
-    let result = m::error_metrics(&simulated, &observed)?;
-    Ok(
-        serde_json::json!({"count": result.count, "bias": result.bias,
-        "mae": result.mae, "rmse": result.rmse})
-        .to_string(),
-    )
-}
-
-/// Return weighted bias, MAE, and RMSE for paired observations as JSON.
-#[wasm_bindgen]
-pub fn weighted_error_metrics(
-    simulated: Vec<f64>,
-    observed: Vec<f64>,
-    weights: Vec<f64>,
-) -> Result<String, String> {
-    let result = m::weighted_error_metrics(&simulated, &observed, &weights)?;
-    Ok(
-        serde_json::json!({"count": result.count, "bias": result.bias,
-        "mae": result.mae, "rmse": result.rmse})
-        .to_string(),
-    )
-}
-
-/// Bootstrap matched treatment-minus-baseline differences, returning JSON.
-#[wasm_bindgen]
-pub fn paired_bootstrap(
-    baseline: Vec<f64>,
-    treatment: Vec<f64>,
-    seed: u64,
-    confidence: f64,
-    resamples: u32,
-) -> Result<String, String> {
-    let result = m::paired_bootstrap_interval(&baseline, &treatment, seed, confidence, resamples)
-        .ok_or("invalid paired observations or bootstrap settings")?;
-    Ok(
-        serde_json::json!({"mean": result.mean, "lower": result.lower, "upper": result.upper,
-        "observations": result.observations, "confidence": result.confidence,
-        "resamples": result.resamples, "seed": seed.to_string()})
-        .to_string(),
-    )
-}
-
-/// Sample quantiles using linear interpolation at rank p * (n - 1).
-#[wasm_bindgen]
-pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {
-    Ok(m::quantiles(&values, &probabilities)?)
-}
-
-/// Compute Pearson correlation of two matched finite series.
-#[wasm_bindgen]
-pub fn pearson_correlation(left: Vec<f64>, right: Vec<f64>) -> Result<f64, String> {
-    m::pearson_correlation(&left, &right).ok_or_else(|| "invalid or constant paired series".into())
-}
+mod statistics;
+pub use statistics::{
+    OnlineStatistics, error_metrics, paired_bootstrap, paired_effect_size, pearson_correlation,
+    quantiles, weighted_error_metrics,
+};
 
 /// Lazily enumerate numeric parameter axes supplied as a JSON array of arrays.
 #[wasm_bindgen]
@@ -136,61 +48,8 @@ impl ParameterGrid {
 mod parameters;
 pub use parameters::{OneAtATime, grid_search, rank_grid};
 
-/// Ordered string-payload events with queue-local cancellation IDs.
-#[wasm_bindgen]
-pub struct EventQueue {
-    queue: m::Schedule<(u64, String)>,
-    tickets: HashMap<u64, m::Ticket>,
-    next_id: u64,
-}
-#[wasm_bindgen]
-impl EventQueue {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self {
-            queue: m::Schedule::default(),
-            tickets: HashMap::new(),
-            next_id: 0,
-        }
-    }
-    pub fn schedule(&mut self, time: u64, priority: u16, payload: String) -> Result<u64, String> {
-        let id = self.next_id;
-        let next_id = id.checked_add(1).ok_or("event ID overflow")?;
-        let ticket = self.queue.schedule(time, priority, (id, payload))?;
-        self.tickets.insert(id, ticket);
-        self.next_id = next_id;
-        Ok(id)
-    }
-    pub fn cancel(&mut self, id: u64) -> Option<String> {
-        let ticket = self.tickets.remove(&id)?;
-        self.queue.cancel(ticket).map(|(_, payload)| payload)
-    }
-    /// Return a JSON event or undefined without removing it.
-    pub fn peek(&self) -> Option<String> {
-        self.queue.peek().map(|(time, priority, (id, payload))|
-            serde_json::json!({"time": time.to_string(), "priority": priority, "id": id.to_string(), "payload": payload}).to_string())
-    }
-    /// Remove the next event and advance queue time.
-    pub fn pop(&mut self) -> Option<String> {
-        let priority = self.queue.peek()?.1;
-        let (time, (id, payload)) = self.queue.pop()?;
-        self.tickets.remove(&id);
-        Some(serde_json::json!({"time": time.to_string(), "priority": priority, "id": id.to_string(), "payload": payload}).to_string())
-    }
-    #[wasm_bindgen(getter)]
-    pub fn now(&self) -> u64 {
-        self.queue.now()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn length(&self) -> usize {
-        self.queue.len()
-    }
-}
-impl Default for EventQueue {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+mod events;
+pub use events::EventQueue;
 
 mod spatial;
 pub use spatial::{DirectedGraph, Graph, PeriodicGrid, PeriodicSpace2D};
@@ -211,17 +70,6 @@ pub fn random_samples(
     bound: u32,
 ) -> Result<Vec<u32>, String> {
     m::sample_many(seed, tick, &agents, stream, bound).map_err(String::from)
-}
-
-/// Return Cohen's dz for matched treatment-minus-baseline differences as JSON.
-#[wasm_bindgen]
-pub fn paired_effect_size(baseline: Vec<f64>, treatment: Vec<f64>) -> Result<String, String> {
-    let result =
-        m::paired_effect_size(&baseline, &treatment).ok_or("invalid pairs or zero variance")?;
-    Ok(serde_json::json!({"observations": result.observations,
-        "mean_difference": result.mean_difference, "sample_stddev": result.sample_stddev,
-        "cohen_dz": result.cohen_dz})
-    .to_string())
 }
 
 #[wasm_bindgen]
@@ -326,72 +174,8 @@ pub fn compare(
         steps,
     )?))
 }
-#[wasm_bindgen]
-pub fn exchange(population: u32, minimum: u64, seed: u64, steps: u32) -> Result<String, String> {
-    Ok(m::json(
-        &m::Exchange::new(population, minimum, seed)?.run(steps),
-    ))
-}
-
-#[wasm_bindgen]
-pub struct Exchange(m::Exchange);
-
-#[wasm_bindgen]
-impl Exchange {
-    #[wasm_bindgen(constructor)]
-    pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Exchange, String> {
-        Ok(Self(m::Exchange::new(population, minimum, seed)?))
-    }
-    pub fn step(&mut self, steps: u32) -> String {
-        m::json(&self.0.run(steps))
-    }
-    pub fn balances(&self) -> Vec<u64> {
-        self.0.balances().to_vec()
-    }
-    pub fn checkpoint(&self) -> String {
-        m::json(&self.0.checkpoint())
-    }
-    pub fn from_checkpoint(checkpoint: &str) -> Result<Exchange, String> {
-        let checkpoint: m::ExchangeCheckpoint =
-            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
-        Ok(Self(m::Exchange::from_checkpoint(checkpoint)?))
-    }
-}
-#[wasm_bindgen]
-pub fn market(buyers: u32, stock: u32, seed: u64, events: u32) -> Result<String, String> {
-    Ok(m::json(
-        &m::Market::new(buyers, stock, seed)?.run_events(events)?,
-    ))
-}
-
-/// Stateful market with scheduled restocks and individual event processing.
-#[wasm_bindgen]
-pub struct Market(m::Market);
-#[wasm_bindgen]
-impl Market {
-    #[wasm_bindgen(constructor)]
-    pub fn new(buyers: u32, stock: u32, seed: u64) -> Result<Market, String> {
-        Ok(Self(m::Market::new(buyers, stock, seed)?))
-    }
-    pub fn restock(&mut self, time: u64, quantity: u32) -> Result<(), String> {
-        self.0.restock(time, quantity)?;
-        Ok(())
-    }
-    pub fn leave(&mut self, id: u32) -> bool {
-        self.0.leave(id)
-    }
-    /// Return a JSON event with its time as a decimal string, or JSON null.
-    pub fn next_event(&mut self) -> Result<String, String> {
-        let event = self
-            .0
-            .next_event()?
-            .map(|(time, event)| serde_json::json!({"time": time.to_string(), "event": event}));
-        Ok(m::json(&event))
-    }
-    pub fn run_events(&mut self, limit: u32) -> Result<String, String> {
-        Ok(m::json(&self.0.run_events(limit)?))
-    }
-}
+mod economy;
+pub use economy::{Exchange, Market, exchange, market};
 
 #[wasm_bindgen]
 pub struct Flock(m::Flock);
@@ -466,77 +250,11 @@ impl Flock {
             .collect())
     }
 }
-#[wasm_bindgen]
-pub fn create_record(
-    width: u32,
-    height: u32,
-    density: u32,
-    thresholds: Vec<u8>,
-    seed: u64,
-    steps: u32,
-) -> Result<String, String> {
-    let thresholds = thresholds
-        .try_into()
-        .map_err(|_| "expected two thresholds")?;
-    Ok(m::json(&m::ExperimentRecord::new(
-        width,
-        height,
-        pct(density)?,
-        thresholds,
-        seed,
-        steps,
-    )?))
-}
-#[wasm_bindgen]
-pub fn replay_record(record: &str) -> Result<String, String> {
-    let record: m::ExperimentRecord = serde_json::from_str(record).map_err(|e| e.to_string())?;
-    Ok(m::json(&record.replay()?))
-}
-
-/// Attach caller-supplied source provenance to a JSON experiment record.
-#[wasm_bindgen]
-pub fn create_envelope(record: &str, revision: String, dirty: bool) -> Result<String, String> {
-    let record: m::ExperimentRecord =
-        serde_json::from_str(record).map_err(|error| error.to_string())?;
-    Ok(m::json(&m::ExperimentEnvelope::new(
-        record, revision, dirty,
-    )?))
-}
-
-/// Replay a JSON envelope after validating its format and revision syntax.
-#[wasm_bindgen]
-pub fn replay_envelope(envelope: &str) -> Result<String, String> {
-    let envelope: m::ExperimentEnvelope =
-        serde_json::from_str(envelope).map_err(|error| error.to_string())?;
-    Ok(m::json(&envelope.replay()?))
-}
+mod records;
+pub use records::{create_envelope, create_record, replay_envelope, replay_record};
 
 #[cfg(feature = "demo")]
 mod demo;
 
-#[wasm_bindgen]
-pub struct Crowd(m::Crowd);
-#[wasm_bindgen]
-impl Crowd {
-    #[wasm_bindgen(constructor)]
-    pub fn new(config_json: &str, people_json: &str) -> Result<Self, String> {
-        let config = serde_json::from_str(config_json).map_err(|err| err.to_string())?;
-        let people = serde_json::from_str(people_json).map_err(|err| err.to_string())?;
-        Ok(Self(m::Crowd::new(config, people)?))
-    }
-    pub fn step(&mut self, steps: u32) -> String {
-        m::json(&self.0.run(steps))
-    }
-    /// JSON statistics after each completed step.
-    pub fn step_series(&mut self, steps: u32) -> String {
-        m::observed_json(&mut self.0, steps)
-    }
-
-    /// Return JSON pairs of relative step and statistics at each interval.
-    pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
-        m::sampled_json(&mut self.0, steps, interval).map_err(String::from)
-    }
-    pub fn snapshot(&self) -> String {
-        m::json(&self.0.snapshot())
-    }
-}
+mod crowd;
+pub use crowd::Crowd;

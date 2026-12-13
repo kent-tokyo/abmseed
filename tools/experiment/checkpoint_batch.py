@@ -6,9 +6,9 @@ Its digest detects changes but does not authenticate the source or the binary.
 
 import copy
 import csv
-import json
 import math
 import sys
+from .cli_output import write_json
 from .checkpoint_steps import check_tick_advance
 from . import (
     checkpoint_compare,
@@ -462,8 +462,7 @@ def main():
     else:
         write_csv(data, sys.stdout)
         return
-    json.dump(result, sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write("\n")
+    write_json(result, sys.stdout)
 
 
 if __name__ == "__main__":

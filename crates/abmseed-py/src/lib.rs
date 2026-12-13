@@ -6,7 +6,6 @@ use pyo3::{
     exceptions::{PyRuntimeError, PyValueError},
     prelude::*,
 };
-use std::collections::HashMap;
 fn value<T>(r: Result<T, &'static str>) -> PyResult<T> {
     r.map_err(PyValueError::new_err)
 }
@@ -55,58 +54,8 @@ impl ParameterGrid {
 mod parameters;
 use parameters::{OneAtATime, grid_search, rank_grid};
 
-/// Ordered events with queue-local cancellation IDs and string payloads.
-#[pyclass(module = "abmseed")]
-struct EventQueue {
-    queue: m::Schedule<(u64, String)>,
-    tickets: HashMap<u64, m::Ticket>,
-    next_id: u64,
-}
-#[pymethods]
-impl EventQueue {
-    #[new]
-    fn new() -> Self {
-        Self {
-            queue: m::Schedule::default(),
-            tickets: HashMap::new(),
-            next_id: 0,
-        }
-    }
-    fn schedule(&mut self, time: u64, priority: u16, payload: String) -> PyResult<u64> {
-        let id = self.next_id;
-        let next_id = id
-            .checked_add(1)
-            .ok_or_else(|| PyValueError::new_err("event ID overflow"))?;
-        let ticket = value(self.queue.schedule(time, priority, (id, payload)))?;
-        self.tickets.insert(id, ticket);
-        self.next_id = next_id;
-        Ok(id)
-    }
-    fn cancel(&mut self, id: u64) -> Option<String> {
-        let ticket = self.tickets.remove(&id)?;
-        self.queue.cancel(ticket).map(|(_, payload)| payload)
-    }
-    /// Return (time, priority, ID, payload) without removing the event.
-    fn peek(&self) -> Option<(u64, u16, u64, String)> {
-        self.queue
-            .peek()
-            .map(|(time, priority, (id, payload))| (time, priority, *id, payload.clone()))
-    }
-    /// Remove the next event and advance the queue time.
-    fn pop(&mut self) -> Option<(u64, u16, u64, String)> {
-        let priority = self.queue.peek()?.1;
-        let (time, (id, payload)) = self.queue.pop()?;
-        self.tickets.remove(&id);
-        Some((time, priority, id, payload))
-    }
-    #[getter]
-    fn now(&self) -> u64 {
-        self.queue.now()
-    }
-    fn __len__(&self) -> usize {
-        self.queue.len()
-    }
-}
+mod events;
+use events::EventQueue;
 
 mod spatial;
 use spatial::{DirectedGraph, Graph, PeriodicGrid, PeriodicSpace2D};
@@ -142,125 +91,11 @@ fn random_samples(
     value(py.detach(|| m::sample_many(seed, tick, &agents, stream, bound)))
 }
 
-/// Incrementally compute the mean and variance of finite observations.
-#[pyclass(module = "abmseed")]
-struct OnlineStatistics(m::OnlineStatistics);
-
-#[pymethods]
-impl OnlineStatistics {
-    #[new]
-    fn new() -> Self {
-        Self(m::OnlineStatistics::new())
-    }
-    fn push(&mut self, observation: f64) -> PyResult<()> {
-        value(self.0.push(observation))
-    }
-    #[getter]
-    fn count(&self) -> u64 {
-        self.0.count()
-    }
-    #[getter]
-    fn mean(&self) -> Option<f64> {
-        self.0.mean()
-    }
-    #[getter]
-    fn population_variance(&self) -> Option<f64> {
-        self.0.population_variance()
-    }
-    #[getter]
-    fn sample_variance(&self) -> Option<f64> {
-        self.0.sample_variance()
-    }
-}
-
-/// Compare paired simulated and observed values using bias, MAE, and RMSE.
-#[pyfunction]
-fn error_metrics(
-    py: Python<'_>,
-    simulated: Vec<f64>,
-    observed: Vec<f64>,
-) -> PyResult<Bound<'_, PyAny>> {
-    let result = value(py.detach(|| m::error_metrics(&simulated, &observed)))?;
-    decoded(
-        py,
-        serde_json::json!({"count": result.count, "bias": result.bias,
-        "mae": result.mae, "rmse": result.rmse})
-        .to_string(),
-    )
-}
-
-/// Bootstrap matched treatment-minus-baseline differences.
-#[pyfunction]
-fn paired_bootstrap(
-    py: Python<'_>,
-    baseline: Vec<f64>,
-    treatment: Vec<f64>,
-    seed: u64,
-    confidence: f64,
-    resamples: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    let result = py
-        .detach(|| m::paired_bootstrap_interval(&baseline, &treatment, seed, confidence, resamples))
-        .ok_or_else(|| {
-            PyValueError::new_err("invalid paired observations or bootstrap settings")
-        })?;
-    decoded(
-        py,
-        serde_json::json!({"mean": result.mean, "lower": result.lower, "upper": result.upper,
-        "observations": result.observations, "confidence": result.confidence,
-        "resamples": result.resamples, "seed": seed.to_string()})
-        .to_string(),
-    )
-}
-
-/// Compute Cohen's dz for matched treatment-minus-baseline differences.
-#[pyfunction]
-fn paired_effect_size(
-    py: Python<'_>,
-    baseline: Vec<f64>,
-    treatment: Vec<f64>,
-) -> PyResult<Bound<'_, PyAny>> {
-    let result = py
-        .detach(|| m::paired_effect_size(&baseline, &treatment))
-        .ok_or_else(|| PyValueError::new_err("invalid pairs or zero variance"))?;
-    decoded(
-        py,
-        serde_json::json!({"observations": result.observations,
-        "mean_difference": result.mean_difference, "sample_stddev": result.sample_stddev,
-        "cohen_dz": result.cohen_dz})
-        .to_string(),
-    )
-}
-
-/// Compare paired observations using weighted bias, MAE, and RMSE.
-#[pyfunction]
-fn weighted_error_metrics(
-    py: Python<'_>,
-    simulated: Vec<f64>,
-    observed: Vec<f64>,
-    weights: Vec<f64>,
-) -> PyResult<Bound<'_, PyAny>> {
-    let result = value(py.detach(|| m::weighted_error_metrics(&simulated, &observed, &weights)))?;
-    decoded(
-        py,
-        serde_json::json!({"count": result.count, "bias": result.bias,
-        "mae": result.mae, "rmse": result.rmse})
-        .to_string(),
-    )
-}
-
-/// Sample quantiles using linear interpolation at rank p * (n - 1).
-#[pyfunction]
-fn quantiles(py: Python<'_>, values: Vec<f64>, probabilities: Vec<f64>) -> PyResult<Vec<f64>> {
-    value(py.detach(|| m::quantiles(&values, &probabilities)))
-}
-
-/// Compute Pearson correlation of two matched finite series.
-#[pyfunction]
-fn pearson_correlation(py: Python<'_>, left: Vec<f64>, right: Vec<f64>) -> PyResult<f64> {
-    py.detach(|| m::pearson_correlation(&left, &right))
-        .ok_or_else(|| PyValueError::new_err("invalid or constant paired series"))
-}
+mod statistics;
+use statistics::{
+    OnlineStatistics, error_metrics, paired_bootstrap, paired_effect_size, pearson_correlation,
+    quantiles, weighted_error_metrics,
+};
 
 #[pyclass(module = "abmseed")]
 struct Schelling(m::Schelling);
@@ -432,110 +267,9 @@ fn bootstrap_mean(
         .to_string(),
     )
 }
-#[pyfunction]
-fn exchange(
-    py: Python<'_>,
-    population: u32,
-    minimum: u64,
-    seed: u64,
-    steps: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    let mut e = value(m::Exchange::new(population, minimum, seed))?;
-    decoded(py, m::json(&py.detach(|| e.run(steps))))
-}
+mod economy;
+use economy::{Exchange, Market, exchange, exchange_batch, market};
 
-#[pyclass(module = "abmseed")]
-struct Exchange(m::Exchange);
-
-#[pymethods]
-impl Exchange {
-    #[new]
-    fn new(population: u32, minimum: u64, seed: u64) -> PyResult<Self> {
-        Ok(Self(value(m::Exchange::new(population, minimum, seed))?))
-    }
-    fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
-    }
-    fn balances(&self) -> Vec<u64> {
-        self.0.balances().to_vec()
-    }
-    fn checkpoint<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, m::json(&self.0.checkpoint()))
-    }
-    #[staticmethod]
-    fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let json: String = checkpoint
-            .py()
-            .import("json")?
-            .call_method1("dumps", (checkpoint,))?
-            .extract()?;
-        let checkpoint: m::ExchangeCheckpoint = serde_json::from_str(&json)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
-        Ok(Self(value(m::Exchange::from_checkpoint(checkpoint))?))
-    }
-}
-
-/// Run independent exchange simulations for each seed in input order.
-#[pyfunction]
-fn exchange_batch(
-    py: Python<'_>,
-    population: u32,
-    minimum: u64,
-    seeds: Vec<u64>,
-    steps: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    let results = value(py.detach(|| {
-        m::sweep(&seeds, |seed| {
-            let mut model = m::Exchange::new(population, minimum, seed)?;
-            Ok((seed.to_string(), model.run(steps)))
-        })
-        .into_iter()
-        .collect::<Result<Vec<_>, &'static str>>()
-    }))?;
-    decoded(py, m::json(&results))
-}
-#[pyfunction]
-fn market(
-    py: Python<'_>,
-    buyers: u32,
-    stock: u32,
-    seed: u64,
-    events: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    decoded(
-        py,
-        m::json(&value(py.detach(|| {
-            m::Market::new(buyers, stock, seed)?.run_events(events)
-        }))?),
-    )
-}
-
-/// Stateful market with scheduled restocks and individual event processing.
-#[pyclass(module = "abmseed")]
-struct Market(m::Market);
-#[pymethods]
-impl Market {
-    #[new]
-    fn new(buyers: u32, stock: u32, seed: u64) -> PyResult<Self> {
-        Ok(Self(value(m::Market::new(buyers, stock, seed))?))
-    }
-    fn restock(&mut self, time: u64, quantity: u32) -> PyResult<()> {
-        value(self.0.restock(time, quantity))?;
-        Ok(())
-    }
-    fn leave(&mut self, id: u32) -> bool {
-        self.0.leave(id)
-    }
-    fn next_event<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let event = value(self.0.next_event())?
-            .map(|(time, event)| serde_json::json!({"time": time.to_string(), "event": event}));
-        decoded(py, m::json(&event))
-    }
-    fn run_events<'py>(&mut self, py: Python<'py>, limit: u32) -> PyResult<Bound<'py, PyAny>> {
-        let stats = value(py.detach(|| self.0.run_events(limit)))?;
-        decoded(py, m::json(&stats))
-    }
-}
 #[pyclass(module = "abmseed")]
 struct Flock(m::Flock);
 #[pymethods]
@@ -609,54 +343,8 @@ impl Flock {
             .ok_or_else(|| PyValueError::new_err("invalid boid id"))
     }
 }
-#[pyfunction]
-fn create_record(
-    py: Python<'_>,
-    width: u32,
-    height: u32,
-    density: u8,
-    thresholds: [u8; 2],
-    seed: u64,
-    steps: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    decoded(
-        py,
-        m::json(&value(m::ExperimentRecord::new(
-            width, height, density, thresholds, seed, steps,
-        ))?),
-    )
-}
-#[pyfunction]
-fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (record,))?
-        .extract()?;
-    let record: m::ExperimentRecord =
-        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
-    let result = value(py.detach(|| record.replay()))?;
-    decoded(py, m::json(&result))
-}
-
-/// Attach caller-supplied source provenance to an experiment record.
-#[pyfunction]
-fn create_envelope<'py>(
-    py: Python<'py>,
-    record: &Bound<'py, PyAny>,
-    revision: String,
-    dirty: bool,
-) -> PyResult<Bound<'py, PyAny>> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (record,))?
-        .extract()?;
-    let record: m::ExperimentRecord =
-        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
-    decoded(
-        py,
-        m::json(&value(m::ExperimentEnvelope::new(record, revision, dirty))?),
-    )
-}
+mod records;
+use records::{create_envelope, create_record, replay_record};
 
 /// Replay an envelope after validating its format and source revision syntax.
 #[pyfunction]
@@ -673,50 +361,8 @@ fn replay_envelope<'py>(
     let result = value(py.detach(|| envelope.replay()))?;
     decoded(py, m::json(&result))
 }
-#[pyclass(module = "abmseed")]
-struct Crowd(m::Crowd);
-#[pymethods]
-impl Crowd {
-    #[new]
-    fn new(config_json: &str, people_json: &str) -> PyResult<Self> {
-        let config = serde_json::from_str(config_json)
-            .map_err(|err| PyValueError::new_err(err.to_string()))?;
-        let people = serde_json::from_str(people_json)
-            .map_err(|err| PyValueError::new_err(err.to_string()))?;
-        Ok(Self(value(m::Crowd::new(config, people))?))
-    }
-    /// Create a crowd from Python dictionaries and lists.
-    #[staticmethod]
-    fn from_data(config: &Bound<'_, PyAny>, people: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let json = config.py().import("json")?;
-        let config_json: String = json.call_method1("dumps", (config,))?.extract()?;
-        let people_json: String = json.call_method1("dumps", (people,))?.extract()?;
-        Self::new(&config_json, &people_json)
-    }
-    fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
-    }
-    /// Return statistics after each completed step.
-    fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
-    }
-
-    /// Return [relative step, statistics] at each observation interval.
-    fn step_sampled<'py>(
-        &mut self,
-        py: Python<'py>,
-        steps: u32,
-        interval: u32,
-    ) -> PyResult<Bound<'py, PyAny>> {
-        decoded(
-            py,
-            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
-        )
-    }
-    fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, m::json(&self.0.snapshot()))
-    }
-}
+mod crowd;
+use crowd::Crowd;
 
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {

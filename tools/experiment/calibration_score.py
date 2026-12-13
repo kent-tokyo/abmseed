@@ -5,9 +5,9 @@ with any undefined share has a null score and reports its valid/total counts.
 This is one aggregate target, not validation against individual observations.
 """
 import copy
-import json
 import math
 import sys
+from .cli_output import write_json
 from .record_version import is_version_one
 from .digest import load_json
 from .validation import finite_number
@@ -51,8 +51,7 @@ def score(evaluation, observed):
 
 def main():
     spec = load_json(sys.stdin)
-    json.dump(score(spec['evaluation'], spec['observed_share']), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(score(spec['evaluation'], spec['observed_share']), sys.stdout)
 
 
 if __name__ == '__main__': main()

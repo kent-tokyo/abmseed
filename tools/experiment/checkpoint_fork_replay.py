@@ -3,8 +3,8 @@
 Replay checks agreement with the installed engine. Digests detect accidental
 changes and do not authenticate the original author or binary.
 """
-import json
 import sys
+from .cli_output import write_json
 from .record_version import is_version_one
 from .checkpoint_divergence import find
 from .checkpoint_fork_record import inspect
@@ -40,8 +40,7 @@ def main():
         raise SystemExit('usage: python -m tools.experiment.checkpoint_fork_replay create|check')
     data=load_json(sys.stdin)
     result=create(data['fork_record'],data['steps']) if sys.argv[1]=='create' else check(data)
-    json.dump(result,sys.stdout,indent=2,allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(result, sys.stdout)
 
 
 if __name__ == '__main__': main()

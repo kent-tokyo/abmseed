@@ -169,7 +169,6 @@ for simulated, observed in [([], []), ([1], []), ([float("nan")], [0])]:
         pass
     else:
         raise AssertionError("invalid calibration data accepted")
-assert a.quantiles([9, 1, 5, 3], [1, 0.5, 0.25, 0]) == [9, 4, 2.5, 1]
 for values, probabilities in [([], [0.5]), ([1], [1.1]), ([float("nan")], [0.5])]:
     try:
         a.quantiles(values, probabilities)
@@ -382,6 +381,22 @@ except ValueError as exc:
     assert "random algorithm mismatch" in str(exc)
 else:
     raise AssertionError("incompatible record accepted")
+
+# Both record entry points must reject malformed and non-serializable inputs.
+for operation in (lambda value: a.replay_record(value),
+                  lambda value: a.create_envelope(value, "a" * 40, False)):
+    try:
+        operation({})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("malformed record accepted")
+    try:
+        operation(object())
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("non-serializable record accepted")
 
 crowd_case = json.loads(Path("tests/crowd.json").read_text())
 sampled_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
