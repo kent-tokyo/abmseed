@@ -2,7 +2,7 @@
 
 English · [日本語](README_ja.md)
 
-abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is still evolving. Build the packages from source using the instructions below.
+abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is still evolving.
 
 On macOS arm64, abmseed ran a 256×256 Schelling segregation model for 100 steps in 23.3 ms, compared with 299.8 ms for krABMaga 0.6.2. Both timings are medians from serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 
@@ -48,7 +48,14 @@ Run the synchronous network model with `cargo run -p abmseed --example network_d
 
 ## Python
 
-Use Python 3.10 or later and maturin. Install the wheel in a virtual environment.
+Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
+
+```sh
+python -m pip install abmseed
+python -c "import abmseed; abmseed.self_check()"
+```
+
+To build the wheel from source, install maturin and run the following commands.
 
 ```sh
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
