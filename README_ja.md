@@ -2,7 +2,7 @@
 
 [English](README.md) · 日本語
 
-経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。レジストリには未公開です。
+経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。
 
 macOS arm64でkrABMaga 0.6.2と同じ256×256の分居モデルを100ステップ実行したところ、直列の中央値はabmseed 23.3 ms、krABMaga 299.8 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
 
@@ -48,7 +48,14 @@ fn main() -> Result<(), &'static str> {
 
 ## Pythonからの利用
 
-Python 3.10以降とmaturinを使います。開発用の仮想環境にインストールしてください。
+Python 3.10 以降を使います。仮想環境内で PyPI からインストールします。
+
+```sh
+python -m pip install abmseed
+python -c "import abmseed; abmseed.self_check()"
+```
+
+ソースから wheel をビルドする場合は、maturin をインストールして次のコマンドを実行します。
 
 ```sh
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
