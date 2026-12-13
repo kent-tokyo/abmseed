@@ -37,6 +37,20 @@ def _edge(edges, a, b):
     edges.add((min(a, b), max(a, b)))
 
 
+def _path_edges(nodes, *, closed=False):
+    """Create normalized edges along a sequence, optionally closing the path."""
+    edges = {(min(a, b), max(a, b)) for a, b in zip(nodes, nodes[1:])}
+    if closed:
+        a, b = nodes[-1], nodes[0]
+        edges.add((min(a, b), max(a, b)))
+    return edges
+
+
+def _clique_edges(nodes):
+    """Create normalized edges for every pair in an ordered node sequence."""
+    return {(a, b) for i, a in enumerate(nodes) for b in nodes[i + 1:]}
+
+
 def _seed(seed):
     return _int(seed, 'seed', 0, 2**64 - 1)
 
@@ -60,20 +74,18 @@ def empty(n):
 
 def path(n):
     _int(n, 'n')
-    return _snapshot(n, {(i, i + 1) for i in range(n - 1)})
+    return _snapshot(n, _path_edges(range(n)))
 
 
 def cycle(n):
     _int(n, 'n', 3)
-    edges = {(i, i + 1) for i in range(n - 1)}
-    _edge(edges, 0, n - 1)
-    return _snapshot(n, edges)
+    return _snapshot(n, _path_edges(range(n), closed=True))
 
 
 def complete(n):
     _int(n, 'n')
     _budget(n, n * (n - 1) // 2)
-    return _snapshot(n, {(a, b) for a in range(n) for b in range(a + 1, n)})
+    return _snapshot(n, _clique_edges(range(n)))
 
 
 def star(leaves):
@@ -147,19 +159,17 @@ def ladder(rungs):
     n = 2 * rungs
     _budget(n, 3 * rungs - 2)
     edges = {(i, i + rungs) for i in range(rungs)}
-    edges.update((i, i + 1) for i in range(rungs - 1))
-    edges.update((i + rungs, i + rungs + 1) for i in range(rungs - 1))
+    edges.update(_path_edges(range(rungs)))
+    edges.update(_path_edges(range(rungs, n)))
     return _snapshot(n, edges)
 
 
 def circular_ladder(rungs):
     _int(rungs, 'rungs', 3)
     _budget(2 * rungs, 3 * rungs)
-    edges = set()
-    for i in range(rungs):
-        _edge(edges, i, (i + 1) % rungs)
-        _edge(edges, i + rungs, (i + 1) % rungs + rungs)
-        _edge(edges, i, i + rungs)
+    edges = _path_edges(range(rungs), closed=True)
+    edges.update(_path_edges(range(rungs, 2 * rungs), closed=True))
+    edges.update((i, i + rungs) for i in range(rungs))
     return _snapshot(2 * rungs, edges)
 
 
@@ -206,8 +216,8 @@ def barbell(clique_size, bridge_nodes):
     _budget(n, clique_size * (clique_size - 1) + bridge_nodes + 1)
     edges = set()
     for start in (0, clique_size + bridge_nodes):
-        edges.update((a, b) for a in range(start, start + clique_size) for b in range(a + 1, start + clique_size))
-    edges.update((a, a + 1) for a in range(clique_size - 1, clique_size + bridge_nodes))
+        edges.update(_clique_edges(range(start, start + clique_size)))
+    edges.update(_path_edges(range(clique_size - 1, clique_size + bridge_nodes + 1)))
     return _snapshot(n, edges)
 
 
@@ -216,8 +226,8 @@ def lollipop(clique_size, tail_nodes):
     _int(tail_nodes, 'tail_nodes')
     n = clique_size + tail_nodes
     _budget(n, clique_size * (clique_size - 1) // 2 + tail_nodes)
-    edges = {(a, b) for a in range(clique_size) for b in range(a + 1, clique_size)}
-    edges.update((a, a + 1) for a in range(clique_size - 1, n - 1))
+    edges = _clique_edges(range(clique_size))
+    edges.update(_path_edges(range(clique_size - 1, n)))
     return _snapshot(n, edges)
 
 
@@ -229,7 +239,7 @@ def windmill(cliques, clique_size):
     edges = set()
     for group in range(cliques):
         nodes = [0] + list(range(1 + group * (clique_size - 1), 1 + (group + 1) * (clique_size - 1)))
-        edges.update((a, b) for i, a in enumerate(nodes) for b in nodes[i + 1:])
+        edges.update(_clique_edges(nodes))
     return _snapshot(n, edges)
 
 
