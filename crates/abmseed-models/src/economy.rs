@@ -40,22 +40,11 @@ impl Exchange {
     }
 
     pub fn from_checkpoint(checkpoint: ExchangeCheckpoint) -> Result<Self, &'static str> {
-        if checkpoint.format_version != 1 || checkpoint.engine_version != env!("CARGO_PKG_VERSION")
-        {
-            return Err("incompatible checkpoint version");
-        }
-        let minimum = checkpoint
-            .minimum
-            .parse()
-            .map_err(|_| "invalid checkpoint minimum")?;
-        let seed = checkpoint
-            .seed
-            .parse()
-            .map_err(|_| "invalid checkpoint seed")?;
-        let tick = checkpoint
-            .tick
-            .parse()
-            .map_err(|_| "invalid checkpoint tick")?;
+        crate::checkpoint::check_version(checkpoint.format_version, &checkpoint.engine_version)?;
+        let minimum =
+            crate::checkpoint::parse_u64(&checkpoint.minimum, "invalid checkpoint minimum")?;
+        let seed = crate::checkpoint::parse_u64(&checkpoint.seed, "invalid checkpoint seed")?;
+        let tick = crate::checkpoint::parse_u64(&checkpoint.tick, "invalid checkpoint tick")?;
         let population =
             u32::try_from(checkpoint.balances.len()).map_err(|_| "invalid population")?;
         let total = checkpoint
