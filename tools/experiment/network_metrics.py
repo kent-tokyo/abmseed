@@ -17,6 +17,25 @@ def _distances(adjacency):
     return {node: na._bfs(adjacency, node)[0] for node in adjacency}
 
 
+def _directional_adjacency(snapshot, direction):
+    _, out, inc = na._read(snapshot)
+    if direction not in ('out', 'in'):
+        raise ValueError('direction must be out or in')
+    return out if direction == 'out' else inc
+
+
+def _extreme_nodes(snapshot, maximum):
+    rows = eccentricities(snapshot)
+    if not rows or any(row['eccentricity'] is None for row in rows):
+        return None
+    target = (max if maximum else min)(row['eccentricity'] for row in rows)
+    return [row['node'] for row in rows if row['eccentricity'] == target]
+
+
+def _cut(edges, group):
+    return sum(1 for a, b in edges if (a in group) != (b in group))
+
+
 def eccentricities(snapshot):
     _, out, _ = na._read(snapshot)
     distances = _distances(out)
@@ -40,19 +59,11 @@ def diameter(snapshot):
 
 
 def center(snapshot):
-    rows = eccentricities(snapshot)
-    if not rows or any(row['eccentricity'] is None for row in rows):
-        return None
-    target = min(row['eccentricity'] for row in rows)
-    return [row['node'] for row in rows if row['eccentricity'] == target]
+    return _extreme_nodes(snapshot, False)
 
 
 def periphery(snapshot):
-    rows = eccentricities(snapshot)
-    if not rows or any(row['eccentricity'] is None for row in rows):
-        return None
-    target = max(row['eccentricity'] for row in rows)
-    return [row['node'] for row in rows if row['eccentricity'] == target]
+    return _extreme_nodes(snapshot, True)
 
 
 def average_shortest_path(snapshot):
@@ -75,10 +86,7 @@ def global_efficiency(snapshot):
 
 
 def closeness(snapshot, direction='out'):
-    _, out, inc = na._read(snapshot)
-    if direction not in ('out', 'in'):
-        raise ValueError('direction must be out or in')
-    adjacency = out if direction == 'out' else inc
+    adjacency = _directional_adjacency(snapshot, direction)
     n = len(adjacency)
     result = []
     for node, distances in _distances(adjacency).items():
@@ -89,10 +97,7 @@ def closeness(snapshot, direction='out'):
 
 
 def harmonic_closeness(snapshot, direction='out'):
-    _, out, inc = na._read(snapshot)
-    if direction not in ('out', 'in'):
-        raise ValueError('direction must be out or in')
-    adjacency = out if direction == 'out' else inc
+    adjacency = _directional_adjacency(snapshot, direction)
     n = len(adjacency)
     return [{'node': node, 'centrality': math.fsum(1 / d for d in distances.values() if d) / (n - 1) if n > 1 else 0.0}
             for node, distances in _distances(adjacency).items()]
@@ -143,20 +148,14 @@ def edge_betweenness(snapshot):
 
 
 def degree_centrality(snapshot, direction='out'):
-    _, out, inc = na._read(snapshot)
-    if direction not in ('out', 'in'):
-        raise ValueError('direction must be out or in')
-    adjacency = out if direction == 'out' else inc
+    adjacency = _directional_adjacency(snapshot, direction)
     n = len(adjacency)
     return [{'node': node, 'centrality': len(neighbors) / (n - 1) if n > 1 else 0.0}
             for node, neighbors in adjacency.items()]
 
 
 def degree_histogram(snapshot, direction='out'):
-    _, out, inc = na._read(snapshot)
-    if direction not in ('out', 'in'):
-        raise ValueError('direction must be out or in')
-    adjacency = out if direction == 'out' else inc
+    adjacency = _directional_adjacency(snapshot, direction)
     counts = Counter(len(neighbors) for neighbors in adjacency.values())
     return [{'degree': degree, 'count': counts[degree]} for degree in sorted(counts)]
 
@@ -216,14 +215,14 @@ def cut_size(snapshot, nodes):
     value, out, _ = na._read(snapshot)
     na._undirected(value)
     group = _subset(out, nodes)
-    return sum(1 for a, b in value['edges'] if (a in group) != (b in group))
+    return _cut(value['edges'], group)
 
 
 def conductance(snapshot, nodes):
     value, out, _ = na._read(snapshot)
     na._undirected(value)
     group = _subset(out, nodes)
-    cut = sum(1 for a, b in value['edges'] if (a in group) != (b in group))
+    cut = _cut(value['edges'], group)
     volume = sum(len(out[n]) for n in group)
     complement_volume = sum(len(out[n]) for n in out if n not in group)
     denominator = min(volume, complement_volume)

@@ -92,6 +92,20 @@ class NetworkMetrics(unittest.TestCase):
         for row in m.edge_betweenness(cycle):
             self.assertEqual(row['centrality'], 2)
 
+    def test_direction_and_cut_consistency(self):
+        directed = graph(4, [(0, 1), (0, 2), (2, 3)], directed=True)
+        reversed_graph = graph(4, [(1, 0), (2, 0), (3, 2)], directed=True)
+        for operation in (m.closeness, m.harmonic_closeness, m.degree_centrality, m.degree_histogram):
+            with self.subTest(operation=operation.__name__):
+                self.assertEqual(operation(directed, 'in'), operation(reversed_graph, 'out'))
+                with self.assertRaisesRegex(ValueError, 'direction must be out or in'):
+                    operation(directed, 'bad')
+        undirected = graph(4, [(0, 1), (1, 2), (2, 3)])
+        self.assertEqual(m.cut_size(undirected, [0, 1]), m.cut_size(undirected, [2, 3]))
+        self.assertEqual(m.conductance(undirected, [0, 1]), m.conductance(undirected, [2, 3]))
+        self.assertEqual(m.center(undirected), [1, 2])
+        self.assertEqual(m.periphery(undirected), [0, 3])
+
     def test_brandes_against_enumerated_shortest_paths(self):
         # Enumerate all simple paths independently for each pair on every
         # four-node undirected graph, including disconnected and tied cases.
