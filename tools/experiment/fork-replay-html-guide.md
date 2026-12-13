@@ -1,5 +1,7 @@
 # Offline fork replay HTML
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.fork_replay_html` turns a checked Schelling checkpoint fork into one self-contained HTML file. Python runs both simulations and embeds their frames; the browser displays those saved frames and does not run the engine. No network connection or additional package is required to open the result.
 
 The generated replay provides:

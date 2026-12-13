@@ -1,4 +1,12 @@
-# 初回の検証結果
+# 性能計測と検証結果
+
+[ドキュメント一覧](README.md) · [現在の利用手順](../README_ja.md)
+
+[分居モデルの直列比較](#krabmaga-062との直接比較) · [試行内並列と取消](#試行内並列と取消の直接比較) · [Python](#pythonの比較) · [Julia](#juliaの公開分居モデルとの比較)
+
+各節の数値は計測当時のものです。再計測する場合はリポジトリのルートで実行し、コミット、マシン、スレッド数、試行数を記録してください。比較用のRustプロジェクトは [comparison](../comparison/Cargo.toml) にあり、独自のCargo.lockを使います。
+
+## 初回の検証結果
 
 2026年12月12日。macOS arm64、Rust 1.100.0、releaseビルド。計時は初期化から最終集計まで。描画、ファイル出力は含めない。1回のウォームアップ後に5回実行した。
 
@@ -25,7 +33,7 @@ RAYON_NUM_THREADS=4 cargo run --release --locked -p benchmarks -- 1024
 ## krABMagaのスケジューラーとの比較
 
 ```sh
-cargo run --release --manifest-path comparison/Cargo.toml -- 256
+cargo run --release --locked --manifest-path comparison/Cargo.toml -- 256
 ```
 
 比較用クレートは別ワークスペース。krABMaga 0.6.2の[Agent](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/agent/trait.Agent.html)、[State](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/state/trait.State.html)、[Schedule](https://docs.rs/krabmaga/0.6.2/krabmaga/engine/schedule/struct.Schedule.html)を使う。同じRustの分居モデルで個体ごとの呼び出しをkrABMagaに任せる場合と、abmseedの配列走査を使う場合を比べる。100ステップの盤面と集計値を毎回照合し、一致した場合だけ順番を交互に変えて計時する。アダプターの検査処理も所要時間に含む。krABMaga独自の空間表現や並列設定は対象外。

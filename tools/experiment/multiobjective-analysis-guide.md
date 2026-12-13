@@ -1,5 +1,7 @@
 # Multiobjective experiment analysis
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.multiobjective_analysis` compares already evaluated
 candidates against several objectives. It supports both minimization and
 maximization without reducing everything to one weighted score. It does not run

@@ -1,5 +1,7 @@
 # Graph traversal in Python and WebAssembly
 
+[Documentation](README.md) · [Python setup](../README.md#python) · [WebAssembly build](../README.md#browser-and-webassembly)
+
 Both bindings expose stable node IDs. Deleting a node removes its incident
 edges without renumbering remaining nodes. Shortest paths use the fewest edges
 and break ties by ascending neighbor ID. A disconnected pair returns `None` in
@@ -28,6 +30,8 @@ The JavaScript graph methods return `Uint32Array` paths and JSON strings for
 nested components. Parse the component string before inspecting it.
 
 ```javascript
+import init, { DirectedGraph } from "./abmseed.js";
+await init();
 const graph = new DirectedGraph();
 for (let i = 0; i < 3; i++) graph.add_node();
 graph.add_edge(0, 1);
@@ -36,8 +40,8 @@ const components = JSON.parse(graph.weakly_connected_components()); // [[0, 1], 
 graph.free();
 ```
 
-The JavaScript example assumes the Wasm module has already been initialized and
-`DirectedGraph` imported from the generated module. Free graph objects when they
-are no longer needed.
+Run the browser example in an ES module alongside the generated `abmseed.js` and `abmseed_bg.wasm` in `target/web/`, served over HTTP. Free graph objects after use.
+
+To save a topology and reuse it across analyses, see [network snapshots](../tools/experiment/network-snapshot-guide.md).
 
 Python type stubs describe graph traversal results when the typed package is installed.

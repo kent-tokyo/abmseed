@@ -1,4 +1,6 @@
-# abmseed 開発計画
+# abmseedの当初の設計案
+
+[ドキュメント一覧](README.md) · [現在の利用手順](../README_ja.md)
 
 初期実装後の作業順と合格条件は[競合比較と次の12週間の実装計画](competitive-roadmap.md)を参照。以下は当初の設計案。
 

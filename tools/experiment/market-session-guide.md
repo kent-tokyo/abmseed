@@ -1,5 +1,7 @@
 # Replayable market sessions
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.market_session` adds an auditable Python experiment workflow
 around the native `abmseed.Market`. Install an abmseed Python wheel first, then
 run from the repository root. This is a research tool in the repository, not a

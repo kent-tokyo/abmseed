@@ -1,5 +1,7 @@
 # Fit metrics for observed and simulated data
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.fit_metrics` compares two explicitly aligned arrays of
 observations and predictions. Callers must align records by time, location,
 individual, or other appropriate key before calling it: the functions pair by

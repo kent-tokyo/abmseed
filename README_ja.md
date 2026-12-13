@@ -2,9 +2,11 @@
 
 [English](README.md) · 日本語
 
-経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。レジストリには未公開です。
+経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。以下ではソースからビルドします。
 
 macOS arm64でkrABMaga 0.6.2と同じ256×256の分居モデルを100ステップ実行したところ、直列の中央値はabmseed 23.3 ms、krABMaga 299.8 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
+
+コマンドはリポジトリのルートで実行します。[Rust](#まず実験を動かす)、[Python](#pythonからの利用)、[WebAssembly](#ブラウザとwasm)の手順から選べます。実験の記録や分析は[実験ガイド一覧](tools/experiment/README.md)、ネットワーク解析や性能比較は[ドキュメント一覧](docs/README.md)を参照してください。
 
 ## まず実験を動かす
 
@@ -15,7 +17,11 @@ cargo test --locked
 cargo run --release --locked -p abmseed-models --features parallel --example paired > paired.json
 ```
 
-分居モデルで転居の基準を30%と40%に変え、同じ初期配置100組から100ステップ進めます。結果には各組の差、平均差、ペア単位で1000回再標本化した95%区間、差が最大の試行で最初に行動が分かれた個体が含まれます。seedはJSONで精度を失わないよう十進文字列で保存します。
+分居モデルで転居の基準を30%と40%に変え、同じ初期配置100組から100ステップ進めます。結果には各組の差、平均差、ペア単位で1000回再標本化した95%区間、差の絶対値が最大の試行で最初に行動が分かれた個体が含まれます。seedはJSONで精度を失わないよう十進文字列で保存します。
+
+各試行の最後に、隣人のうち自分と同じ属性の人が占める割合を住民ごとに求め、平均します。`paired.json` の `delta` は、基準40%の平均から基準30%の平均を引いた値です。seed 0〜99では `experiment.mean_and_ci95` は約 `[0.07852, 0.07813, 0.07892]` で、平均で7.85ポイント上昇しました（95%区間は7.81〜7.89ポイント）。
+
+差の絶対値が最大のseed 75では、最初のステップで個体4の隣人8人のうち3人が同属性でした。37.5%なので、基準30%なら残り、40%なら転居を試みます。
 
 ```rust
 use abmseed_models::{Model, Schelling};
@@ -35,8 +41,9 @@ fn main() -> Result<(), &'static str> {
 
 | パッケージ | 主な機能 |
 | --- | --- |
-| abmseed | 自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約 |
-| abmseed-models | `Schelling`、`Exchange`、`Market`、`compare` |
+| abmseed-core | 格子、連続空間、グラフ、乱数、イベント予約 |
+| abmseed | コアの型の再公開、`Model`、`sweep`、パラメータ探索、統計処理 |
+| abmseed-models | `Schelling`、`Exchange`、`Market`、`Flock`、`Crowd`、分居モデルの対比較 |
 | abmseed-py | PyO3によるPython拡張 |
 | abmseed-wasm | ESモジュール、型定義、オプションのブラウザデモ |
 
@@ -46,11 +53,16 @@ fn main() -> Result<(), &'static str> {
 
 ネットワーク上の同期更新モデルは `cargo run -p abmseed --example network_diffusion` で実行できます。`Graph` の近傍と個体IDを使い、各ステップの情報伝播をCSVで出力します。
 
+PythonとWasmで最短経路や連結成分を求める方法は[グラフ探索](docs/graph-traversal.md)で説明しています。
+
 ## Pythonからの利用
 
 Python 3.10以降とmaturinを使います。開発用の仮想環境にインストールしてください。
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install 'maturin>=1.9,<2'
 maturin build --locked --release --manifest-path crates/abmseed-py/Cargo.toml
 python -m pip install target/wheels/*.whl
 python -c "import abmseed; abmseed.self_check()"
@@ -64,7 +76,6 @@ print(town.first_divergence(40, 100))
 print(town.step(100))
 grid = town.snapshot()
 history = town.step_series(20)  # 各ステップ終了後の統計
-grid_array = town.snapshot_numpy()  # NumPyの読み取り専用配列、形状は(height, width)
 positions = town.agent_positions()  # 個体IDを添字とする行優先のセル位置
 print(ab.compare(256, 256, 80, [30, 40], list(range(100)), 100)["mean_and_ci95"])
 print(ab.schelling_sweep(100, 100, 80, [20, 40, 60], [17, 18], 100))
@@ -74,13 +85,17 @@ print(ab.exchange_batch(1000, 1, [17, 18, 19], 100))
 print(ab.market(100, 500, 17, 1000))
 ```
 
+読み取り専用のNumPy配列が必要な場合は `python -m pip install numpy` でNumPyを導入し、`town.snapshot_numpy()` を呼びます。形状は `(高さ, 幅)` です。`step` と `step_series` はどちらもモデルを進めるので、上の `history` には101〜120ステップ目の統計が入ります。
+
 `schelling_sweep` は閾値とseedの全組み合わせを実行し、閾値ごとに `[閾値, [[seedの文字列, 結果], ...]]` を入力順で返します。
 
 `exchange_batch` はseed順に `[seedの文字列, 結果]` を返し、独立した試行を並列実行します。
-イベントをPythonで組み立てる例は `examples/python/event_market.py` にあります。
-Pythonで周期格子を使う独自モデルの例は `examples/python/majority_grid.py` にあります。
+イベントをPythonで組み立てる例は [`examples/python/event_market.py`](examples/python/event_market.py) にあります。
+Pythonで周期格子を使う独自モデルの例は [`examples/python/majority_grid.py`](examples/python/majority_grid.py) にあります。
 
 ## ブラウザとWasm
+
+rustup と以下のバージョンの wasm-bindgen CLI を使います。最後の npm コマンドは配布用アーカイブが必要な場合に実行します。
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -103,23 +118,48 @@ town.free();
 
 seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッドです。長時間の計算はアプリ側で分割してください。PythonとWasmからは組み込みモデルの条件を変更できます。
 
-JavaScriptで周期格子を使う独自モデルの例は `examples/web/majority_grid.mjs` にあります。
+JavaScriptで周期格子を使う独自モデルの例は [`examples/web/majority_grid.mjs`](examples/web/majority_grid.mjs) にあります。
 
-## 検証と現状
+## 対比較と実験の再生
 
-```sh
-cargo test --workspace --all-features --locked
-cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
-cargo run --locked -q -p abmseed-models --example reference > target/reference.json
-python tests/python_smoke.py
-node tests/wasm_smoke.mjs
+Rustの `compare_models` は任意の `Model` に対して同じseedの2条件を実行します。[交換モデルの例](crates/abmseed-models/examples/exchange_comparison.rs)では富の交換条件を変えて比較します。重複seedは個別に保持し、欠測や非有限の差は区間計算から除外します。
+
+分居モデルは実験条件を記録して再生できます。
+
+```python
+import abmseed
+record = abmseed.create_record(256, 256, 80, [30, 40], 75, 100)
+result = abmseed.replay_record(record)
+print(result["first_decision"], result["first_movement"])
 ```
 
-最後の2本はビルド済みのwheelとWasmをRustの実行結果と照合します。PythonとJavaScriptは利用例とテスト、生成された接続コードに使っています。モデル、実験、ブラウザの盤面描画はRustで実装しています。
+記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
 
-- [競合比較と次の12週間の実装計画](docs/competitive-roadmap.md)
-- [計測条件・検証結果](docs/measurements.md)
-- [開発計画](docs/abm-plan.md) にあるAPIの例は設計案です。現在使える呼び出しはこのREADMEを参照してください。
+Rustでも同じ実験条件をファイルに保存し、初期状態から再生できます。
+
+```sh
+cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
+cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json
+```
+
+## 分居モデルを途中から再開する
+
+Pythonでは実行途中のSchellingモデルを保存し、同じバージョンで再開できます。チェックポイントには個体ID、seed、時刻、直前の移動数が含まれます。
+
+```python
+import json
+import abmseed
+
+town = abmseed.Schelling(100, 100, 80, 40, 17)
+town.step(50)
+with open("checkpoint.json", "w") as f:
+    json.dump(town.checkpoint(), f)
+with open("checkpoint.json") as f:
+    resumed = abmseed.Schelling.from_checkpoint(json.load(f))
+print(resumed.step(50))
+```
+
+再開後は通算100ステップ目まで進みます。保存した状態から基準を変更して実験を分岐するには[チェックポイントの手順](tools/experiment/checkpoint-guide.md)を参照してください。
 
 ## 連続空間の群れモデル（試作）
 
@@ -135,23 +175,6 @@ print(flock.snapshot())
 ```
 
 引数は順に幅、高さ、近傍半径、分離半径、最大速度、時間刻み、個体の `(x, y, vx, vy)` です。個体は点として扱い、分離は近接を避ける速度調整です。重なりを防ぐ衝突解決、障害物や出口、避難行動は未対応です。群衆の安全性や避難時間を評価するモデルとしては検証していません。
-
-## 対比較と実験の再生
-
-Rustの `compare_models` は任意の `Model` に対して同じseedの2条件を実行します。`examples/exchange_comparison.rs` は富の交換条件を変更する例です。重複seedは個別に保持し、欠測や非有限の差は区間計算から除外します。
-
-分居モデルは実験条件を記録して再生できます。
-
-```python
-import abmseed
-record = abmseed.create_record(256, 256, 80, [30, 40], 75, 100)
-result = abmseed.replay_record(record)
-print(result["first_decision"], result["first_movement"])
-```
-
-記録は形式・エンジン版、乱数方式、更新方法と初期盤面のFNV-1a指紋を保持します。指紋は再現性の確認用で、改ざん検出を保証する暗号学的ハッシュではありません。判断差と移動差は結果を調べる手がかりであり、最終結果の原因を単独で証明するものではありません。
-
-独立したCargoプロジェクトからモデルを定義する例は `examples/external_model` にあります。 `cargo run --manifest-path examples/external_model/Cargo.toml` で、モデルの状態更新と条件比較を実行できます。
 
 ## 障害物のある群集モデル
 
@@ -172,27 +195,27 @@ Wasmでも `new Crowd(configJson, peopleJson)` で同じシナリオを作成で
 
 経由点は利用者が与えます。障害物の角では余裕を持たせた長方形で通過可否を判定します。衝突判定は全個体を調べ、混雑時には通行が止まることがあります。実施設の避難時間の予測については要検証です。
 
-RustのCLIから記録をファイルに保存して再生できます。
+## Rustで自作モデルを使う
 
-Pythonでは実行途中のSchellingモデルを保存し、同じバージョンで再開できます。チェックポイントには個体ID、seed、時刻、直前の移動数が含まれます。
-
-```python
-import json
-import abmseed
-
-town = abmseed.Schelling(100, 100, 80, 40, 17)
-town.step(50)
-with open("checkpoint.json", "w") as f:
-    json.dump(town.checkpoint(), f)
-with open("checkpoint.json") as f:
-    resumed = abmseed.Schelling.from_checkpoint(json.load(f))
-print(resumed.step(50))
-```
-
-```sh
-cargo run --release --locked -q -p abmseed-models --example replay -- create 75 > experiment.json
-cargo run --release --locked -q -p abmseed-models --example replay -- run < experiment.json
-```
-
+[外部モデルの例](examples/external_model/Cargo.toml)では、独立したCargoプロジェクトでモデルを定義しています。`cargo run --manifest-path examples/external_model/Cargo.toml` で、モデルの状態更新と条件比較を実行できます。
 
 外部crateのモデルをPythonとWasmに組み込む例もあります。仮想環境でmaturinを導入し、Wasmのビルド環境を用意してから `./examples/external_model/verify-bindings.sh` を実行すると、外部モデルの100ステップ後の全残高を3環境で照合できます。
+
+## 検証と現状
+
+先にPythonのwheelを仮想環境に導入し、`./scripts/web.sh` を実行します。以下ではその仮想環境とNode.js 22を使います。
+
+```sh
+cargo test --workspace --all-features --locked
+cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+python tests/python_smoke.py
+node tests/wasm_smoke.mjs
+python -m unittest discover -s tests/experiment
+```
+
+スモークテストは両言語の実行結果をRustの `target/reference.json` と照合します。最後のコマンドでPython実験ツールを検証します。計測データや当初の計画は[ドキュメント一覧](docs/README.md)にまとめています。
+
+## ライセンス
+
+[MIT](LICENSE-MIT) または [Apache 2.0](LICENSE-APACHE) を選べます。

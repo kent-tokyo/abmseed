@@ -1,5 +1,7 @@
 # Variance-based sensitivity for Schelling experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.sobol_sensitivity` estimates first-order and total-order Sobol indices for density and threshold, including their interactions. It requires the installed `abmseed` engine. It draws independent, uniformly distributed **integer** parameter values within inclusive bounds using Python's seeded `random.Random`; this is IID Monte Carlo, not a Sobol low-discrepancy sequence.
 
 The workflow supports:

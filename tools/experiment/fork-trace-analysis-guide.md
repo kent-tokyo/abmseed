@@ -1,5 +1,7 @@
 # Paired fork decision traces
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.fork_trace_analysis` records and analyzes decisions made after a checked threshold fork. It uses the checkpoint fork format from `checkpoint_fork_record`. The installed `abmseed` engine must match the checkpoint. The trace includes every agent's decision for every tick and both final checkpoints; its digest detects changes but does not authenticate its origin.
 
 The Python API and CLI offer the following operations:

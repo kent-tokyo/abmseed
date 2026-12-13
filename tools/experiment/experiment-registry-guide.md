@@ -1,5 +1,7 @@
 # Local experiment registry
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.experiment_registry` stores immutable, content-addressed experiment records in a local SQLite database. A record can contain parameters, scalar metrics, tags, provenance fields and JSON artifacts such as checkpoint envelopes. Each record and each artifact has a SHA-256 digest. The registry does not require a server or additional Python dependencies.
 
 The workflow provides:

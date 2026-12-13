@@ -1,5 +1,7 @@
 # Reproducible network SIR experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_sir` provides a small synchronous susceptible–infectious–removed model on a checked undirected network snapshot. It is a Python experiment example using `abmseed`'s deterministic keyed random sampler; it does not assert empirical validity or model-specific disease parameters.
 
 Each live node has state `S`, `I`, or `R`. Removed graph IDs are not agents. At the start of each step, scheduled vaccination moves susceptible nodes to `R`; requests for nodes already infectious or removed have no effect. Each remaining susceptible node has one transmission trial for each neighbor infectious at the start of the step. Infectious nodes then undergo a recovery trial. Newly infected nodes cannot transmit or recover until the next step. Initial vaccination also starts nodes in `R`.

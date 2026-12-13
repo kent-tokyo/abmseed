@@ -1,5 +1,7 @@
 # Network topology generators
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_generators` generates undirected, unweighted, simple
 network snapshots compatible with the existing network snapshot and analysis
 tools. Nodes receive consecutive IDs starting at zero. The module provides 23

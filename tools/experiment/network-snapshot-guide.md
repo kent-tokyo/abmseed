@@ -1,5 +1,7 @@
 # Network snapshots and analysis
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_snapshot` stores a directed or undirected simple graph as a deterministic JSON envelope. It requires an installed `abmseed` Python package and is run from the repository root. This tool reconstructs a native graph for each analysis; it is intended for portable research artifacts, not repeated high-frequency updates of large graphs.
 
 ```sh

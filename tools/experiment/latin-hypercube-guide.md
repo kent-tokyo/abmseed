@@ -1,5 +1,7 @@
 # Latin hypercube calibration example
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 These repository scripts require an installed `abmseed` Python wheel and run
 from the repository root. Their JSON files retain the sampler version, Python
 implementation and version, simulation seeds, parameters, and engine version.

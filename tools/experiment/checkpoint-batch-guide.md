@@ -1,5 +1,7 @@
 # Multi-seed checkpoint experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 These repository tools require an installed `abmseed` Python wheel. Run them
 from the repository root and retain the exact wheel and source with results.
 Each batch embeds all grids and agent positions, so large grids or many seeds

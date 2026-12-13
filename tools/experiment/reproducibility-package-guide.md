@@ -1,5 +1,7 @@
 # Portable experiment packages
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.reproducibility_package` creates a ZIP containing a canonical
 manifest and named artifacts. It can package model configuration, source
 references, result records, analysis output and documentation in one file. It

@@ -1,5 +1,7 @@
 # Wealth and poverty indicators
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.wealth_indicators` analyzes an array of nonnegative integer
 agent balances. The `from_exchange(record, offset)` adapter reads a sampled
 balance array from a checked Exchange experiment; the other functions also

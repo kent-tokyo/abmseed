@@ -1,5 +1,7 @@
 # Discrete Bayesian calibration
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.bayesian_calibration` searches a finite grid of Schelling density and threshold candidates against one observed final same-neighbor share. It uses a fixed-hyperparameter Gaussian process and expected improvement to select unevaluated candidates. It requires an installed `abmseed` package and no additional Python packages.
 
 The workflow supports:

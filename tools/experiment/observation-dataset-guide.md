@@ -1,5 +1,7 @@
 # Empirical observation datasets
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.observation_dataset` prepares observations for model
 calibration without choosing a model or a loss function. Each dataset contains
 metadata (`name`, `source`, `description`) and rows with exactly:

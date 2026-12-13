@@ -1,5 +1,7 @@
 # Uncertainty analysis
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.uncertainty_analysis` provides bounded, model-independent
 inference on arrays supplied by the caller. It does not run simulations or
 match trials by seed. Before calling a paired operation, align the arrays so

@@ -1,5 +1,7 @@
 # GeoJSON line networks
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.geo_network` converts a limited GeoJSON FeatureCollection of
 LineStrings into an abmseed network, then provides distance and route analysis.
 It is a repository experiment tool, not part of the installed Python wheel API.

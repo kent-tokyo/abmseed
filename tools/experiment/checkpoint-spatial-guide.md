@@ -1,5 +1,7 @@
 # Spatial analysis of Schelling checkpoints
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.checkpoint_spatial` analyzes the digest-protected checkpoints described in [checkpoint-guide.md](checkpoint-guide.md). It restores each checkpoint through the installed engine before analyzing it. Grid coordinates start at the top left with x increasing to the right and y increasing downward. The model uses periodic boundaries and the eight adjacent Moore cells.
 
 The Python API provides 20 operations:

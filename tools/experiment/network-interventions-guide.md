@@ -1,5 +1,7 @@
 # Network interventions
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_interventions` creates new undirected snapshot
 objects for counterfactual experiments. Original allocated slots and node IDs
 are retained; removed nodes are recorded as removed, while isolation preserves

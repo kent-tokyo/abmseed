@@ -1,5 +1,7 @@
 # Morris elementary-effects screening
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.morris_sensitivity` screens the effect of Schelling density and threshold using Morris trajectories. Each step changes one parameter, while the model output is averaged across the same explicit simulation seeds at every point. This complements the variance-based workflow in [sobol-sensitivity-guide.md](sobol-sensitivity-guide.md); Morris statistics are not Sobol variance fractions.
 
 The workflow supports:

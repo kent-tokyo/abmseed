@@ -1,5 +1,7 @@
 # Full-factorial parameter screening
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.factorial_screening` evaluates every combination of explicitly selected Schelling density and threshold levels using common simulation seeds. It requires an installed `abmseed` package. It complements the random-design workflows by retaining the complete discrete grid.
 
 The workflow supports:

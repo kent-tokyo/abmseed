@@ -1,5 +1,7 @@
 # Calibrate against observed time series
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.observed_calibration` evaluates Schelling candidates against explicitly supplied observations. It requires an installed `abmseed` package and is run from the repository root. The observations remain in the resulting artifact; do not use this workflow to publish data that you cannot share.
 
 The workflow supports:

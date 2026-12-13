@@ -1,5 +1,7 @@
 # Run a custom Python model
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.custom_model_batch` runs trusted Python models across
 conditions and simulation seeds, then exports results to the existing paired
 metric-series analysis. It is a repository research tool, not a published wheel

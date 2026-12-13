@@ -1,5 +1,7 @@
 # Chronological validation of observed time series
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.rolling_validation` evaluates whether candidate selection based on earlier observations predicts later observations. It builds on [observed-calibration-guide.md](observed-calibration-guide.md) and requires an installed `abmseed` package. The complete observed dataset and predictions are embedded in the resulting record; avoid sharing data without authorization.
 
 For each ordered, nonoverlapping validation window `[start, end)`, all observations with `tick < start` form the training set. Only those observations are used to rank candidates. The best training candidate is then evaluated on observations in the validation window using explicitly supplied simulation seeds disjoint from training seeds. Observations after the window are excluded from that fold. A previous validation window can become part of training for a later fold, as in expanding-window validation.

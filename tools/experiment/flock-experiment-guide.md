@@ -1,5 +1,7 @@
 # Replayable Flock experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.flock_experiment` records and analyzes the native deterministic Flock model. Each boid has a stable index, position and velocity in a two-dimensional periodic space. It requires an installed `abmseed` package.
 
 The Python API provides these operations:

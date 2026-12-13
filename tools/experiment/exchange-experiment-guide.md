@@ -1,5 +1,7 @@
 # Replayable Exchange experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.exchange_experiment` records and analyzes sampled states of the native Exchange model. Each agent starts with balance 10; on each step, an agent whose balance is at least the configured minimum gives one unit to another agent. The engine updates all balances together and preserves total wealth. This tool requires an installed `abmseed` package.
 
 The Python API provides these operations:

@@ -1,5 +1,7 @@
 # Simulation time-series analysis
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.series_analysis` works with series from any model. A series is
 an array of `{"tick": <u32>, "value": <number or null>}` rows with strictly
 increasing ticks. Values must be finite and within ±1e100; `null` means missing.

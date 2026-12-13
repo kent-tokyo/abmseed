@@ -1,5 +1,7 @@
 # Replayable market experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.market_experiment` runs the native stateful market model with explicit buyers, initial inventory, a seed, scheduled restocks, and buyers who depart before processing begins. It records every event and reconciles the event ledger with native model statistics and the inventory conservation identity. It requires an installed `abmseed` package.
 
 The workflow provides these operations:

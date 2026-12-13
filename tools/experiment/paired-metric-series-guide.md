@@ -1,5 +1,7 @@
 # Paired metric time series
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.paired_metric_series` compares caller-supplied time series from any model. It matches baseline and treatment replicas by seed, even when their input order differs, and analyzes each tick and metric separately. It requires no model-specific assumptions or extra packages.
 
 The workflow provides:

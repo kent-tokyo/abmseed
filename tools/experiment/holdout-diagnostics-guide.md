@@ -1,5 +1,7 @@
 # Paired holdout diagnostics
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.holdout_diagnostics` describes differences between two candidates produced by `tools.experiment.holdout`. It matches outcomes by the existing seed order, uses `same_neighbor_share`, and defines each difference as treatment minus baseline. Only pairs with both shares present contribute to the statistics. The report provides pair and missing counts, means, difference extrema, interpolated quartiles, median, sample standard deviation, standard error, median absolute deviation, mean absolute and root mean square differences, higher/lower/equal counts, higher fraction, and paired Pearson correlation.
 
 The input object contains `holdout`, `baseline_index`, and `treatment_index`:

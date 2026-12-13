@@ -1,5 +1,7 @@
 # Replayable Crowd experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.crowd_experiment` records and analyzes the native deterministic Crowd model. It uses the supplied room, obstacles, pedestrian starts and routes. The native Crowd API does not expose checkpoints, so verification and every query rerun the scenario from its initial state. The tool requires an installed `abmseed` package and stores each pedestrian's state at every tick.
 
 The API provides these operations:

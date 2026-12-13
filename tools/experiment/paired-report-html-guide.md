@@ -1,5 +1,7 @@
 # Offline paired experiment report
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.paired_report_html` renders an existing checked
 `paired_metric_series` record as a single self-contained HTML file. The report
 uses only the stored results: it does not run a model, calculate confidence

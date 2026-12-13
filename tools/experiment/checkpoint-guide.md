@@ -1,5 +1,7 @@
 # Save, resume and compare Schelling experiments
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 These repository tools use the installed `abmseed` Python wheel. Run commands
 from the repository root and retain the exact wheel and source with results.
 

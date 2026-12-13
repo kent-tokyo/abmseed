@@ -1,5 +1,7 @@
 # Paired holdout distribution diagnostics
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.paired_distribution` analyzes treatment-minus-baseline final
 neighbor shares from the existing holdout format. It checks that both candidate
 series use the same distinct seeds and excludes pairs with an undefined share.

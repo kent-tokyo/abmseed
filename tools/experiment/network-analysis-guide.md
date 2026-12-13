@@ -1,5 +1,7 @@
 # Network snapshot analysis
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_analysis` adds deterministic operations to the topology snapshots described in [network-snapshot-guide.md](network-snapshot-guide.md). It requires an installed `abmseed` package. Each operation checks the snapshot digest, schema and engine version. The digest detects changes; it does not authenticate the snapshot.
 
 Python functions provide 20 operations:

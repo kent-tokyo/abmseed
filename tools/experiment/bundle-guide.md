@@ -1,5 +1,7 @@
 # Save and verify calibration results
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 These repository scripts require an installed `abmseed` wheel. Run them from
 the repository root. The [calibration guide](latin-hypercube-guide.md) shows
 how to produce `evaluation.json`. Retain the exact engine wheel, source and

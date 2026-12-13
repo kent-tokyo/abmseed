@@ -1,5 +1,7 @@
 # Network distance, centrality, and partition metrics
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.network_metrics` analyzes existing topology snapshots. It
 checks the snapshot digest, format and installed engine version through the
 existing snapshot reader. Functions operate on unweighted simple graphs and

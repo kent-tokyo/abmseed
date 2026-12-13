@@ -1,5 +1,7 @@
 # Checkpoint and branch a custom Python model
 
+[Experiment guides](README.md#choose-a-guide) · [Python setup](../../README.md#python)
+
 `tools.experiment.custom_model_checkpoint` stores per-tick states for a trusted
 Python model, resumes it, and branches from a recorded tick. It runs as a
 repository experiment tool and is not included in the installed wheel API.
