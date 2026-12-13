@@ -4,6 +4,7 @@ Use independent uniform integer inputs and IID pick-freeze sampling. The
 model output is averaged over the same explicit seeds at every design point.
 Indices describe this finite-seed mean, not intrinsic simulation noise.
 """
+from .validation import canonical_u64
 
 import copy
 import csv
@@ -23,17 +24,7 @@ _METRICS = {"same_neighbor_share", "population", "unhappy_count", "moves"}
 
 
 def _u64(value):
-    if type(value) is int:
-        number = value
-    elif type(value) is str and value.isascii() and value.isdecimal():
-        number = int(value)
-        if str(number) != value:
-            raise ValueError("seed must be canonical decimal text")
-    else:
-        raise ValueError("seed must be an integer or canonical decimal text")
-    if not 0 <= number < 2**64:
-        raise ValueError("seed must fit in u64")
-    return str(number)
+    return canonical_u64(value, noncanonical="seed must be canonical decimal text", invalid="seed must be an integer or canonical decimal text", out_of_range="seed must fit in u64")
 
 
 def _design_spec(spec):

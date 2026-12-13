@@ -3,6 +3,7 @@
 Inputs are caller-supplied results. The digest detects changes; it does not
 replay simulations or prove that matching seeds are comparable.
 """
+from .validation import canonical_u64
 
 import copy
 from fractions import Fraction
@@ -27,17 +28,7 @@ def _name(value):
 
 
 def _u64(value):
-    if type(value) is int:
-        number = value
-    elif type(value) is str and value.isascii() and value.isdecimal():
-        number = int(value)
-        if str(number) != value:
-            raise ValueError("u64 text must be canonical")
-    else:
-        raise ValueError("expected a u64 integer or canonical decimal text")
-    if not 0 <= number < 2**64:
-        raise ValueError("value must fit in u64")
-    return str(number)
+    return canonical_u64(value, noncanonical="u64 text must be canonical", invalid="expected a u64 integer or canonical decimal text", out_of_range="value must fit in u64")
 
 
 def _numeric(value):

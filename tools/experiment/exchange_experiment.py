@@ -3,6 +3,7 @@
 All balance changes are net differences between sampled states, not observed
 transfer paths. Tick and seed values use decimal strings in saved artifacts.
 """
+from .validation import canonical_u64
 
 import copy
 import csv
@@ -16,17 +17,7 @@ from .digest import canonical, load_json, verify, wrap
 
 
 def _u64(value, name):
-    if type(value) is int:
-        number = value
-    elif type(value) is str and value.isascii() and value.isdecimal():
-        number = int(value)
-        if str(number) != value:
-            raise ValueError(f"{name} must be canonical decimal text")
-    else:
-        raise ValueError(f"{name} must be an integer or canonical decimal text")
-    if not 0 <= number < 2**64:
-        raise ValueError(f"{name} must fit in u64")
-    return str(number)
+    return canonical_u64(value, noncanonical=f"{name} must be canonical decimal text", invalid=f"{name} must be an integer or canonical decimal text", out_of_range=f"{name} must fit in u64")
 
 
 def capture(model):

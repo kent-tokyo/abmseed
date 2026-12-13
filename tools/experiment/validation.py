@@ -12,6 +12,21 @@ def finite_number(value):
         return False
 
 
+def canonical_u64(value, *, invalid, noncanonical, out_of_range):
+    """Return a canonical u64 string while preserving caller-specific errors."""
+    if type(value) is int:
+        number = value
+    elif type(value) is str and value.isascii() and value.isdecimal():
+        number = int(value)
+        if str(number) != value:
+            raise ValueError(noncanonical)
+    else:
+        raise ValueError(invalid)
+    if not 0 <= number < 2**64:
+        raise ValueError(out_of_range)
+    return str(number)
+
+
 def canonical_seeds(seeds, *, unique=False):
     if not isinstance(seeds, list) or not seeds:
         raise ValueError("seeds must be a nonempty array")
