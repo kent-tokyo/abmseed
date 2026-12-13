@@ -3,6 +3,7 @@ import json
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from tools.experiment import network_analysis as a, network_snapshot as n
 
@@ -42,6 +43,15 @@ def reachability(count, edges):
 
 
 class NetworkAnalysisTests(unittest.TestCase):
+    def test_reduction_validates_snapshot_once(self):
+        source = graph(True, 4, [(0, 1), (0, 2), (1, 2), (2, 3), (0, 3)])
+        with patch.object(a.ns, 'inspect', wraps=n.inspect) as inspect:
+            result = a.transitive_reduction(source)
+            self.assertEqual(inspect.call_count, 1)
+        self.assertEqual(n.inspect(result)['edges'], [[0, 1], [1, 2], [2, 3]])
+        with self.assertRaisesRegex(ValueError, 'acyclic'):
+            a.transitive_reduction(graph(True, 2, [(0, 1), (1, 0)]))
+
     def test_transformations(self):
         s = graph(True, 5, [(0, 2), (2, 3)], [1])
         self.assertEqual(n.inspect(a.transpose(s))["edges"], [[2, 0], [3, 2]])
