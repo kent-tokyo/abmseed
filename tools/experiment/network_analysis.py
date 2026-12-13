@@ -12,7 +12,7 @@ from . import network_snapshot as ns
 from .digest import load_json
 
 
-def _read(snapshot):
+def _read(snapshot, *, directed=None):
     value = ns.inspect(snapshot)
     removed = set(value["removed"])
     nodes = [n for n in range(value["slots"]) if n not in removed]
@@ -24,6 +24,10 @@ def _read(snapshot):
         if not value["directed"]:
             out[b].add(a)
             inc[a].add(b)
+    if directed is True:
+        _directed(value)
+    elif directed is False:
+        _undirected(value)
     return value, out, inc
 
 
@@ -131,8 +135,7 @@ def shortest_path_counts(snapshot, start):
 
 
 def bipartition(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     color = {}
     for root in out:
         if root in color:
@@ -151,8 +154,7 @@ def bipartition(snapshot):
 
 
 def greedy_coloring(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     colors = {}
     for node in out:
         used = {colors[other] for other in out[node] if other in colors}
@@ -171,15 +173,13 @@ def _triangles(out):
 
 
 def triangles(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     counts = _triangles(out)
     return [{"node": n, "triangles": counts[n]} for n in out]
 
 
 def local_clustering(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     counts = _triangles(out)
     return [
         {
@@ -219,15 +219,13 @@ def _component_count(out, excluded_node=None, excluded_edge=None):
 
 
 def articulation_points(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     baseline = _component_count(out)
     return [n for n in out if _component_count(out, excluded_node=n) > baseline]
 
 
 def bridges(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     baseline = _component_count(out)
     return [
         e
@@ -237,8 +235,7 @@ def bridges(snapshot):
 
 
 def core_numbers(snapshot):
-    value, out, _ = _read(snapshot)
-    _undirected(value)
+    value, out, _ = _read(snapshot, directed=False)
     remaining = {n: set(neighbors) for n, neighbors in out.items()}
     result = {}
     level = 0
@@ -260,9 +257,7 @@ def k_core(snapshot, k):
     )
 
 
-def topological_generations(snapshot):
-    value, out, inc = _read(snapshot)
-    _directed(value)
+def _topological_generations(out, inc):
     degrees = {n: len(inc[n]) for n in out}
     ready = sorted(n for n in out if degrees[n] == 0)
     generations = []
@@ -280,10 +275,15 @@ def topological_generations(snapshot):
     return generations if count == len(out) else None
 
 
+
+def topological_generations(snapshot):
+    _, out, inc = _read(snapshot, directed=True)
+    return _topological_generations(out, inc)
+
+
 def transitive_reduction(snapshot):
-    value, out, _ = _read(snapshot)
-    _directed(value)
-    if topological_generations(snapshot) is None:
+    value, out, inc = _read(snapshot, directed=True)
+    if _topological_generations(out, inc) is None:
         raise ValueError("transitive reduction requires an acyclic graph")
     keep = []
     for a, b in value["edges"]:
