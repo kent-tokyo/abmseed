@@ -3,10 +3,10 @@
 All balance changes are net differences between sampled states, not observed
 transfer paths. Tick and seed values use decimal strings in saved artifacts.
 """
+from .csv_output import dict_writer
 from .validation import canonical_u64
 
 import copy
-import csv
 import json
 import math
 import sys
@@ -347,8 +347,7 @@ def compare(left, right):
 def write_series(record, output):
     value = check(record)
     fields = ("offset", "tick", "total", "empty", "gini")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for frame in value["frames"]:
         writer.writerow({key: frame[key] for key in fields})
 
@@ -356,8 +355,7 @@ def write_series(record, output):
 def write_agents(record, output):
     value = check(record)
     fields = ("offset", "tick", "agent", "balance")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for frame in value["frames"]:
         for agent, balance in enumerate(frame["balances"]):
             writer.writerow(

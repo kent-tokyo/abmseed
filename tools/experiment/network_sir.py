@@ -4,10 +4,10 @@ Transmission is independent per infected neighbor and recovery is evaluated
 for agents infected at the start of a step. This is a model example, not an
 empirically calibrated disease model.
 """
+from .csv_output import dict_writer
 from .validation import canonical_u64
 
 import copy
-import csv
 import json
 import math
 import sys
@@ -389,16 +389,14 @@ def compare_batches(left, right):
 def write_counts(record, output):
     rows = counts(record)
     fields = ("tick", "susceptible", "infectious", "removed")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     writer.writerows(rows)
 
 
 def write_infections(record, output):
     rows = lineage(record)
     fields = ("tick", "node", "source")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     writer.writerows(rows)
 
 
@@ -406,8 +404,7 @@ def write_states(record, output):
     value = check(record)
     rows = value["frames"]
     fields = ("tick", "node", "state")
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for frame in rows:
         for node, state in enumerate(frame["states"]):
             if state is not None:
