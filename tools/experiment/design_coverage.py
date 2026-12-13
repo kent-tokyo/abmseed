@@ -4,9 +4,9 @@ Each continuous value is assigned to its position among N equal-width cells.
 Floating-point rounding can collapse distinct sampled values into one cell;
 this report describes the serialized coordinates rather than the random draws.
 """
-import json
 import math
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from .validate_design import validate_design
 
@@ -30,8 +30,7 @@ def coverage(design):
 
 
 def main():
-    json.dump(coverage(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(coverage(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

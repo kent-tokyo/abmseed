@@ -1,6 +1,6 @@
 """Summarize a checked calibration bundle without printing all observations."""
-import json
 import sys
+from .cli_output import write_json
 from .bundle import inspect
 from .digest import load_json
 
@@ -16,8 +16,7 @@ def summarize(envelope):
 
 
 def main():
-    json.dump(summarize(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(summarize(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

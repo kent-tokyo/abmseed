@@ -5,9 +5,9 @@ The comparison uses the same seed order, including duplicates. It reports the
 engine's paired bootstrap interval and may be expensive for large experiments.
 """
 import io
-import json
 import sys
 import abmseed
+from .cli_output import write_json
 from .digest import load_json
 
 
@@ -36,8 +36,7 @@ def main():
             records.append(load_json(io.StringIO(line)))
         except ValueError as exc:
             raise ValueError(f"line {number}: {exc}") from exc
-    json.dump(compare(records), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write("\n")
+    write_json(compare(records), sys.stdout)
 
 
 if __name__ == "__main__":

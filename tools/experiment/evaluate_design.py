@@ -6,9 +6,9 @@ integer parameters are rounded down. Each candidate uses the same model seeds,
 which permits paired comparisons. Undefined neighbor shares remain null.
 """
 import copy
-import json
 import math
 import sys
+from .cli_output import write_json
 from .digest import load_json
 import abmseed
 from .validate_design import validate_design
@@ -63,8 +63,7 @@ def evaluate(spec):
 
 
 def main():
-    json.dump(evaluate(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(evaluate(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

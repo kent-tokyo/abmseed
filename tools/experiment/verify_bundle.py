@@ -4,8 +4,8 @@ The digest and derived values are checked before simulation. Successful replay
 confirms agreement with the currently installed engine for these inputs; it is
 not a cryptographic identity check of the original binary or an empirical test.
 """
-import json
 import sys
+from .cli_output import write_json
 from .bundle import inspect
 from .digest import load_json
 from .verify_evaluation import verify
@@ -19,8 +19,7 @@ def verify_bundle(envelope):
 
 
 def main():
-    json.dump(verify_bundle(load_json(sys.stdin)), sys.stdout, indent=2, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(verify_bundle(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()

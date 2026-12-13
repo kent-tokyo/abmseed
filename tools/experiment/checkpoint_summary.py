@@ -1,6 +1,6 @@
 """Inspect a checked Schelling checkpoint without advancing its state."""
-import json
 import sys
+from .cli_output import write_json
 from .digest import load_json
 from .schelling_checkpoint import restore
 
@@ -14,8 +14,7 @@ def summarize(envelope):
 
 
 def main():
-    json.dump(summarize(load_json(sys.stdin)),sys.stdout,indent=2,allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(summarize(load_json(sys.stdin)), sys.stdout)
 
 
 if __name__ == '__main__': main()
