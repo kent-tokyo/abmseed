@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 
 /// A directed simple graph with stable node IDs and sorted adjacency.
 #[derive(Clone, Debug, Default)]
@@ -37,63 +37,13 @@ impl DirectedGraph {
     /// Find a shortest directed path with ties resolved by ascending neighbor ID.
     /// Return `Ok(None)` when no path exists, and an error for invalid IDs.
     pub fn shortest_path(&self, start: u32, end: u32) -> Result<Option<Vec<u32>>, &'static str> {
-        if self.successors(start).is_none() || self.successors(end).is_none() {
-            return Err("invalid node ID");
-        }
-        let mut previous = vec![None; self.outgoing.len()];
-        previous[start as usize] = Some(start);
-        let mut queue = VecDeque::from([start]);
-        while let Some(node) = queue.pop_front() {
-            if node == end {
-                let mut path = vec![end];
-                let mut current = end;
-                while current != start {
-                    current = previous[current as usize].unwrap();
-                    path.push(current);
-                }
-                path.reverse();
-                return Ok(Some(path));
-            }
-            for &neighbor in self.successors(node).unwrap() {
-                if previous[neighbor as usize].is_none() {
-                    previous[neighbor as usize] = Some(node);
-                    queue.push_back(neighbor);
-                }
-            }
-        }
-        Ok(None)
+        crate::traversal::shortest_path(&self.outgoing, start, end)
     }
 
     /// Components after ignoring edge direction, sorted by node ID.
     /// Isolates appear as singletons and removed nodes are omitted.
     pub fn weakly_connected_components(&self) -> Vec<Vec<u32>> {
-        let mut seen = vec![false; self.outgoing.len()];
-        let mut components = Vec::new();
-        for (index, neighbors) in self.outgoing.iter().enumerate() {
-            if neighbors.is_none() || seen[index] {
-                continue;
-            }
-            seen[index] = true;
-            let mut queue = VecDeque::from([index as u32]);
-            let mut component = Vec::new();
-            while let Some(node) = queue.pop_front() {
-                component.push(node);
-                for &neighbor in self
-                    .successors(node)
-                    .unwrap()
-                    .iter()
-                    .chain(self.predecessors(node).unwrap())
-                {
-                    if !seen[neighbor as usize] {
-                        seen[neighbor as usize] = true;
-                        queue.push_back(neighbor);
-                    }
-                }
-            }
-            component.sort_unstable();
-            components.push(component);
-        }
-        components
+        crate::traversal::components(&self.outgoing, Some(&self.incoming))
     }
     /// Insert a directed edge, returning false if it already exists.
     pub fn add_edge(&mut self, from: u32, to: u32) -> Result<bool, &'static str> {

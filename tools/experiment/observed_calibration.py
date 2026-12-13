@@ -3,6 +3,7 @@
 Scores compare observations with means across explicitly supplied simulation
 seeds. Held-out simulation seeds do not constitute held-out observations.
 """
+from .validation import canonical_u64
 
 import copy
 import csv
@@ -31,17 +32,7 @@ def _number(value, name):
 
 
 def _u64(value):
-    if type(value) is int:
-        number = value
-    elif type(value) is str and value.isascii() and value.isdecimal():
-        number = int(value)
-        if str(number) != value:
-            raise ValueError("seed must be canonical decimal text")
-    else:
-        raise ValueError("seed must be a u64 integer or canonical decimal text")
-    if not 0 <= number < 2**64:
-        raise ValueError("seed must fit in u64")
-    return str(number)
+    return canonical_u64(value, noncanonical="seed must be canonical decimal text", invalid="seed must be a u64 integer or canonical decimal text", out_of_range="seed must fit in u64")
 
 
 def _observations(rows):

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 use std::collections::BTreeMap;
 mod graph;
+mod traversal;
 pub use graph::Graph;
 mod directed_graph;
 pub use directed_graph::DirectedGraph;
