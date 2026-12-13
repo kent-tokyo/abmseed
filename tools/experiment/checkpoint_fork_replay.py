@@ -5,6 +5,7 @@ changes and do not authenticate the original author or binary.
 """
 import json
 import sys
+from .record_version import is_version_one
 from .checkpoint_divergence import find
 from .checkpoint_fork_record import inspect
 from .digest import canonical, load_json, verify, wrap
@@ -21,7 +22,7 @@ def check(record):
     value=verify(record)
     if not isinstance(value,dict) or set(value)!={'format_version','kind','fork_record','steps','result'}:
         raise ValueError('invalid replay record')
-    if type(value['format_version']) is not int or value['format_version']!=1 or value['kind']!='schelling-fork-replay':
+    if not is_version_one(value['format_version']) or value['kind']!='schelling-fork-replay':
         raise ValueError('unsupported replay record')
     expected=create(value['fork_record'],value['steps'])
     # Version 1 records created before decimal tick metadata remain valid.

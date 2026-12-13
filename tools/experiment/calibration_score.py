@@ -8,6 +8,7 @@ import copy
 import json
 import math
 import sys
+from .record_version import is_version_one
 from .digest import load_json
 from .validation import finite_number
 
@@ -15,7 +16,7 @@ from .validation import finite_number
 def score(evaluation, observed):
     if not finite_number(observed) or not 0 <= observed <= 1:
         raise ValueError('observed share must be finite and between 0 and 1')
-    if type(evaluation['format_version']) is not int or evaluation['format_version'] != 1 or not isinstance(evaluation['seeds'], list) or not evaluation['seeds']:
+    if not is_version_one(evaluation['format_version']) or not isinstance(evaluation['seeds'], list) or not evaluation['seeds']:
         raise ValueError('invalid evaluation')
     for seed in evaluation['seeds']:
         if not isinstance(seed, str) or not seed.isascii() or not seed.isdecimal():

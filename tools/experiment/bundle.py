@@ -6,6 +6,7 @@ accidental modification but does not authenticate a publisher.
 """
 import json
 import sys
+from .record_version import is_version_one
 from . import calibration_score, digest, rank_calibration
 
 
@@ -20,7 +21,7 @@ def create(evaluation, observed_share, limit):
 
 def inspect(envelope):
     payload = digest.verify(envelope)
-    if not isinstance(payload, dict) or type(payload.get('format_version')) is not int or payload.get('format_version') != 1 or payload.get('kind') != 'calibration-bundle':
+    if not isinstance(payload, dict) or not is_version_one(payload.get('format_version')) or payload.get('kind') != 'calibration-bundle':
         raise ValueError('unsupported calibration bundle')
     expected = create(payload['evaluation'], payload['observed_share'], payload['limit'])['payload']
     if digest.canonical(payload) != digest.canonical(expected):

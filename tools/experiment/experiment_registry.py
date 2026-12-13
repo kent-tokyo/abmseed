@@ -16,6 +16,7 @@ import sqlite3
 import sys
 from collections import deque
 
+from .record_version import is_version_one
 from .digest import canonical, load_json, verify, wrap
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
@@ -428,8 +429,7 @@ def import_registry(connection, archive):
     if (
         not isinstance(value, dict)
         or set(value) != {"format_version", "kind", "records"}
-        or type(value["format_version"]) is not int
-        or value["format_version"] != 1
+        or not is_version_one(value["format_version"])
         or value["kind"] != "experiment-registry-export"
         or not isinstance(value["records"], list)
     ):
