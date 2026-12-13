@@ -5,6 +5,7 @@ fork is recomputed when the record is inspected.
 """
 import json
 import sys
+from .record_version import is_version_one
 from .checkpoint_fork import fork
 from .digest import load_json, verify, wrap
 
@@ -19,7 +20,7 @@ def inspect(record):
     value=verify(record)
     if not isinstance(value,dict) or set(value) != {'format_version','kind','original','threshold','branch'}:
         raise ValueError('invalid fork record')
-    if type(value['format_version']) is not int or value['format_version']!=1 or value['kind']!='schelling-fork':
+    if not is_version_one(value['format_version']) or value['kind']!='schelling-fork':
         raise ValueError('unsupported fork record')
     if create(value['original'],value['threshold']) != record:
         raise ValueError('fork does not match original')

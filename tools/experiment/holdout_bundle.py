@@ -6,6 +6,7 @@ A holdout over simulation seeds is not independent empirical validation.
 """
 import json
 import sys
+from .record_version import is_version_one
 from .bundle import inspect
 from .calibration_score import score
 from .digest import canonical, load_json, wrap, verify
@@ -22,7 +23,7 @@ def create(training_bundle, seeds):
 
 def check(envelope):
     payload = verify(envelope)
-    if not isinstance(payload, dict) or type(payload.get('format_version')) is not int or payload.get('format_version') != 1 or payload.get('kind') != 'holdout-bundle':
+    if not isinstance(payload, dict) or not is_version_one(payload.get('format_version')) or payload.get('kind') != 'holdout-bundle':
         raise ValueError('unsupported holdout bundle')
     expected = create(payload['training_bundle'], payload['holdout']['seeds'])['payload']
     if canonical(payload) != canonical(expected):

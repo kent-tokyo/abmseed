@@ -6,6 +6,7 @@ import json
 import math
 import sys
 
+from .record_version import is_version_one
 from . import paired_metric_series as common
 from .digest import canonical, load_json, verify, wrap
 
@@ -68,7 +69,7 @@ def create(spec):
 def inspect(record):
     value=verify(record)
     if (type(value) is not dict or set(value) != {'format_version','kind','specification'} or
-            type(value['format_version']) is not int or value['format_version'] != 1 or value['kind'] != 'multiobjective-analysis'):
+            not is_version_one(value['format_version']) or value['kind'] != 'multiobjective-analysis'):
         raise ValueError('invalid multiobjective record')
     if canonical(create(value['specification'])) != canonical(record):
         raise ValueError('noncanonical multiobjective record')

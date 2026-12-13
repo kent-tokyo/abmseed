@@ -1,9 +1,10 @@
 """Validate the shape and bounds of a serialized Latin hypercube design."""
 import math
+from .record_version import is_version_one
 
 
 def validate_design(design):
-    if not isinstance(design, dict) or type(design.get('format_version')) is not int or design.get('format_version') != 1 or design.get('sampler') != 'python-random-latin-hypercube-v1':
+    if not isinstance(design, dict) or not is_version_one(design.get('format_version')) or design.get('sampler') != 'python-random-latin-hypercube-v1':
         raise ValueError('unsupported design format')
     dimensions, points = design.get('dimensions'), design.get('points')
     if not isinstance(dimensions, list) or not dimensions or not isinstance(points, list) or not points:
