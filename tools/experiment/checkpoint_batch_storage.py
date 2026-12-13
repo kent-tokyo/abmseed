@@ -3,11 +3,9 @@
 One writer should own a file at a time. Saving a completed chunk atomically
 replaces the previous file; directory metadata is not fsynced.
 """
+from .storage import write_atomic
 
 import json
-import os
-from pathlib import Path
-import tempfile
 from . import checkpoint_batch
 from .digest import load_json
 
@@ -23,27 +21,8 @@ def save(path, batch, *, overwrite=False):
     if type(overwrite) is not bool:
         raise ValueError("overwrite must be a boolean")
     checkpoint_batch.inspect(batch)
-    destination = Path(path)
-    data = (
-        json.dumps(batch, ensure_ascii=False, allow_nan=False, indent=2).encode("utf-8")
-        + b"\n"
-    )
-    temp = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            dir=destination.parent, prefix=".abmseed-batch-", delete=False
-        ) as stream:
-            temp = Path(stream.name)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if overwrite:
-            os.replace(temp, destination)
-        else:
-            os.link(temp, destination)
-    finally:
-        if temp is not None:
-            temp.unlink(missing_ok=True)
+    data = json.dumps(batch, ensure_ascii=False, allow_nan=False, indent=2).encode("utf-8") + b"\n"
+    write_atomic(path, data, overwrite=overwrite, prefix=".abmseed-batch-")
 
 
 def resume(path, target, interval):

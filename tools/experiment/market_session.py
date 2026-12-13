@@ -3,13 +3,12 @@
 A session stores actions and results, not native memory. Every operation replays
 its entire history; this favors verification and portability over speed.
 """
+from .storage import write_atomic
 import copy
 import csv
 import io
 import json
-import os
 import sys
-import tempfile
 
 import abmseed
 from .digest import canonical, load_json, verify, wrap
@@ -215,22 +214,7 @@ def save(path, record, overwrite=False):
     if type(overwrite) is not bool:
         raise ValueError('overwrite must be boolean')
     inspect(record)
-    directory = os.path.dirname(os.path.abspath(path))
-    name = None
-    try:
-        with tempfile.NamedTemporaryFile(mode='wb', dir=directory, prefix='.market-session-', delete=False) as stream:
-            name = stream.name
-            stream.write(canonical(record) + b'\n')
-            stream.flush()
-            os.fsync(stream.fileno())
-        if overwrite:
-            os.replace(name, path)
-            name = None
-        else:
-            os.link(name, path)
-    finally:
-        if name is not None:
-            os.unlink(name)
+    write_atomic(path, canonical(record) + b'\n', overwrite=overwrite, prefix=".market-session-")
 
 
 def load(path):
