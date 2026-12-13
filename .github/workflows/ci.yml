@@ -46,6 +46,7 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install --no-index --no-deps target/wheels/*.whl
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/research_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/statistics_bindings/python_vectors.py
       - name: Install the pinned wasm-bindgen CLI
