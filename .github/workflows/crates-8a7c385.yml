@@ -1,0 +1,30 @@
+name: Publish abmseed 0.1.0 crates
+on:
+  push:
+    branches: [codex/crates-publish-8a7c385]
+    paths: [.github/workflows/crates-8a7c385.yml]
+permissions:
+  contents: read
+concurrency: abmseed-crates-0-1-0
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7c385393e3f99b14adff7065d128e9f5ff76e1
+          persist-credentials: false
+      - run: |
+          python3 scripts/check-package-versions.py
+          python3 scripts/check-license-copies.py
+          cargo test --locked -p abmseed-games
+      - name: Publish four Rust packages in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          : "${CARGO_REGISTRY_TOKEN:?missing registry credential}"
+          for crate in abmseed-core abmseed abmseed-models abmseed-games; do
+            cargo publish --registry crates-io --locked -p "$crate"
+          done
+      - run: bash scripts/verify-registry.sh crates 0.1.0
