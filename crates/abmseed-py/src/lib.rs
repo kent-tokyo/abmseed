@@ -14,15 +14,6 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
-fn series<M: Model>(model: &mut M, steps: u32) -> String
-where
-    M::Output: serde::Serialize,
-{
-    let mut observations = Vec::new();
-    model.run_observed(steps, |_, observation| observations.push(observation));
-    m::json(&observations)
-}
-
 /// Verify a small deterministic simulation after installation.
 #[pyfunction]
 fn self_check(py: Python<'_>) -> PyResult<()> {
@@ -42,17 +33,6 @@ fn self_check(py: Python<'_>) -> PyResult<()> {
         ));
     }
     Ok(())
-}
-
-fn sampled<M: Model>(model: &mut M, steps: u32, interval: u32) -> Result<String, &'static str>
-where
-    M::Output: serde::Serialize,
-{
-    let mut results = Vec::new();
-    model.run_sampled(steps, interval, |step, observation| {
-        results.push((step, observation))
-    })?;
-    Ok(m::json(&results))
 }
 
 /// Lazily iterate the Cartesian product of numeric parameter axes.
@@ -582,7 +562,7 @@ impl Schelling {
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| series(&mut self.0, steps)))
+        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
     }
 
     /// Return [relative step, statistics] at each observation interval.
@@ -594,7 +574,7 @@ impl Schelling {
     ) -> PyResult<Bound<'py, PyAny>> {
         decoded(
             py,
-            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
         )
     }
     fn step_traced<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
@@ -830,7 +810,7 @@ impl Flock {
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| series(&mut self.0, steps)))
+        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
     }
 
     /// Return [relative step, statistics] at each observation interval.
@@ -842,7 +822,7 @@ impl Flock {
     ) -> PyResult<Bound<'py, PyAny>> {
         decoded(
             py,
-            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
         )
     }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
@@ -959,7 +939,7 @@ impl Crowd {
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| series(&mut self.0, steps)))
+        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
     }
 
     /// Return [relative step, statistics] at each observation interval.
@@ -971,7 +951,7 @@ impl Crowd {
     ) -> PyResult<Bound<'py, PyAny>> {
         decoded(
             py,
-            value(py.detach(|| sampled(&mut self.0, steps, interval)))?,
+            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
         )
     }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {

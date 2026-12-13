@@ -118,26 +118,6 @@ pub fn pearson_correlation(left: Vec<f64>, right: Vec<f64>) -> Result<f64, Strin
     m::pearson_correlation(&left, &right).ok_or_else(|| "invalid or constant paired series".into())
 }
 
-fn series<M: Model>(model: &mut M, steps: u32) -> String
-where
-    M::Output: serde::Serialize,
-{
-    let mut observations = Vec::new();
-    model.run_observed(steps, |_, observation| observations.push(observation));
-    m::json(&observations)
-}
-
-fn sampled<M: Model>(model: &mut M, steps: u32, interval: u32) -> Result<String, String>
-where
-    M::Output: serde::Serialize,
-{
-    let mut results = Vec::new();
-    model.run_sampled(steps, interval, |step, observation| {
-        results.push((step, observation))
-    })?;
-    Ok(m::json(&results))
-}
-
 /// Lazily enumerate numeric parameter axes supplied as a JSON array of arrays.
 #[wasm_bindgen]
 pub struct ParameterGrid(m::ParameterGrid<f64>);
@@ -554,12 +534,12 @@ impl Schelling {
     }
     /// JSON statistics after each completed step.
     pub fn step_series(&mut self, steps: u32) -> String {
-        series(&mut self.0, steps)
+        m::observed_json(&mut self.0, steps)
     }
 
     /// Return JSON pairs of relative step and statistics at each interval.
     pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
-        sampled(&mut self.0, steps, interval)
+        m::sampled_json(&mut self.0, steps, interval).map_err(String::from)
     }
     pub fn snapshot(&self) -> Vec<u8> {
         self.0.snapshot().to_vec()
@@ -725,12 +705,12 @@ impl Flock {
     }
     /// JSON statistics after each completed step.
     pub fn step_series(&mut self, steps: u32) -> String {
-        series(&mut self.0, steps)
+        m::observed_json(&mut self.0, steps)
     }
 
     /// Return JSON pairs of relative step and statistics at each interval.
     pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
-        sampled(&mut self.0, steps, interval)
+        m::sampled_json(&mut self.0, steps, interval).map_err(String::from)
     }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
@@ -818,12 +798,12 @@ impl Crowd {
     }
     /// JSON statistics after each completed step.
     pub fn step_series(&mut self, steps: u32) -> String {
-        series(&mut self.0, steps)
+        m::observed_json(&mut self.0, steps)
     }
 
     /// Return JSON pairs of relative step and statistics at each interval.
     pub fn step_sampled(&mut self, steps: u32, interval: u32) -> Result<String, String> {
-        sampled(&mut self.0, steps, interval)
+        m::sampled_json(&mut self.0, steps, interval).map_err(String::from)
     }
     pub fn snapshot(&self) -> String {
         m::json(&self.0.snapshot())
