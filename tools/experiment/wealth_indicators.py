@@ -5,6 +5,7 @@ import math
 import statistics
 import sys
 
+from .quantile_utils import linear_quantile
 from . import exchange_experiment as exchange
 from .digest import load_json
 
@@ -37,10 +38,7 @@ def _mean(values):
 
 
 def _quantile(values, p):
-    ordered=sorted(values)
-    position=(len(ordered)-1)*p
-    lo,hi=math.floor(position),math.ceil(position)
-    return ordered[lo]+(ordered[hi]-ordered[lo])*(position-lo)
+    return linear_quantile(sorted(values), p)
 
 
 def _gini(values):

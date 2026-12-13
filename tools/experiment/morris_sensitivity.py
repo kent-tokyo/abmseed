@@ -14,6 +14,7 @@ import statistics
 import sys
 
 import abmseed
+from .quantile_utils import nearest_rank
 from . import sobol_sensitivity as common
 from .digest import canonical, load_json, verify, wrap
 from .paired_metric_series import _mean
@@ -298,7 +299,7 @@ def bootstrap(record, seed, resamples, confidence):
         values.sort()
 
         def quantile(p):
-            return values[max(0, min(len(values) - 1, math.ceil(p * len(values)) - 1))]
+            return nearest_rank(values, p)
 
         return {"lower": quantile(tail), "upper": quantile(1 - tail)}
 

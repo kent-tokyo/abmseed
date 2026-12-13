@@ -7,6 +7,7 @@ import random
 import statistics
 import sys
 
+from .quantile_utils import linear_quantile, nearest_rank
 from . import paired_metric_series as paired
 from .digest import load_json
 
@@ -49,8 +50,7 @@ def _finite(value):
     return value
 
 
-def _nearest(values, probability):
-    return values[min(len(values)-1, max(0, math.ceil(probability * len(values))-1))]
+_nearest = nearest_rank
 
 
 def _bootstrap(samples, statistic, seed, resamples, confidence, pairing=False, method='percentile'):
@@ -97,9 +97,7 @@ def quantile_interval(values, probability, seed=0, resamples=1000, confidence=.9
     probability = _prob(probability, 'probability', inclusive=True)
     def quantile(sample):
         ordered = sorted(sample)
-        pos = (len(ordered)-1)*probability
-        lo, hi = math.floor(pos), math.ceil(pos)
-        return ordered[lo] + (ordered[hi]-ordered[lo])*(pos-lo)
+        return linear_quantile(ordered, probability)
     result = _single(values, quantile, seed, resamples, confidence, method)
     result['probability'] = probability
     return result
