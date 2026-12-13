@@ -154,13 +154,35 @@ def _metrics(rows):
     total = math.fsum(scaled)
     weights = [weight / total for weight in scaled]
     errors = [row["residual"] for row in rows]
+    # Split powers of two before applying a subnormal weight: calculating
+    # the normalized ratio first can discard a representable contribution.
+    def small_terms(weight, error):
+        wm, we = math.frexp(weight)
+        mm, me = math.frexp(max_weight)
+        em, ee = math.frexp(error)
+        exponent = we - me
+        linear = math.ldexp((em * wm / mm) / total, ee + exponent)
+        if exponent % 2:
+            wm *= 2
+            exponent -= 1
+        root = math.ldexp(em * math.sqrt((wm / mm) / total), ee + exponent // 2)
+        return linear, root
+
+    terms, root_terms = [], []
+    for row, weight in zip(rows, weights):
+        error = row["residual"]
+        if weight < sys.float_info.min:
+            term, root_term = small_terms(row["weight"], error)
+        else:
+            term, root_term = weight * error, math.sqrt(weight) * error
+        terms.append(term)
+        root_terms.append(root_term)
     return {
-        "weighted_mae": math.fsum(w * abs(e) for w, e in zip(weights, errors)),
-        "weighted_rmse": math.hypot(
-            *(math.sqrt(w) * e for w, e in zip(weights, errors))
-        ),
-        "weighted_bias": math.fsum(w * e for w, e in zip(weights, errors)),
+        "weighted_mae": math.fsum(abs(term) for term in terms),
+        "weighted_rmse": math.hypot(*root_terms),
+        "weighted_bias": math.fsum(terms),
     }
+
 
 
 def evaluate(spec):
