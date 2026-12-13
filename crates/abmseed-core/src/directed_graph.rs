@@ -15,7 +15,7 @@ impl DirectedGraph {
     }
     /// Assign a new ID. Removed IDs are never reused.
     pub fn add_node(&mut self) -> Result<u32, &'static str> {
-        let id = u32::try_from(self.outgoing.len()).map_err(|_| "too many nodes")?;
+        let id = crate::graph_invariants::next_id(self.outgoing.len())?;
         self.outgoing.push(Some(BTreeSet::new()));
         self.incoming.push(Some(BTreeSet::new()));
         self.nodes += 1;
@@ -28,10 +28,10 @@ impl DirectedGraph {
         self.edges
     }
     pub fn successors(&self, node: u32) -> Option<&BTreeSet<u32>> {
-        self.outgoing.get(node as usize).and_then(Option::as_ref)
+        crate::graph_invariants::adjacency(&self.outgoing, node)
     }
     pub fn predecessors(&self, node: u32) -> Option<&BTreeSet<u32>> {
-        self.incoming.get(node as usize).and_then(Option::as_ref)
+        crate::graph_invariants::adjacency(&self.incoming, node)
     }
 
     /// Find a shortest directed path with ties resolved by ascending neighbor ID.
@@ -91,13 +91,7 @@ impl DirectedGraph {
         true
     }
     fn validate(&self, from: u32, to: u32) -> Result<(), &'static str> {
-        if from == to {
-            return Err("self edges are not supported");
-        }
-        if self.successors(from).is_none() || self.successors(to).is_none() {
-            return Err("invalid node ID");
-        }
-        Ok(())
+        crate::graph_invariants::validate_edge(&self.outgoing, from, to)
     }
 }
 

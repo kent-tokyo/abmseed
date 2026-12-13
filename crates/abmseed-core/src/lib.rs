@@ -151,6 +151,8 @@ impl<T> Schedule<T> {
     }
 }
 
+mod graph_invariants;
+
 #[cfg(test)]
 mod tests {
     use super::*;

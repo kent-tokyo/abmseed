@@ -16,7 +16,7 @@ impl Graph {
 
     /// Add a node and return its ID. Existing IDs remain valid.
     pub fn add_node(&mut self) -> Result<u32, &'static str> {
-        let id = u32::try_from(self.neighbors.len()).map_err(|_| "too many nodes")?;
+        let id = crate::graph_invariants::next_id(self.neighbors.len())?;
         self.neighbors.push(Some(BTreeSet::new()));
         self.nodes += 1;
         Ok(id)
@@ -31,7 +31,7 @@ impl Graph {
     }
 
     pub fn neighbors(&self, node: u32) -> Option<&BTreeSet<u32>> {
-        self.neighbors.get(node as usize).and_then(Option::as_ref)
+        crate::graph_invariants::adjacency(&self.neighbors, node)
     }
 
     /// Find a shortest unweighted path, breaking ties by ascending neighbor ID.
@@ -89,13 +89,7 @@ impl Graph {
     }
 
     fn validate_edge(&self, a: u32, b: u32) -> Result<(), &'static str> {
-        if a == b {
-            return Err("self edges are not supported");
-        }
-        if self.neighbors(a).is_none() || self.neighbors(b).is_none() {
-            return Err("invalid node ID");
-        }
-        Ok(())
+        crate::graph_invariants::validate_edge(&self.neighbors, a, b)
     }
 }
 
