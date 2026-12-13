@@ -34,6 +34,42 @@ pub fn sample(seed: u64, tick: u64, id: u32, stream: u32, bound: u32) -> u32 {
     }
 }
 
+/// Draw one reproducible value for each ID, preserving order and duplicates.
+pub fn draw_many(seed: u64, tick: u64, ids: &[u32], stream: u32) -> Vec<u64> {
+    ids.iter().map(|&id| draw(seed, tick, id, stream)).collect()
+}
+
+/// Sample a value after validating the bound.
+pub fn sample_checked(
+    seed: u64,
+    tick: u64,
+    id: u32,
+    stream: u32,
+    bound: u32,
+) -> Result<u32, &'static str> {
+    if bound == 0 {
+        return Err("bound must be positive");
+    }
+    Ok(sample(seed, tick, id, stream, bound))
+}
+
+/// Sample one value for each ID, validating the bound even when IDs are empty.
+pub fn sample_many(
+    seed: u64,
+    tick: u64,
+    ids: &[u32],
+    stream: u32,
+    bound: u32,
+) -> Result<Vec<u32>, &'static str> {
+    if bound == 0 {
+        return Err("bound must be positive");
+    }
+    Ok(ids
+        .iter()
+        .map(|&id| sample(seed, tick, id, stream, bound))
+        .collect())
+}
+
 /// Row-major periodic grid. Dimensions below three would repeat neighbors.
 #[derive(Clone, Copy, Debug)]
 pub struct Grid {
