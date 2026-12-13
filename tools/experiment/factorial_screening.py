@@ -13,6 +13,7 @@ import random
 import sys
 
 import abmseed
+from .quantile_utils import nearest_rank
 from . import sobol_sensitivity as common
 from .digest import canonical, load_json, verify, wrap
 
@@ -298,9 +299,7 @@ def bootstrap(record, baseline, treatment, seed, resamples, confidence):
     tail = (1 - confidence) / 2
 
     def quantile(p):
-        return estimates[
-            max(0, min(len(estimates) - 1, math.ceil(p * len(estimates)) - 1))
-        ]
+        return nearest_rank(estimates, p)
 
     return {
         "source_digest": record["digest"],

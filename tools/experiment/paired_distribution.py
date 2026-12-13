@@ -11,6 +11,7 @@ import random
 import statistics
 import sys
 
+from .quantile_utils import linear_quantile, nearest_rank
 from .digest import load_json
 from .holdout_diagnostics import paired_rows
 from .validation import finite_number, root_mean_square
@@ -30,14 +31,8 @@ def _config(bins, seed, resamples, confidence):
         raise ValueError('confidence must be strictly between 0 and 1')
 
 
-def _quantile(values, probability):
-    position = (len(values) - 1) * probability
-    lower, upper = math.floor(position), math.ceil(position)
-    return values[lower] + (values[upper] - values[lower]) * (position - lower)
-
-
-def _nearest(values, probability):
-    return values[max(0, min(len(values) - 1, math.ceil(probability * len(values)) - 1))]
+_quantile = linear_quantile
+_nearest = nearest_rank
 
 
 def _moments(values):

@@ -7,11 +7,11 @@ ranks. The interval describes simulation-seed
 variation and does not account for selection or empirical measurement error.
 """
 import json
-import math
 import platform
 import random
 import statistics
 import sys
+from .quantile_utils import nearest_rank
 from .digest import load_json
 from .validation import bootstrap_budget, canonical_seeds, finite_number
 
@@ -47,7 +47,7 @@ def interval(holdout, baseline_index, treatment_index, seed, confidence, resampl
     estimates = sorted(statistics.fmean(rng.choice(diffs) for _ in diffs) for _ in range(resamples))
     tail = (1 - confidence) / 2
     def quantile(p):
-        return estimates[min(len(estimates)-1, max(0, math.ceil(p * len(estimates))-1))]
+        return nearest_rank(estimates, p)
     return {'format_version':1, 'baseline_index':baseline_index, 'treatment_index':treatment_index,
             'mean_difference':statistics.fmean(diffs), 'lower':quantile(tail), 'upper':quantile(1-tail),
             'valid':len(diffs), 'excluded':len(left)-len(diffs), 'confidence':confidence, 'resamples':resamples,

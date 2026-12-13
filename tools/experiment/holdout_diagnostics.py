@@ -10,6 +10,7 @@ import math
 import statistics
 import sys
 
+from .quantile_utils import linear_quantile
 from .digest import load_json
 from .validation import root_mean_square
 
@@ -37,11 +38,7 @@ def _share(value):
     return float(value)
 
 
-def _quantile(sorted_values, fraction):
-    pos = (len(sorted_values) - 1) * fraction
-    lo = math.floor(pos)
-    hi = math.ceil(pos)
-    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+_quantile = linear_quantile
 
 
 def _candidate(holdout, index):

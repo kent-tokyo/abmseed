@@ -11,6 +11,7 @@ import platform
 import statistics
 import sys
 
+from .quantile_utils import linear_quantile
 from . import paired_metric_series as paired
 from .digest import canonical, load_json, verify, wrap
 
@@ -249,9 +250,7 @@ def quantile_series(record, candidate, metric, probability):
         raise ValueError('probability must be between zero and one')
     def quantile(values):
         values = sorted(values)
-        position = (len(values)-1)*probability
-        lo, hi = math.floor(position), math.ceil(position)
-        return values[lo] + (values[hi]-values[lo])*(position-lo)
+        return linear_quantile(values, probability)
     return _series(record, candidate, metric, quantile)
 
 
