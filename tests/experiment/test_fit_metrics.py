@@ -71,6 +71,7 @@ class FitMetrics(unittest.TestCase):
         with self.assertRaises(ValueError): m.pinball_loss([1],[1],quantile=1)
         with self.assertRaises(ValueError): m.kendall_tau_b(list(range(2001)),list(range(2001)))
         self.assertIsNone(m.relative_absolute_error([0,5e-324],[1e100,1e100]))
+        self.assertIsNone(m.mean_absolute_percentage_error([1e-208,1e-208],[1e100,1e100]))
 
     def test_all_cli_operations_and_strict_json(self):
         for name in m._NAMES:

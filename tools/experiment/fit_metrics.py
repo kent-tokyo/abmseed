@@ -111,7 +111,10 @@ def mean_absolute_percentage_error(observed, predicted):
     values = [abs((y-x)/x) for x, y in pairs]
     if any(not math.isfinite(v) for v in values):
         return None
-    return _bounded(statistics.fmean(values)*100)
+    scale = max(values)
+    if scale == 0:
+        return 0.0
+    return _bounded((statistics.fmean(v / scale for v in values) * scale) * 100)
 
 
 def symmetric_absolute_percentage_error(observed, predicted):
