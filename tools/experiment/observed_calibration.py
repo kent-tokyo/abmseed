@@ -3,6 +3,7 @@
 Scores compare observations with means across explicitly supplied simulation
 seeds. Held-out simulation seeds do not constitute held-out observations.
 """
+from .csv_output import dict_writer
 from .validation import canonical_u64
 
 import copy
@@ -336,8 +337,7 @@ def write_residuals(record, output):
         "mean",
         "residual",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for result in payload["results"]:
         for row in result["rows"]:
             writer.writerow(
@@ -364,8 +364,7 @@ def write_scores(record, output):
         "weighted_rmse",
         "weighted_bias",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for result in payload["results"]:
         candidate, score = result["candidate"], result["score"]
         writer.writerow(

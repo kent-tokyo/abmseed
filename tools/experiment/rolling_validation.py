@@ -6,11 +6,11 @@ simulation seeds. Temporal separation does not imply independent observations.
 """
 
 import copy
-import csv
 import json
 import sys
 
 import abmseed
+from .csv_output import dict_writer
 from . import observed_calibration as calibration
 from .digest import canonical, load_json, verify, wrap
 
@@ -285,8 +285,7 @@ def write_residuals(record, output):
         "mean",
         "residual",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for row in rows:
         writer.writerow({k: row[k] for k in fields})
 
@@ -305,8 +304,7 @@ def write_folds(record, output):
         "validation_rmse",
         "validation_bias",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     for row in rows:
         validation = row["validation_score"] or {}
         writer.writerow(
@@ -351,8 +349,7 @@ def write_predictions(record, output):
         "seed",
         "prediction",
     )
-    writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
+    writer = dict_writer(output, fields)
     writer.writerows(rows)
 
 
