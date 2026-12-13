@@ -1,4 +1,4 @@
-use crate::ParameterGrid;
+use crate::parameter_grid::{GridSearchError, evaluate_grid};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScoredParameters<T> {
@@ -26,21 +26,13 @@ pub enum RankingError<E> {
 pub fn rank_grid<T: Clone, E>(
     axes: Vec<Vec<T>>,
     limit: usize,
-    mut objective: impl FnMut(&[T]) -> Result<f64, E>,
+    objective: impl FnMut(&[T]) -> Result<f64, E>,
 ) -> Result<GridRanking<T>, RankingError<E>> {
     if limit == 0 {
         return Err(RankingError::ZeroLimit);
     }
     let mut ranked: Vec<ScoredParameters<T>> = Vec::new();
-    let mut evaluated = 0usize;
-    for parameters in ParameterGrid::new(axes) {
-        let score = objective(&parameters).map_err(RankingError::Evaluation)?;
-        if !score.is_finite() {
-            return Err(RankingError::NonFiniteScore);
-        }
-        evaluated = evaluated
-            .checked_add(1)
-            .ok_or(RankingError::CountOverflow)?;
+    let evaluated = evaluate_grid(axes, objective, |parameters, score| {
         let position = ranked.partition_point(|entry| entry.score <= score);
         if position < limit {
             ranked.insert(position, ScoredParameters { parameters, score });
@@ -48,7 +40,12 @@ pub fn rank_grid<T: Clone, E>(
                 ranked.pop();
             }
         }
-    }
+    })
+    .map_err(|error| match error {
+        GridSearchError::Evaluation(error) => RankingError::Evaluation(error),
+        GridSearchError::NonFiniteScore => RankingError::NonFiniteScore,
+        GridSearchError::CountOverflow => RankingError::CountOverflow,
+    })?;
     Ok(GridRanking { ranked, evaluated })
 }
 
