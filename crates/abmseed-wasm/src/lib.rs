@@ -19,10 +19,7 @@ pub fn random_sample(
     stream: u32,
     bound: u32,
 ) -> Result<u32, String> {
-    if bound == 0 {
-        return Err("bound must be positive".into());
-    }
-    Ok(m::sample(seed, tick, agent, stream, bound))
+    m::sample_checked(seed, tick, agent, stream, bound).map_err(String::from)
 }
 
 /// Incremental mean and variance of finite observations.
@@ -201,10 +198,7 @@ pub use spatial::{DirectedGraph, Graph, PeriodicGrid, PeriodicSpace2D};
 /// Draw one value per agent in input order.
 #[wasm_bindgen]
 pub fn random_draws(seed: u64, tick: u64, agents: Vec<u32>, stream: u32) -> Vec<u64> {
-    agents
-        .into_iter()
-        .map(|agent| m::draw(seed, tick, agent, stream))
-        .collect()
+    m::draw_many(seed, tick, &agents, stream)
 }
 
 /// Sample one bounded value per agent in input order.
@@ -216,13 +210,7 @@ pub fn random_samples(
     stream: u32,
     bound: u32,
 ) -> Result<Vec<u32>, String> {
-    if bound == 0 {
-        return Err("bound must be positive".into());
-    }
-    Ok(agents
-        .into_iter()
-        .map(|agent| m::sample(seed, tick, agent, stream, bound))
-        .collect())
+    m::sample_many(seed, tick, &agents, stream, bound).map_err(String::from)
 }
 
 /// Return Cohen's dz for matched treatment-minus-baseline differences as JSON.

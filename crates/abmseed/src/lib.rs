@@ -1,7 +1,8 @@
 //! A model owns its state. Replicas share no mutable data.
 #![forbid(unsafe_code)]
 pub use abmseed_core::{
-    DirectedGraph, Graph, Grid, PeriodicSpace2D, Schedule, Ticket, draw, sample,
+    DirectedGraph, Graph, Grid, PeriodicSpace2D, Schedule, Ticket, draw, draw_many, sample,
+    sample_checked, sample_many,
 };
 mod online_statistics;
 mod parameter_grid;
