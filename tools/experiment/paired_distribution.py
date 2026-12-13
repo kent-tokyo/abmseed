@@ -13,7 +13,7 @@ import sys
 
 from .digest import load_json
 from .holdout_diagnostics import paired_rows
-from .validation import finite_number
+from .validation import finite_number, root_mean_square
 
 
 def _integer(value, lo, hi, name):
@@ -69,7 +69,7 @@ def _moments(values):
             'skewness': statistics.fmean((v / sd)**3 for v in centered) if sd else None,
             'excess_kurtosis': statistics.fmean((v / sd)**4 for v in centered) - 3 if sd else None,
             'mean_absolute_difference': statistics.fmean(abs(v) for v in values),
-            'root_mean_square_difference': math.sqrt(statistics.fmean(v*v for v in values))}
+            'root_mean_square_difference': root_mean_square(values)}
 
 
 def _serial(rows):

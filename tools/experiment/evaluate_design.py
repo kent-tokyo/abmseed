@@ -12,9 +12,11 @@ import sys
 from .digest import load_json
 import abmseed
 from .validate_design import validate_design
+from .validation import schelling_dimensions
 
 
 def evaluate(spec):
+    schelling_dimensions(spec['width'], spec['height'], spec['steps'])
     design = spec['design']
     validate_design(design)
     names = [axis['name'] for axis in design['dimensions']]

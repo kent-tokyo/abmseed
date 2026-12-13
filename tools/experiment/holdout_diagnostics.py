@@ -11,6 +11,7 @@ import statistics
 import sys
 
 from .digest import load_json
+from .validation import root_mean_square
 
 
 def _seed(raw):
@@ -151,7 +152,7 @@ def report(holdout, baseline_index, treatment_index):
             statistics.fmean(abs(d) for d in differences) if count else None
         ),
         "root_mean_square_difference": (
-            math.sqrt(statistics.fmean(d * d for d in differences)) if count else None
+            root_mean_square(differences)
         ),
         "treatment_higher": positive,
         "treatment_lower": negative,

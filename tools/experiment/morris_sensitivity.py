@@ -16,6 +16,8 @@ import sys
 import abmseed
 from . import sobol_sensitivity as common
 from .digest import canonical, load_json, verify, wrap
+from .paired_metric_series import _mean
+from .validation import bootstrap_budget
 
 _NAMES = ("density", "threshold")
 
@@ -149,8 +151,8 @@ def summarize(effects):
             except OverflowError:
                 raise ValueError("effects must be finite") from None
         try:
-            mean = statistics.fmean(values)
-            magnitude = statistics.fmean(abs(v) for v in values)
+            mean = _mean(values)
+            magnitude = _mean([abs(v) for v in values])
             sigma = statistics.stdev(values)
         except (OverflowError, ValueError):
             raise ValueError("effect statistics are not representable") from None
@@ -274,21 +276,21 @@ def check(record):
 
 
 def bootstrap(record, seed, resamples, confidence):
+    bootstrap_budget(resamples, 0)
     value = check(record)
     seed = common._u64(seed)
-    if type(resamples) is not int or resamples < 1:
-        raise ValueError("resamples must be positive")
     if type(confidence) not in (int, float) or not 0 < confidence < 1:
         raise ValueError("confidence must be between zero and one")
     rng = random.Random(int(seed))
     effect_values = value["effects"]
     n = len(effect_values["density"])
+    bootstrap_budget(resamples, n)
     estimates = {name: [] for name in _NAMES}
     for _ in range(resamples):
         indices = [rng.randrange(n) for _ in range(n)]
         for name in _NAMES:
             estimates[name].append(
-                statistics.fmean(abs(effect_values[name][i]) for i in indices)
+                _mean([abs(effect_values[name][i]) for i in indices])
             )
     tail = (1 - confidence) / 2
 

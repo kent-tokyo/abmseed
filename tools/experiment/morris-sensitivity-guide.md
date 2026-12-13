@@ -67,3 +67,5 @@ An elementary effect is the change in the ensemble mean divided by the signed ch
 If the selected metric is undefined for any point and seed, the run fails instead of silently discarding a trajectory. Bootstrap resamples complete trajectories, retaining parameter pairing, and reports percentile intervals conditional on the selected simulation seeds. Disjoint-seed reevaluation helps assess simulation randomness; it does not establish empirical validity. Results depend on the chosen bounds, grid and trajectory count.
 
 Before duplicate parameter pairs are cached, the run requires `3 * trajectories * number_of_seeds` simulations. Every check, export, bootstrap or reevaluation replays the relevant model runs, and full results are held in memory. Digests detect accidental changes but do not authenticate the source or binary.
+
+Bootstrap requests are limited to 100,000 resamples and 10,000,000 sampled values. Requests exceeding either limit fail before resampling; this bound does not eliminate the cost of validating or replaying the input record.

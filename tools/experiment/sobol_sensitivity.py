@@ -7,6 +7,7 @@ Indices describe this finite-seed mean, not intrinsic simulation noise.
 
 import copy
 import csv
+from fractions import Fraction
 import json
 import math
 import platform
@@ -15,6 +16,7 @@ import sys
 
 import abmseed
 from .digest import canonical, load_json, verify, wrap
+from .validation import bootstrap_budget
 
 _NAMES = ("density", "threshold")
 _METRICS = {"same_neighbor_share", "population", "unhappy_count", "moves"}
@@ -155,6 +157,33 @@ def _config(config):
     }
 
 
+def _exact_estimate(a, b, ab_density, ab_threshold):
+    """Fallback for underflow-prone normalized products, using exact f64 ratios."""
+    if len(a) > 10_000:
+        raise ValueError("exact sensitivity fallback exceeds work limit")
+    aa, bb, dd, tt = [[Fraction(v) for v in row] for row in (a, b, ab_density, ab_threshold)]
+    count = len(aa)
+    center = sum(aa + bb, Fraction(0)) / (2 * count)
+    variance = sum(((v-center)**2 for v in aa + bb), Fraction(0)) / (2 * count)
+    def represent(value):
+        try:
+            result = float(value)
+        except OverflowError:
+            raise ValueError("sensitivity result is not representable") from None
+        if not math.isfinite(result) or (value and result == 0):
+            raise ValueError("sensitivity result is not representable")
+        return result
+    if not variance:
+        return {"variance":0.0, "density":{"first":None,"total":None},
+                "threshold":{"first":None,"total":None}}
+    result = {"variance":represent(variance)}
+    for name, hybrid in zip(_NAMES, (dd,tt)):
+        first = sum(((bv-center)*(hv-av) for av,bv,hv in zip(aa,bb,hybrid)),Fraction(0)) / count / variance
+        total = sum(((av-hv)**2 for av,hv in zip(aa,hybrid)),Fraction(0)) / (2 * count) / variance
+        result[name] = {"first":represent(first), "total":represent(total)}
+    return result
+
+
 def estimate(a, b, ab_density, ab_threshold):
     arrays = (a, b, ab_density, ab_threshold)
     if (
@@ -190,10 +219,22 @@ def estimate(a, b, ab_density, ab_threshold):
     aa, bb, dd, tt = normalized
     mean = math.fsum(aa + bb) / (2 * len(a))
     variance_scaled = math.fsum((v - mean) ** 2 for v in aa + bb) / (2 * len(a))
+    if variance_scaled == 0 and any(value != a[0] for row in (a, b) for value in row):
+        return _exact_estimate(a, b, ab_density, ab_threshold)
     variance = variance_scaled * scale * scale
     if not math.isfinite(variance) or (variance_scaled > 0 and variance == 0):
         raise ValueError("output variance is not representable")
     result = {"variance": variance}
+    # A normalized difference or its product can vanish while the final
+    # sensitivity ratio is still representable. Recompute such cases exactly.
+    for original, hybrid in ((ab_density, dd), (ab_threshold, tt)):
+        for av, bv, hv, original_a, original_h in zip(aa, bb, hybrid, a, original):
+            difference = hv - av
+            factor = bv - mean
+            if ((original_a != original_h and difference == 0)
+                    or (difference != 0 and difference * difference == 0)
+                    or (factor != 0 and difference != 0 and factor * difference == 0)):
+                return _exact_estimate(a, b, ab_density, ab_threshold)
     for name, hybrid in zip(_NAMES, (dd, tt)):
         if variance_scaled == 0:
             result[name] = {"first": None, "total": None}
@@ -297,14 +338,14 @@ def check(record):
 
 
 def bootstrap(record, seed, resamples, confidence):
+    bootstrap_budget(resamples, 0)
     value = check(record)
     seed = _u64(seed)
-    if type(resamples) is not int or resamples < 1:
-        raise ValueError("resamples must be a positive integer")
     if type(confidence) not in (float, int) or not 0 < confidence < 1:
         raise ValueError("confidence must be between zero and one")
     rng = random.Random(int(seed))
     rows = value["outputs"]
+    bootstrap_budget(resamples, len(rows))
     estimates = {name: {"first": [], "total": []} for name in _NAMES}
     for _ in range(resamples):
         sample = [rows[rng.randrange(len(rows))] for _ in rows]
