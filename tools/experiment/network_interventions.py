@@ -48,6 +48,22 @@ def _seed(seed):
     return seed
 
 
+def _sample(items, count, seed):
+    """Sample the sorted population using the intervention's validated seed."""
+    return set(random.Random(_seed(seed)).sample(sorted(items), _count(count, len(items))))
+
+
+def _ranked_nodes(neighbors, count, *, descending):
+    """Rank by degree and resolve ties by ascending node ID."""
+    return set(sorted(neighbors, key=lambda node: (
+        -len(neighbors[node]) if descending else len(neighbors[node]), node
+    ))[:_count(count, len(neighbors))])
+
+
+def _without_incident_edges(edges, nodes):
+    return {(a, b) for a, b in edges if a not in nodes and b not in nodes}
+
+
 def _nodes(nodes, neighbors, allow_empty=True):
     if type(nodes) is not list or (not nodes and not allow_empty):
         raise ValueError('nodes must be an array')
@@ -69,37 +85,37 @@ def remove_nodes(snapshot, nodes):
 def isolate_nodes(snapshot, nodes):
     value, neighbors, edges = _read(snapshot)
     selected = _nodes(nodes, neighbors)
-    return _save(value, neighbors, {(a, b) for a, b in edges if a not in selected and b not in selected})
+    return _save(value, neighbors, _without_incident_edges(edges, selected))
 
 
 def remove_random_nodes(snapshot, count, seed):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(random.Random(_seed(seed)).sample(sorted(neighbors), _count(count, len(neighbors))))
+    chosen = _sample(neighbors, count, seed)
     return _selected(value, neighbors, edges, chosen)
 
 
 def sample_nodes(snapshot, count, seed):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(random.Random(_seed(seed)).sample(sorted(neighbors), _count(count, len(neighbors))))
+    chosen = _sample(neighbors, count, seed)
     return _selected(value, neighbors, edges, set(neighbors) - chosen)
 
 
 def remove_high_degree(snapshot, count):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(sorted(neighbors, key=lambda n: (-len(neighbors[n]), n))[:_count(count, len(neighbors))])
+    chosen = _ranked_nodes(neighbors, count, descending=True)
     return _selected(value, neighbors, edges, chosen)
 
 
 def remove_low_degree(snapshot, count):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(sorted(neighbors, key=lambda n: (len(neighbors[n]), n))[:_count(count, len(neighbors))])
+    chosen = _ranked_nodes(neighbors, count, descending=False)
     return _selected(value, neighbors, edges, chosen)
 
 
 def isolate_high_degree(snapshot, count):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(sorted(neighbors, key=lambda n: (-len(neighbors[n]), n))[:_count(count, len(neighbors))])
-    return _save(value, neighbors, {(a, b) for a, b in edges if a not in chosen and b not in chosen})
+    chosen = _ranked_nodes(neighbors, count, descending=True)
+    return _save(value, neighbors, _without_incident_edges(edges, chosen))
 
 
 def remove_adaptive_high_degree(snapshot, count):
@@ -176,13 +192,13 @@ def ego_network(snapshot, node, hops):
 
 def remove_random_edges(snapshot, count, seed):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(random.Random(_seed(seed)).sample(sorted(edges), _count(count, len(edges))))
+    chosen = _sample(edges, count, seed)
     return _save(value, neighbors, edges - chosen)
 
 
 def sample_edges(snapshot, count, seed):
     value, neighbors, edges = _read(snapshot)
-    chosen = set(random.Random(_seed(seed)).sample(sorted(edges), _count(count, len(edges))))
+    chosen = _sample(edges, count, seed)
     return _save(value, neighbors, chosen)
 
 
