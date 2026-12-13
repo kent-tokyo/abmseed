@@ -3,18 +3,17 @@
 This format checks integrity, not authorship or truth of metadata. Untrusted
 archives are read in memory; no extraction to the filesystem is performed.
 """
+from .storage import write_atomic
 import base64
 import binascii
 import copy
 import hashlib
 import io
 import json
-import os
 from pathlib import PurePosixPath
 import re
 import stat
 import sys
-import tempfile
 import zipfile
 
 from . import paired_metric_series as paired
@@ -364,21 +363,7 @@ def save(path, blob, overwrite=False):
     if type(overwrite) is not bool:
         raise ValueError('overwrite must be boolean')
     _parse(blob)
-    directory,temp = os.path.dirname(os.path.abspath(path)),None
-    try:
-        with tempfile.NamedTemporaryFile(mode='wb',dir=directory,prefix='.abmseed-package-',delete=False) as stream:
-            temp=stream.name
-            stream.write(blob)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if overwrite:
-            os.replace(temp,path)
-            temp=None
-        else:
-            os.link(temp,path)
-    finally:
-        if temp is not None:
-            os.unlink(temp)
+    write_atomic(path, blob, overwrite=overwrite, prefix=".abmseed-package-")
 
 
 def load(path):

@@ -3,14 +3,13 @@
 Model factories execute in-process; checkpoint state must include all RNG and
 other state needed to continue. Digests detect changes, not malicious authors.
 """
+from .storage import write_atomic
 import copy
 import csv
 import json
 import math
-import os
 import platform
 import sys
-import tempfile
 
 from . import paired_metric_series as paired
 from .digest import canonical, load_json, verify, wrap
@@ -296,21 +295,7 @@ def save(path, record, overwrite=False):
     if type(overwrite) is not bool:
         raise ValueError('overwrite must be boolean')
     inspect(record)
-    directory, temp = os.path.dirname(os.path.abspath(path)), None
-    try:
-        with tempfile.NamedTemporaryFile(mode='wb', dir=directory, prefix='.model-checkpoint-', delete=False) as stream:
-            temp = stream.name
-            stream.write(canonical(record) + b'\n')
-            stream.flush()
-            os.fsync(stream.fileno())
-        if overwrite:
-            os.replace(temp, path)
-            temp = None
-        else:
-            os.link(temp, path)
-    finally:
-        if temp is not None:
-            os.unlink(temp)
+    write_atomic(path, canonical(record) + b'\n', overwrite=overwrite, prefix=".model-checkpoint-")
 
 
 def load(path):
