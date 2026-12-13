@@ -3,8 +3,8 @@
 The digest detects modifications but does not authenticate the origin. The
 fork is recomputed when the record is inspected.
 """
-import json
 import sys
+from .cli_output import write_json
 from .record_version import is_version_one
 from .checkpoint_fork import fork
 from .digest import load_json, verify, wrap
@@ -32,8 +32,7 @@ def main():
         raise SystemExit('usage: python -m tools.experiment.checkpoint_fork_record create|inspect')
     value=load_json(sys.stdin)
     result=create(value['checkpoint'],value['threshold']) if sys.argv[1]=='create' else inspect(value)
-    json.dump(result,sys.stdout,indent=2,allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(result, sys.stdout)
 
 
 if __name__ == '__main__': main()

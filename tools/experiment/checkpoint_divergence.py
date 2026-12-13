@@ -3,8 +3,8 @@
 Both checked states must have identical initial grids and ID positions, tick,
 seed and dimensions. A matching state does not prove shared provenance.
 """
-import json
 import sys
+from .cli_output import write_json
 from .checkpoint_steps import check_tick_advance
 from .checkpoint_compare import compare
 from .digest import load_json
@@ -40,8 +40,7 @@ def find(left,right,steps):
 
 def main():
     data=load_json(sys.stdin)
-    json.dump(find(data['baseline'],data['treatment'],data['steps']),sys.stdout,indent=2,allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(find(data['baseline'],data['treatment'],data['steps']), sys.stdout)
 
 
 if __name__ == '__main__': main()

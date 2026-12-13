@@ -4,8 +4,8 @@ The bundle contains the full JSON evaluation and a digest of its contents.
 Creation and inspection recompute derived scores and ranks. The digest detects
 accidental modification but does not authenticate a publisher.
 """
-import json
 import sys
+from .cli_output import write_json
 from .record_version import is_version_one
 from . import calibration_score, digest, rank_calibration
 
@@ -34,8 +34,7 @@ def main():
         raise SystemExit('usage: python -m tools.experiment.bundle create|inspect')
     data = digest.load_json(sys.stdin)
     result = create(data['evaluation'], data['observed_share'], data['limit']) if sys.argv[1] == 'create' else inspect(data)
-    json.dump(result, sys.stdout, indent=2, ensure_ascii=False, allow_nan=False)
-    sys.stdout.write('\n')
+    write_json(result, sys.stdout, ensure_ascii=False)
 
 
 if __name__ == '__main__': main()
