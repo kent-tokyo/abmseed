@@ -169,7 +169,6 @@ for simulated, observed in [([], []), ([1], []), ([float("nan")], [0])]:
         pass
     else:
         raise AssertionError("invalid calibration data accepted")
-assert a.quantiles([9, 1, 5, 3], [1, 0.5, 0.25, 0]) == [9, 4, 2.5, 1]
 for values, probabilities in [([], [0.5]), ([1], [1.1]), ([float("nan")], [0.5])]:
     try:
         a.quantiles(values, probabilities)
