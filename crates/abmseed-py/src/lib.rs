@@ -609,54 +609,8 @@ impl Flock {
             .ok_or_else(|| PyValueError::new_err("invalid boid id"))
     }
 }
-#[pyfunction]
-fn create_record(
-    py: Python<'_>,
-    width: u32,
-    height: u32,
-    density: u8,
-    thresholds: [u8; 2],
-    seed: u64,
-    steps: u32,
-) -> PyResult<Bound<'_, PyAny>> {
-    decoded(
-        py,
-        m::json(&value(m::ExperimentRecord::new(
-            width, height, density, thresholds, seed, steps,
-        ))?),
-    )
-}
-#[pyfunction]
-fn replay_record<'py>(py: Python<'py>, record: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (record,))?
-        .extract()?;
-    let record: m::ExperimentRecord =
-        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
-    let result = value(py.detach(|| record.replay()))?;
-    decoded(py, m::json(&result))
-}
-
-/// Attach caller-supplied source provenance to an experiment record.
-#[pyfunction]
-fn create_envelope<'py>(
-    py: Python<'py>,
-    record: &Bound<'py, PyAny>,
-    revision: String,
-    dirty: bool,
-) -> PyResult<Bound<'py, PyAny>> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (record,))?
-        .extract()?;
-    let record: m::ExperimentRecord =
-        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
-    decoded(
-        py,
-        m::json(&value(m::ExperimentEnvelope::new(record, revision, dirty))?),
-    )
-}
+mod records;
+use records::{create_envelope, create_record, replay_record};
 
 /// Replay an envelope after validating its format and source revision syntax.
 #[pyfunction]

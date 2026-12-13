@@ -383,6 +383,22 @@ except ValueError as exc:
 else:
     raise AssertionError("incompatible record accepted")
 
+# Both record entry points must reject malformed and non-serializable inputs.
+for operation in (lambda value: a.replay_record(value),
+                  lambda value: a.create_envelope(value, "a" * 40, False)):
+    try:
+        operation({})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("malformed record accepted")
+    try:
+        operation(object())
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("non-serializable record accepted")
+
 crowd_case = json.loads(Path("tests/crowd.json").read_text())
 sampled_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
 step_crowd = a.Crowd(json.dumps(crowd_case["config"]), json.dumps(crowd_case["people"]))
