@@ -7,6 +7,7 @@ import unittest
 
 from tools.experiment import network_generators as g
 from tools.experiment import network_snapshot as ns
+from tools.experiment import network_sir as sir
 from tools.experiment.digest import wrap
 
 
@@ -87,6 +88,15 @@ class NetworkGenerators(unittest.TestCase):
         for name, args in requests:
             with self.subTest(name=name, args=args), self.assertRaises(ValueError):
                 g.generate(name, args)
+
+    def test_generated_graph_runs_sir_experiment(self):
+        snapshot = g.path(4)
+        experiment = {'graph': snapshot, 'seed': 17, 'steps': 4,
+                      'transmission_ppm': 1_000_000, 'recovery_ppm': 1_000_000,
+                      'infected': [0], 'initial_vaccinated': [], 'vaccinations': []}
+        result = sir.run(experiment)
+        self.assertEqual(sir.summary(result)['ever_infected'], 4)
+        self.assertEqual(sir.frames(result)[-1]['states'], ['R', 'R', 'R', 'R'])
 
     def test_replay_tamper_runtime_and_cli(self):
         args = {'n': 12, 'edges': 15, 'seed': 9}
