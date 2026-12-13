@@ -6,6 +6,8 @@ seeds. Held-out simulation seeds do not constitute held-out observations.
 
 import copy
 import csv
+from decimal import Decimal, localcontext
+from fractions import Fraction
 import json
 import math
 import sys
@@ -177,11 +179,31 @@ def _metrics(rows):
             term, root_term = weight * error, math.sqrt(weight) * error
         terms.append(term)
         root_terms.append(root_term)
-    return {
-        "weighted_mae": math.fsum(abs(term) for term in terms),
-        "weighted_rmse": math.hypot(*root_terms),
-        "weighted_bias": math.fsum(terms),
-    }
+    magnitude = math.fsum(abs(term) for term in terms)
+    bias = math.fsum(terms)
+    # Products near the subnormal limit can round away individually even when
+    # their aggregate is representable. Severe cancellation also magnifies
+    # individual product rounding errors. Use higher precision only then.
+    fragile = any(error != 0 and (abs(term) < sys.float_info.min or abs(root) < sys.float_info.min)
+                  for error, term, root in zip(errors, terms, root_terms))
+    if fragile or (magnitude and abs(bias) < magnitude * 1e-12):
+        weights_exact = [Fraction(row["weight"]) for row in rows]
+        errors_exact = [Fraction(error) for error in errors]
+        total_exact = sum(weights_exact, Fraction(0))
+        exact_bias = sum((w * e for w, e in zip(weights_exact, errors_exact)), Fraction(0)) / total_exact
+        if not fragile:
+            return {"weighted_mae": magnitude, "weighted_rmse": math.hypot(*root_terms),
+                    "weighted_bias": float(exact_bias)}
+        exact_mae = sum((w * abs(e) for w, e in zip(weights_exact, errors_exact)), Fraction(0)) / total_exact
+        with localcontext() as context:
+            context.prec = 80
+            weights_decimal = [Decimal.from_float(float(row["weight"])) for row in rows]
+            errors_decimal = [Decimal.from_float(float(error)) for error in errors]
+            square = sum((w * e * e for w, e in zip(weights_decimal, errors_decimal)), Decimal(0))
+            exact_rmse = (square / sum(weights_decimal, Decimal(0))).sqrt()
+        return {"weighted_mae": float(exact_mae), "weighted_rmse": float(exact_rmse),
+                "weighted_bias": float(exact_bias)}
+    return {"weighted_mae": magnitude, "weighted_rmse": math.hypot(*root_terms), "weighted_bias": bias}
 
 
 

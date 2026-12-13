@@ -71,3 +71,5 @@ The prediction for an observation is the arithmetic mean over its seed-level pre
 Holdout reevaluation uses the same observations and candidates with new simulation seeds. It tests sensitivity to simulation randomness; it does **not** test generalization to independent observations. Repeated measurements are separate weighted terms, not automatically independent data. The user is responsible for the provenance and appropriate use of the supplied observations.
 
 Every `check`, ranking, holdout, or CSV export reruns the relevant simulations. Records embed predictions, observations and the engine version; their SHA-256 digest detects modifications but does not authenticate the data or prove the binary's provenance. Runtime grows with the number of candidates, seeds and steps, and the complete output is held in memory.
+
+For subnormal weighted contributions or severe signed cancellation, weighted error statistics use a higher-precision fallback. Previously saved records whose scores change under this correction must be regenerated before replay verification.
