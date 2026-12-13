@@ -16,7 +16,7 @@ FIELDS = ("tick", "baseline_share", "treatment_share", "baseline_unhappy", "trea
 
 
 def write_series(record, interval, output):
-    if interval < 1:
+    if type(interval) is not int or not 1 <= interval <= 2**32 - 1:
         raise ValueError("interval must be positive")
     abmseed.replay_record(record)
     models = [abmseed.Schelling(record["width"], record["height"], record["density"], threshold,

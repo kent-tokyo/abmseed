@@ -7,9 +7,9 @@ measure uncertainty or demonstrate out-of-sample fit.
 import argparse
 import copy
 import json
-import math
 import sys
 from .digest import load_json
+from .validation import finite_number
 
 
 def rank(scored, limit):
@@ -24,7 +24,7 @@ def rank(scored, limit):
         val = row['mean_absolute_error']
         if val is None:
             continue
-        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val) or val < 0:
+        if not finite_number(val) or val < 0:
             raise ValueError('invalid score')
         eligible.append(row)
     eligible.sort(key=lambda row: row['mean_absolute_error'])
