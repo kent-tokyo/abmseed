@@ -54,8 +54,7 @@ def _request(request):
     return {"specification": spec, "windows": clean, "validation_seeds": seeds}
 
 
-def plan(request):
-    req = _request(request)
+def _plan(req):
     observations = req["specification"]["observations"]
     result = []
     for i, window in enumerate(req["windows"]):
@@ -86,9 +85,13 @@ def plan(request):
     return result
 
 
+def plan(request):
+    return _plan(_request(request))
+
+
 def run(request):
     req = _request(request)
-    splits = plan(req)
+    splits = _plan(req)
     source = req["specification"]
     folds = []
     for split in splits:
@@ -173,20 +176,19 @@ def training_ranking(record, index):
     return fold(record, index)["ranking"]
 
 
-def validation_rows(record):
-    result = []
-    for item in folds(record):
+def _validation_items(fold_items):
+    for item in fold_items:
         rows = item["validation"]["payload"]["results"][0]["rows"]
         for source_index, row in zip(item["validation_indices"], rows):
-            result.append(
-                {
-                    "fold": item["fold"],
-                    "source_index": source_index,
-                    "candidate_id": item["selected"]["id"],
-                    **row,
-                }
-            )
-    return result
+            yield item, source_index, row
+
+
+def validation_rows(record):
+    return [
+        {"fold": item["fold"], "source_index": source_index,
+         "candidate_id": item["selected"]["id"], **row}
+        for item, source_index, row in _validation_items(folds(record))
+    ]
 
 
 def training_rows(record, index):
@@ -223,8 +225,7 @@ def fold_scores(record):
     return result
 
 
-def overall_score(record):
-    rows = validation_rows(record)
+def _score_rows(rows):
     return {
         "observations": len(rows),
         "defined": sum(r["residual"] is not None for r in rows),
@@ -232,20 +233,16 @@ def overall_score(record):
     }
 
 
+def overall_score(record):
+    return _score_rows(validation_rows(record))
+
+
 def metric_scores(record):
     rows = validation_rows(record)
-    result = []
-    for metric in sorted({r["metric"] for r in rows}):
-        group = [r for r in rows if r["metric"] == metric]
-        result.append(
-            {
-                "metric": metric,
-                "observations": len(group),
-                "defined": sum(r["residual"] is not None for r in group),
-                "score": calibration._metrics(group),
-            }
-        )
-    return result
+    return [
+        {"metric": metric, **_score_rows([r for r in rows if r["metric"] == metric])}
+        for metric in sorted({r["metric"] for r in rows})
+    ]
 
 
 def missing(record):
@@ -332,23 +329,19 @@ def write_predictions(record, output):
     value = check(record)
     seeds = value["request"]["validation_seeds"]
     rows = []
-    for item in value["folds"]:
-        for source_index, row in zip(
-            item["validation_indices"],
-            item["validation"]["payload"]["results"][0]["rows"],
-        ):
-            for seed, prediction in zip(seeds, row["predictions"]):
-                rows.append(
-                    {
-                        "fold": item["fold"],
-                        "source_index": source_index,
-                        "candidate_id": item["selected"]["id"],
-                        "tick": row["tick"],
-                        "metric": row["metric"],
-                        "seed": seed,
-                        "prediction": prediction,
-                    }
-                )
+    for item, source_index, row in _validation_items(value["folds"]):
+        for seed, prediction in zip(seeds, row["predictions"]):
+            rows.append(
+                {
+                    "fold": item["fold"],
+                    "source_index": source_index,
+                    "candidate_id": item["selected"]["id"],
+                    "tick": row["tick"],
+                    "metric": row["metric"],
+                    "seed": seed,
+                    "prediction": prediction,
+                }
+            )
     fields = (
         "fold",
         "source_index",
