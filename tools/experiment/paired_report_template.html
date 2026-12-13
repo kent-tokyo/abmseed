@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paired experiment report</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f7fa;--panel:#fff;--ink:#182b40;--muted:#50647a;--edge:#cbd7e2;--base:#1767a5;--treat:#b35018;--diff:#7755ad}
+@media(prefers-color-scheme:dark){:root{--bg:#111b27;--panel:#1c2a39;--ink:#e4edf5;--muted:#b6c7d7;--edge:#42596c;--base:#6ebeff;--treat:#ffb080;--diff:#d0a7ff}}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0}main{max-width:1100px;margin:auto;padding:1rem}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.3rem 0}h2{font-size:1.2rem;margin:.2rem 0 .7rem}p{margin:.5rem 0}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:.65rem;padding:1rem;margin:1rem 0}.controls{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}label{display:grid;gap:.2rem;font-weight:600}select,input,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:.3rem;padding:.4rem}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--base);outline-offset:2px}input[type=range]{width:min(100%,26rem);padding:0}.slider{flex:1 1 16rem}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}.card{border:1px solid var(--edge);border-radius:.4rem;padding:.6rem}.card strong{display:block;font-size:1.15rem}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}svg{width:100%;height:auto;display:block;background:var(--panel)}svg text{fill:var(--muted);font:12px system-ui,sans-serif}svg line{stroke:var(--edge)}.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.9rem}.dot{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;margin-right:.3rem}.scroll{overflow:auto;max-height:32rem}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:.45rem;text-align:right;border-bottom:1px solid var(--edge);white-space:nowrap}th:first-child,td:first-child{text-align:left}th button{border:0;padding:0;font-weight:700;text-decoration:underline}tr.selected{background:color-mix(in srgb,var(--base) 12%,transparent)}.downloads{display:flex;gap:.6rem;flex-wrap:wrap}code{overflow-wrap:anywhere}footer{font-size:.88rem;color:var(--muted)}@media print{body{background:white;color:black}.controls,.downloads{display:none}.panel{break-inside:avoid}.scroll{max-height:none}}
+</style></head><body><main>
+<header><h1 id="title">Paired experiment report</h1><p id="meta" class="muted"></p><p class="muted">Means use complete pairs at each tick. Differences are treatment minus baseline; missing pairs are excluded.</p></header>
+<section class="panel" aria-labelledby="controls-title"><h2 id="controls-title">Explore</h2><div class="controls">
+<label>Metric<select id="metric"></select></label><label>Seed<select id="seed"></select></label>
+<label class="slider">Tick <span id="tick-label"></span><input id="tick" type="range" min="0" value="0" step="1"></label>
+<button id="previous" type="button" aria-label="Previous tick">◀</button><button id="play" type="button">Play</button><button id="next" type="button" aria-label="Next tick">▶</button>
+<label>Playback speed<select id="speed"><option value="1200">Slow</option><option value="600" selected>Normal</option><option value="250">Fast</option></select></label></div></section>
+<section class="panel" aria-labelledby="summary-title"><h2 id="summary-title">Selected tick</h2><div class="cards" id="summary" aria-live="polite"></div></section>
+<section class="panel" aria-labelledby="charts-title"><h2 id="charts-title">Trajectories</h2><p class="muted" id="chart-description"></p><div class="legend"><span><i class="dot" style="background:var(--base)"></i><span id="base-label"></span></span><span><i class="dot" style="background:var(--treat)"></i><span id="treat-label"></span></span><span><i class="dot" style="background:var(--diff)"></i>Difference</span></div><div class="charts"><div><h3>Values</h3><svg id="values-chart" role="img" aria-label="Baseline and treatment values over time" viewBox="0 0 520 230"></svg></div><div><h3>Difference</h3><svg id="diff-chart" role="img" aria-label="Treatment minus baseline over time" viewBox="0 0 520 230"></svg></div></div></section>
+<section class="panel" aria-labelledby="table-title"><h2 id="table-title">Pairs at selected tick</h2><div class="controls"><label>Filter<select id="filter"><option value="all">All pairs</option><option value="higher">Treatment higher</option><option value="lower">Treatment lower</option><option value="equal">Equal</option><option value="missing">Missing</option></select></label><label>Find seed<input id="search" type="search" placeholder="Seed digits" autocomplete="off"></label></div><p id="row-count" class="muted" aria-live="polite"></p><div class="scroll"><table><thead><tr><th><button type="button" data-sort="seed">Seed</button></th><th><button type="button" data-sort="baseline">Baseline</button></th><th><button type="button" data-sort="treatment">Treatment</button></th><th><button type="button" data-sort="difference">Difference</button></th><th>Action</th></tr></thead><tbody id="pairs"></tbody></table></div><p class="downloads"><button id="csv" type="button">Download shown pairs as CSV</button><button id="json" type="button">Download source record as JSON</button></p></section>
+<footer><p>Source SHA-256: <code id="digest"></code>. The record was checked when this report was generated; the HTML does not verify later edits or authenticate its source. This report displays stored results and does not run a simulation or calculate confidence intervals.</p></footer>
+</main><script id="paired-data" type="application/json">__PAIRED_DATA__</script><script>
+'use strict';
+(()=>{
+const data=JSON.parse(document.getElementById('paired-data').textContent);
+const $=id=>document.getElementById(id), svgNS='http://www.w3.org/2000/svg';
+const metric=$('metric'),seed=$('seed'),slider=$('tick'),filter=$('filter'),search=$('search');
+let timer=null,sortField='seed',sortAscending=true,shown=[];
+const fmt=x=>x===null||x===undefined?'—':Number(x).toPrecision(6).replace(/(?:\.0+|(?:(\.\d*?)0+))(?=e|$)/,'$1');
+const option=(select,value,label)=>{const el=document.createElement('option');el.value=value;el.textContent=label;select.appendChild(el)};
+$('title').textContent=data.title;document.title=data.title;
+$('meta').textContent='Model: '+data.model+' · '+data.records.length+' seeds · '+data.ticks.length+' ticks';
+$('digest').textContent=data.source_digest;$('base-label').textContent=data.baseline_label;$('treat-label').textContent=data.treatment_label;
+data.metrics.forEach(m=>option(metric,m,m));option(seed,'','All complete pairs');data.records.forEach(r=>option(seed,r.seed,r.seed));slider.max=String(data.ticks.length-1);
+function index(){return Number(slider.value)}
+function rawRows(){const i=index(),m=metric.value;return data.records.map(r=>{const s=r.samples[i],a=s.baseline[m],b=s.treatment[m];return {seed:r.seed,baseline:a,treatment:b,difference:a===null||b===null?null:b-a}})}
+function make(tag,attrs={}){const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
+function label(svg,x,y,text){const t=make('text',{x,y});t.textContent=text;svg.appendChild(t)}
+function draw(id,lines){const svg=$(id);svg.replaceChildren();const left=55,right=505,top=16,bottom=195;
+const finite=lines.flatMap(l=>l.values.filter(v=>v!==null&&Number.isFinite(v)));if(!finite.length){label(svg,65,100,'No complete values');return}
+const scale=Math.max(...finite.map(Math.abs),Number.MIN_VALUE),scaled=finite.map(x=>x/scale);let low=Math.min(...scaled),high=Math.max(...scaled);
+if(low===high){low-=0.5;high+=0.5}const first=BigInt(data.ticks[0]),last=BigInt(data.ticks[data.ticks.length-1]);
+const xAt=i=>left+(last===first?0:Number(BigInt(data.ticks[i])-first)/Number(last-first)*(right-left));
+const yAt=v=>bottom-(v/scale-low)/(high-low)*(bottom-top);
+for(let k=0;k<=4;k++){const y=top+(bottom-top)*k/4;svg.appendChild(make('line',{x1:left,x2:right,y1:y,y2:y}));label(svg,2,y+4,fmt((high-(high-low)*k/4)*scale))}
+const currentX=xAt(index());svg.appendChild(make('line',{x1:currentX,x2:currentX,y1:top,y2:bottom,'stroke-dasharray':'4 4'}));
+for(const line of lines){let points=[];function flush(){if(points.length){svg.appendChild(make('polyline',{points:points.join(' '),fill:'none',stroke:line.color,'stroke-width':2,'vector-effect':'non-scaling-stroke'}));points=[]}}
+line.values.forEach((v,i)=>{if(v===null||!Number.isFinite(v)){flush();return}points.push(xAt(i)+','+yAt(v));svg.appendChild(make('circle',{cx:xAt(i),cy:yAt(v),r:2.3,fill:line.color}))});flush()}
+label(svg,left,220,data.ticks[0]);const lastLabel=data.ticks[data.ticks.length-1];const t=make('text',{x:right,y:220,'text-anchor':'end'});t.textContent=lastLabel;svg.appendChild(t)}
+function card(name,value){const el=document.createElement('div');el.className='card';const title=document.createElement('span');title.textContent=name;const strong=document.createElement('strong');strong.textContent=value;el.append(title,strong);$('summary').appendChild(el)}
+function cmp(a,b){if(a===null)return b===null?0:1;if(b===null)return -1;if(sortField==='seed'){const x=BigInt(a),y=BigInt(b);return x<y?-1:x>y?1:0}return a<b?-1:a>b?1:0}
+function table(){const term=search.value.trim();shown=rawRows().filter(r=>(!term||r.seed.includes(term))&&(filter.value==='all'||(filter.value==='missing'?r.difference===null:filter.value==='higher'?r.difference!==null&&r.difference>0:filter.value==='lower'?r.difference!==null&&r.difference<0:r.difference===0)));
+shown.sort((a,b)=>{const x=a[sortField],y=b[sortField];if(x===null||y===null)return x===y?0:x===null?1:-1;return cmp(x,y)*(sortAscending?1:-1)});
+$('row-count').textContent=shown.length+' of '+data.records.length+' pairs shown';const body=$('pairs');body.replaceChildren();
+shown.forEach(r=>{const tr=document.createElement('tr');if(seed.value===r.seed)tr.className='selected';for(const k of ['seed','baseline','treatment','difference']){const td=document.createElement('td');td.textContent=k==='seed'?r[k]:fmt(r[k]);tr.appendChild(td)}const td=document.createElement('td'),button=document.createElement('button');button.type='button';button.textContent='View';button.setAttribute('aria-label','View seed '+r.seed);button.addEventListener('click',()=>{seed.value=r.seed;update()});td.appendChild(button);tr.appendChild(td);body.appendChild(tr)})}
+function update(){const i=index(),m=metric.value,s=data.summaries[m][i],one=seed.value?data.records.find(r=>r.seed===seed.value):null;
+$('tick-label').textContent=data.ticks[i];$('previous').disabled=i===0;$('next').disabled=i===data.ticks.length-1;$('summary').replaceChildren();
+card('Complete pairs',s.complete+' / '+s.total);card('Excluded',String(s.excluded));card('Baseline mean',fmt(s.baseline_mean));card('Treatment mean',fmt(s.treatment_mean));card('Mean difference',fmt(s.mean_difference));card('Median difference',fmt(s.median_difference));
+let baseline,treatment,difference;if(one){baseline=one.samples.map(r=>r.baseline[m]);treatment=one.samples.map(r=>r.treatment[m]);difference=baseline.map((a,j)=>a===null||treatment[j]===null?null:treatment[j]-a);$('chart-description').textContent='Showing seed '+one.seed+'. A gap means a value is missing.'}
+else{const summaries=data.summaries[m];baseline=summaries.map(r=>r.baseline_mean);treatment=summaries.map(r=>r.treatment_mean);difference=summaries.map(r=>r.mean_difference);$('chart-description').textContent='Showing means across complete pairs at each tick. A gap means no complete pair.'}
+const css=getComputedStyle(document.documentElement);draw('values-chart',[{values:baseline,color:css.getPropertyValue('--base').trim()},{values:treatment,color:css.getPropertyValue('--treat').trim()}]);draw('diff-chart',[{values:difference,color:css.getPropertyValue('--diff').trim()}]);table()}
+function stop(){if(timer!==null){clearInterval(timer);timer=null}$('play').textContent='Play'}
+function start(){stop();if(index()>=data.ticks.length-1)slider.value='0';$('play').textContent='Pause';timer=setInterval(()=>{if(index()>=data.ticks.length-1){stop();return}slider.value=String(index()+1);update()},Number($('speed').value))}
+$('previous').addEventListener('click',()=>{stop();slider.value=String(Math.max(0,index()-1));update()});$('next').addEventListener('click',()=>{stop();slider.value=String(Math.min(data.ticks.length-1,index()+1));update()});$('play').addEventListener('click',()=>timer===null?start():stop());$('speed').addEventListener('change',()=>{if(timer!==null)start()});
+for(const el of [metric,seed,slider,filter,search])el.addEventListener('input',update);
+document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.sort;if(sortField===next)sortAscending=!sortAscending;else{sortField=next;sortAscending=true}table()}));
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('csv').addEventListener('click',()=>{const fields=['seed','baseline','treatment','difference'];const lines=[fields.join(',')];shown.forEach(r=>lines.push(fields.map(k=>r[k]===null?'':String(r[k])).join(',')));download('paired-values.csv',lines.join('\n')+'\n','text/csv;charset=utf-8')});
+$('json').addEventListener('click',()=>download('paired-record.json',JSON.stringify(data.record,null,2)+'\n','application/json;charset=utf-8'));
+update();
+})();
+</script></body></html>
