@@ -57,6 +57,19 @@ class NetworkGenerators(unittest.TestCase):
         self.assertEqual(ns.inspect(g.hypercube(0)), ns.inspect(g.empty(1)))
         self.assertEqual(len(ns.inspect(g.path(0))['edges']), 0)
 
+    def test_minimal_paths_cycles_and_clique_joins(self):
+        def edges(snapshot):
+            return ns.inspect(snapshot)['edges']
+        self.assertEqual(edges(g.path(0)), [])
+        self.assertEqual(edges(g.path(1)), [])
+        self.assertEqual(edges(g.cycle(3)), [[0, 1], [0, 2], [1, 2]])
+        self.assertEqual(edges(g.complete(0)), [])
+        self.assertEqual(edges(g.ladder(1)), [[0, 1]])
+        self.assertEqual(edges(g.barbell(2, 0)), [[0, 1], [1, 2], [2, 3]])
+        self.assertEqual(edges(g.lollipop(3, 0)), [[0, 1], [0, 2], [1, 2]])
+        self.assertEqual(edges(g.windmill(2, 2)), [[0, 1], [0, 2]])
+        self.assertEqual(len(edges(g.circular_ladder(3))), 9)
+
     def test_random_reproducibility_and_distribution(self):
         for name, args in [('erdos_renyi', {'n': 30, 'probability': .2}),
                            ('fixed_edges', {'n': 30, 'edges': 50}),
