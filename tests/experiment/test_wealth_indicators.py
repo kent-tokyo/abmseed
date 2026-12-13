@@ -65,6 +65,9 @@ class WealthIndicators(unittest.TestCase):
         self.assertAlmostEqual(w.atkinson_index(x,1),w.atkinson_index(x,1-1e-12),places=10)
         self.assertAlmostEqual(w.atkinson_index(x,1),w.atkinson_index(x,1+1e-12),places=10)
         self.assertEqual(w.atkinson_index([10,10,10],.5),0)
+        base=2**53
+        self.assertEqual(w.mean_absolute_deviation([base,base,base-1]),4/9)
+        self.assertEqual(w.interquartile_range([base-3,base-2,base-1,base]),1.5)
         near=[2**53,2**53-1]
         self.assertGreater(w.theil_t(near),0)
         self.assertGreater(w.mean_log_deviation(near),0)

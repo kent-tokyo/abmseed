@@ -1,4 +1,5 @@
 """Distributional indicators for nonnegative integer agent wealth."""
+from fractions import Fraction
 import json
 import math
 import statistics
@@ -70,8 +71,9 @@ def _mld_term(d):
 
 
 def mean_absolute_deviation(values):
-    values=_values(values);mean=_mean(values)
-    return statistics.fmean(abs(v-mean) for v in values)
+    values=_values(values);n=len(values);total=sum(values)
+    # Integer deviations avoid rounding a large non-integral mean first.
+    return sum(abs(v*n-total) for v in values)/(n*n)
 
 
 def median_absolute_deviation(values):
@@ -80,8 +82,13 @@ def median_absolute_deviation(values):
 
 
 def interquartile_range(values):
-    values=_values(values)
-    return _quantile(values,.75)-_quantile(values,.25)
+    values=sorted(_values(values))
+    def quartile(numerator):
+        position=Fraction((len(values)-1)*numerator,4)
+        lo=position.numerator//position.denominator
+        hi=min(lo+1,len(values)-1)
+        return values[lo]+(values[hi]-values[lo])*(position-lo)
+    return float(quartile(3)-quartile(1))
 
 
 def population_stddev(values):
@@ -94,8 +101,8 @@ def coefficient_of_variation(values):
 
 
 def relative_mean_deviation(values):
-    values=_values(values);mean=_mean(values)
-    return statistics.fmean(abs(v-mean) for v in values)/mean if mean else None
+    values=_values(values);n=len(values);total=sum(values)
+    return sum(abs(v*n-total) for v in values)/(n*total) if total else None
 
 
 def gini_coefficient(values):
