@@ -46,12 +46,14 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install --no-index --no-deps target/wheels/*.whl
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
       - name: Audit Python and Wasm API coverage
         run: '"$RUNNER_TEMP/abmseed-python/bin/python" scripts/check-binding-api.py'
       - run: node tests/wasm_smoke.mjs
+      - run: node tests/random_bindings/wasm_vectors.mjs
       - run: npm pack ./target/web --pack-destination target
       - name: Verify the installed npm package
         run: |
