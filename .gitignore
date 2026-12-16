@@ -5,3 +5,4 @@ __pycache__/
 /comparison/target/
 
 /examples/external_model/target/
+*.so
