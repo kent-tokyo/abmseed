@@ -237,6 +237,14 @@ assert.deepEqual(JSON.parse(marketEvents.next_event()), {time: "0", event: {Rest
 assert.equal(marketEvents.leave(0), true);
 assert.equal(JSON.parse(marketEvents.next_event()), null);
 marketEvents.free();
+const marketClock = new Market(0, 2, 1n);
+assert.deepEqual(JSON.parse(marketClock.run_until(10n)), {time: 10, stock: 2, supplied: 0, sold: 0, missed: 0, processed: 0});
+marketClock.restock(10n, 3);
+assert.equal(JSON.parse(marketClock.run_until(10n)).processed, 1);
+marketClock.run_until(2n ** 64n - 1n);
+assert.equal(marketClock.time(), 2n ** 64n - 1n);
+assert.throws(() => marketClock.run_until(10n));
+marketClock.free();
 const analytic = expected.analytic;
 const walk = new RandomWalk(50, 2, 17n);
 assert.deepEqual(JSON.parse(walk.step(100)), analytic.random_walk.stats);

@@ -105,4 +105,13 @@ impl Market {
         let stats = value(py.detach(|| self.0.run_events(limit)))?;
         decoded(py, m::json(&stats))
     }
+    /// Process every event at or before `time` and advance the clock to `time`.
+    fn run_until<'py>(&mut self, py: Python<'py>, time: u64) -> PyResult<Bound<'py, PyAny>> {
+        let stats = value(py.detach(|| self.0.run_until(time)))?;
+        decoded(py, m::json(&stats))
+    }
+    /// Current simulation time.
+    fn time(&self) -> u64 {
+        self.0.time()
+    }
 }
