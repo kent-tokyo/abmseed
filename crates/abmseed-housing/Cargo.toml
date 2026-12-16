@@ -1,0 +1,19 @@
+[package]
+name = "abmseed-housing"
+description = "Sample housing-market model built on abmseed-market: regions, households, investors, credit, developers, and price expectations"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+abmseed-core.workspace = true
+abmseed-market = { path = "../abmseed-market" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[features]
+parallel = ["abmseed-market/parallel"]
