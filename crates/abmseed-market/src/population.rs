@@ -94,6 +94,49 @@ impl IntDistribution {
         }
     }
 
+    /// Quantile table with `k` equal-probability segments from grouped
+    /// counts, as published in income or savings statistics: `edges` are
+    /// the `n + 1` class boundaries and `counts` the `n` class frequencies.
+    /// Values within a class are assumed uniform. The top class needs a
+    /// finite upper edge; choose it from the source's notes.
+    pub fn from_histogram(edges: &[u64], counts: &[u64], k: usize) -> Result<Self, &'static str> {
+        if edges.len() != counts.len() + 1 || counts.is_empty() || k == 0 {
+            return Err("histogram needs n + 1 edges for n counts and at least one segment");
+        }
+        if edges.windows(2).any(|w| w[0] > w[1]) {
+            return Err("histogram edges must not decrease");
+        }
+        let total: u128 = counts.iter().map(|&c| u128::from(c)).sum();
+        if total == 0 {
+            return Err("histogram counts must not all be zero");
+        }
+        let mut values = Vec::with_capacity(k + 1);
+        for q in 0..=k {
+            // Target cumulative count q / k * total, located by class.
+            let target = total * q as u128;
+            let mut below = 0u128;
+            let mut value = edges[edges.len() - 1];
+            for (i, &c) in counts.iter().enumerate() {
+                let c = u128::from(c) * k as u128;
+                if c > 0 && target <= below + c {
+                    let width = u128::from(edges[i + 1] - edges[i]);
+                    value = edges[i] + (width * (target - below) / c) as u64;
+                    break;
+                }
+                below += c;
+            }
+            values.push(value);
+        }
+        // Monotone by construction; repair rounding at class boundaries.
+        for i in 1..values.len() {
+            values[i] = values[i].max(values[i - 1]);
+        }
+        values[0] = edges[counts.iter().position(|&c| c > 0).unwrap()];
+        let distribution = IntDistribution::Quantiles { values };
+        distribution.validate()?;
+        Ok(distribution)
+    }
+
     /// Reproducible value for agent `id` from attribute stream `stream`.
     pub fn sample(&self, seed: u64, id: u32, stream: u32) -> u64 {
         self.at(draw(seed, 0, id, stream))
@@ -132,6 +175,28 @@ mod tests {
             weights: vec![1, 0, 3],
         };
         assert_eq!((size.at(0), size.at(1 << 62), size.at(u64::MAX)), (1, 4, 4));
+    }
+
+    #[test]
+    fn histograms_become_quantile_tables() {
+        // Half the mass in 0..100, half in 100..300.
+        let d = IntDistribution::from_histogram(&[0, 100, 300], &[5, 5], 4).unwrap();
+        assert_eq!(
+            d,
+            IntDistribution::Quantiles {
+                values: vec![0, 50, 100, 200, 300]
+            }
+        );
+        // Empty classes are skipped.
+        let d = IntDistribution::from_histogram(&[0, 10, 20, 40], &[0, 2, 2], 2).unwrap();
+        assert_eq!(
+            d,
+            IntDistribution::Quantiles {
+                values: vec![10, 20, 40]
+            }
+        );
+        assert!(IntDistribution::from_histogram(&[0, 1], &[0], 2).is_err());
+        assert!(IntDistribution::from_histogram(&[2, 1], &[1], 2).is_err());
     }
 
     #[test]

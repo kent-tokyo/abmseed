@@ -134,7 +134,7 @@
 | 3 異質なエージェント・資産（実装済み） | `population`（属性分布）、`finance`（ローン、信用制約、収益還元価格、資産負債） | 属性と財務は応用側で保持し、`set_buyer_reservation` / `reprice` でエンジンに価格だけを渡す。離散選択（ロジット）は指数関数の浮動小数点がプラットフォーム間で一致しないため、整数で再現できる方式が決まるまで見送る |
 | 4 外部ショック（実装済み） | `scenario`（経路、シナリオ、集計、共通乱数での比較）、一括更新 | ショックはパラメータ経路として表し、エンジン本体は金利を知らない。応用側が毎tick 経路を読み、金利から借入可能額＝留保価格を計算する |
 | 5 住宅サンプルモデル（実装済み） | `crates/abmseed-housing`（[housing-model.md](housing-model.md)） | 地域ごとに `SearchMarket` を持ち、地域間の需要移転は買い手を別地域の市場へ移して表す。住宅固有の規則はすべてこのクレート側に置き、エンジン本体は変更していない |
-| 6〜7 較正・バックテスト | `abmseed-calibration` | `Trade` / `Withdrawal` から成約件数、在庫、平均滞留期間、乖離率を集計し、既存の `error_metrics`・`grid_search`・`sweep` に渡す |
+| 6〜7 較正・バックテスト（6 は道具立てを実装済み、[calibration.md](calibration.md)） | `abmseed-calibration` | `Trade` / `Withdrawal` から成約件数、在庫、平均滞留期間、乖離率を集計し、既存の `error_metrics`・`grid_search`・`sweep` に渡す |
 | 9 Wasm デモ | ブラウザ上の対話型シミュレーター | 整数価格と乱数ストリーム固定により、ネイティブと同じ結果をブラウザで再現できる |
 
 ### 今回入れなかったもの

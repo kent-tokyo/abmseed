@@ -11,6 +11,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "abmseed-calibration"
+version = "0.1.1"
+dependencies = [
+ "abmseed",
+ "abmseed-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "abmseed-core"
 version = "0.1.1"
 
@@ -25,6 +35,8 @@ dependencies = [
 name = "abmseed-housing"
 version = "0.1.1"
 dependencies = [
+ "abmseed",
+ "abmseed-calibration",
  "abmseed-core",
  "abmseed-market",
  "serde",

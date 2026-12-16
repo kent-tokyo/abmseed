@@ -194,3 +194,44 @@ fn distributions_are_monotone_and_stay_in_range() {
         );
     });
 }
+
+#[test]
+fn histogram_quantiles_invert_the_grouped_cdf() {
+    for_cases(|next, _| {
+        let n = 1 + next(8) as usize;
+        let mut edges = vec![u64::from(next(1_000))];
+        for _ in 0..n {
+            let last = *edges.last().unwrap();
+            edges.push(last + 1 + u64::from(next(10_000)));
+        }
+        let mut counts: Vec<u64> = (0..n).map(|_| u64::from(next(1_000))).collect();
+        counts[next(n as u32) as usize] += 1;
+        let k = 1 + next(20) as usize;
+        let IntDistribution::Quantiles { values } =
+            IntDistribution::from_histogram(&edges, &counts, k).unwrap()
+        else {
+            panic!("expected a quantile table");
+        };
+        assert_eq!(values.len(), k + 1);
+        assert!(values.windows(2).all(|w| w[0] <= w[1]));
+        let total: f64 = counts.iter().sum::<u64>() as f64;
+        // Share of the mass below x, with values uniform within a class.
+        let cdf = |x: f64| -> f64 {
+            let mut below = 0.0;
+            for (i, &c) in counts.iter().enumerate() {
+                let (a, b) = (edges[i] as f64, edges[i + 1] as f64);
+                if x >= b {
+                    below += c as f64;
+                } else if x > a {
+                    below += c as f64 * (x - a) / (b - a);
+                }
+            }
+            below / total
+        };
+        for (q, &v) in values.iter().enumerate() {
+            let p = q as f64 / k as f64;
+            assert!(cdf(v as f64) <= p + 1e-9 || q == 0, "q {q} value {v}");
+            assert!(cdf(v as f64 + 1.0) >= p - 1e-9, "q {q} value {v}");
+        }
+    });
+}
