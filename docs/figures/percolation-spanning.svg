@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" font-family="system-ui, sans-serif" role="img" aria-label="Site percolation: probability of a top-to-bottom path">
+<rect width="640" height="400" fill="#ffffff"/>
+<text x="64" y="22" font-size="15" font-weight="600" fill="#191919">Site percolation: probability of a top-to-bottom path</text>
+<text x="64" y="40" font-size="12" fill="#666666">1,000 runs per lattice size</text>
+<line x1="64" x2="544" y1="348.0" y2="348.0" stroke="#e6e6e6"/>
+<text x="56" y="352.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="544" y1="275.0" y2="275.0" stroke="#e6e6e6"/>
+<text x="56" y="279.0" font-size="11" text-anchor="end" fill="#666666">0.25</text>
+<line x1="64" x2="544" y1="202.0" y2="202.0" stroke="#e6e6e6"/>
+<text x="56" y="206.0" font-size="11" text-anchor="end" fill="#666666">0.5</text>
+<line x1="64" x2="544" y1="129.0" y2="129.0" stroke="#e6e6e6"/>
+<text x="56" y="133.0" font-size="11" text-anchor="end" fill="#666666">0.75</text>
+<line x1="64" x2="544" y1="56.0" y2="56.0" stroke="#e6e6e6"/>
+<text x="56" y="60.0" font-size="11" text-anchor="end" fill="#666666">1</text>
+<text x="64.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0</text>
+<text x="160.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.2</text>
+<text x="256.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.4</text>
+<text x="352.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.6</text>
+<text x="448.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.8</text>
+<text x="544.0" y="366" font-size="11" text-anchor="middle" fill="#666666">1</text>
+<line x1="64" x2="544" y1="348.0" y2="348.0" stroke="#666666"/>
+<text x="304.0" y="388" font-size="12" text-anchor="middle" fill="#191919">occupation p</text>
+<text transform="translate(16 202.0) rotate(-90)" font-size="12" text-anchor="middle" fill="#191919">spanning probability</text>
+<line x1="348.5" x2="348.5" y1="56" y2="348" stroke="#191919" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="344.5" y="68" font-size="11" text-anchor="end" fill="#191919">p_c = 0.5927</text>
+<path d="M64.0,348.0 L73.6,348.0 L83.2,348.0 L92.8,348.0 L102.4,348.0 L112.0,348.0 L121.6,348.0 L131.2,348.0 L140.8,348.0 L150.4,348.0 L160.0,348.0 L169.6,348.0 L179.2,348.0 L188.8,348.0 L198.4,348.0 L208.0,348.0 L217.6,347.7 L227.2,347.7 L236.8,346.5 L246.4,345.7 L256.0,342.7 L265.6,338.9 L275.2,335.2 L284.8,328.1 L294.4,313.3 L304.0,301.3 L313.6,286.7 L323.2,251.9 L332.8,230.9 L342.4,208.1 L352.0,187.1 L361.6,141.8 L371.2,124.0 L380.8,109.4 L390.4,82.0 L400.0,72.1 L409.6,67.1 L419.2,61.8 L428.8,58.3 L438.4,57.2 L448.0,56.9 L457.6,56.6 L467.2,56.3 L476.8,56.0 L486.4,56.0 L496.0,56.0 L505.6,56.0 L515.2,56.0 L524.8,56.0 L534.4,56.0 L544.0,56.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<path d="M64.0,348.0 L73.6,348.0 L83.2,348.0 L92.8,348.0 L102.4,348.0 L112.0,348.0 L121.6,348.0 L131.2,348.0 L140.8,348.0 L150.4,348.0 L160.0,348.0 L169.6,348.0 L179.2,348.0 L188.8,348.0 L198.4,348.0 L208.0,348.0 L217.6,348.0 L227.2,348.0 L236.8,348.0 L246.4,348.0 L256.0,348.0 L265.6,347.4 L275.2,347.4 L284.8,344.2 L294.4,340.7 L304.0,333.4 L313.6,318.2 L323.2,292.8 L332.8,263.9 L342.4,227.1 L352.0,180.7 L361.6,141.3 L371.2,113.8 L380.8,87.0 L390.4,73.2 L400.0,64.5 L409.6,58.3 L419.2,56.9 L428.8,56.3 L438.4,56.0 L448.0,56.0 L457.6,56.0 L467.2,56.0 L476.8,56.0 L486.4,56.0 L496.0,56.0 L505.6,56.0 L515.2,56.0 L524.8,56.0 L534.4,56.0 L544.0,56.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<path d="M64.0,348.0 L73.6,348.0 L83.2,348.0 L92.8,348.0 L102.4,348.0 L112.0,348.0 L121.6,348.0 L131.2,348.0 L140.8,348.0 L150.4,348.0 L160.0,348.0 L169.6,348.0 L179.2,348.0 L188.8,348.0 L198.4,348.0 L208.0,348.0 L217.6,348.0 L227.2,348.0 L236.8,348.0 L246.4,348.0 L256.0,348.0 L265.6,348.0 L275.2,348.0 L284.8,348.0 L294.4,347.4 L304.0,346.2 L313.6,340.4 L323.2,327.3 L332.8,294.6 L342.4,242.0 L352.0,175.4 L361.6,118.8 L371.2,82.9 L380.8,63.9 L390.4,58.6 L400.0,56.6 L409.6,56.3 L419.2,56.0 L428.8,56.0 L438.4,56.0 L448.0,56.0 L457.6,56.0 L467.2,56.0 L476.8,56.0 L486.4,56.0 L496.0,56.0 L505.6,56.0 L515.2,56.0 L524.8,56.0 L534.4,56.0 L544.0,56.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<path d="M64.0,348.0 L73.6,348.0 L83.2,348.0 L92.8,348.0 L102.4,348.0 L112.0,348.0 L121.6,348.0 L131.2,348.0 L140.8,348.0 L150.4,348.0 L160.0,348.0 L169.6,348.0 L179.2,348.0 L188.8,348.0 L198.4,348.0 L208.0,348.0 L217.6,348.0 L227.2,348.0 L236.8,348.0 L246.4,348.0 L256.0,348.0 L265.6,348.0 L275.2,348.0 L284.8,348.0 L294.4,348.0 L304.0,348.0 L313.6,347.7 L323.2,343.6 L332.8,324.6 L342.4,256.0 L352.0,152.4 L361.6,82.6 L371.2,59.5 L380.8,56.3 L390.4,56.0 L400.0,56.0 L409.6,56.0 L419.2,56.0 L428.8,56.0 L438.4,56.0 L448.0,56.0 L457.6,56.0 L467.2,56.0 L476.8,56.0 L486.4,56.0 L496.0,56.0 L505.6,56.0 L515.2,56.0 L524.8,56.0 L534.4,56.0 L544.0,56.0" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<rect x="478" y="42" width="12" height="3" rx="1.5" fill="#f2a600"/>
+<text x="494" y="47" font-size="11" fill="#191919">L = 64</text>
+<rect x="412" y="42" width="12" height="3" rx="1.5" fill="#00b894"/>
+<text x="428" y="47" font-size="11" fill="#191919">L = 32</text>
+<rect x="346" y="42" width="12" height="3" rx="1.5" fill="#f47230"/>
+<text x="362" y="47" font-size="11" fill="#191919">L = 16</text>
+<rect x="287" y="42" width="12" height="3" rx="1.5" fill="#257de0"/>
+<text x="303" y="47" font-size="11" fill="#191919">L = 8</text>
+</svg>

@@ -287,6 +287,31 @@ market.restock(0, 1)
 assert market.next_event() == {"time": "0", "event": {"Restock": 1}}
 assert market.leave(0)
 assert market.next_event() is None
+analytic = expected["analytic"]
+walk = a.RandomWalk(50, 2, 17)
+assert walk.step(100) == analytic["random_walk"]["stats"]
+assert walk.positions() == analytic["random_walk"]["positions"]
+assert walk.observe() == analytic["random_walk"]["stats"]
+voter = a.Voter(8, 8, 40, 17)
+assert voter.step(30) == analytic["voter"]["stats"]
+assert list(voter.snapshot()) == analytic["voter"]["snapshot"]
+assert a.Voter.from_opinions(3, 3, [1] * 9, 0).step(1)["consensus"] == 1
+ising = a.Ising(8, 8, 2.269, 0.1, 17)
+assert ising.step(50) == analytic["ising"]["stats"]
+assert ising.snapshot() == analytic["ising"]["snapshot"]
+assert a.Ising.from_spins(2, 2, [1, 1, 1, 1], 1.0, 0.0, 0).observe()["energy"] == -8.0
+percolation = a.Percolation(8, 6, 17)
+assert len(percolation.step_series(25)) == 25
+assert percolation.observe() == analytic["percolation"]["stats"]
+assert list(percolation.snapshot()) == analytic["percolation"]["snapshot"]
+assert percolation.labels() == analytic["percolation"]["labels"]
+for bad in (lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
+    try:
+        bad()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid analytic model accepted")
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
 exchange = a.Exchange(64, 2, 17)
 assert exchange.step(100) == expected["exchange"]

@@ -1,10 +1,10 @@
 # 組み込みモデルの数学的仕様
 
-この文書は `abmseed-models` の5モデルについて、前提、状態、更新式、成り立つべき性質を定める。各性質の右に、それを検査する試験を記す。試験は実装と独立に書いた参照実装と照合する。参照実装は同じ乱数関数 `draw`・`sample` を使うが、近隣計算、競合解決、イベント順序は別のコードで行う。
+この文書は `abmseed-models` の組み込みモデルについて、前提、状態、更新式、成り立つべき性質を定める。各性質の右に、それを検査する試験を記す。試験は実装と独立に書いた参照実装と照合する。参照実装は同じ乱数関数 `draw`・`sample` を使うが、近隣計算、競合解決、イベント順序は別のコードで行う。
 
 記法: $[n] = \{0, \dots, n-1\}$。$\mathrm{draw}(\sigma, \tau, i, k)$ は seed $\sigma$、時刻 $\tau$、個体 $i$、系列 $k$ から決まる64ビット値。$\mathrm{sample}(\sigma, \tau, i, k, m)$ は $[m]$ 上の一様整数で、棄却法により偏りがない。どちらも純関数であり、同じ引数には常に同じ値を返す。
 
-試験ファイルはすべて `crates/abmseed-models/tests/` にある。`properties.rs` は各モデルを1万件の生成ケースで検査する（[失敗の再現](#失敗の再現)）。
+試験ファイルはすべて `crates/abmseed-models/tests/` にある。`properties.rs` は既存5モデルを、`analytic_models.rs` は[理論値と比較できる4モデル](#理論値と比較できるモデル)を、それぞれ1万件の生成ケースで検査する（[失敗の再現](#失敗の再現)）。
 
 ## Schelling 分居モデル
 
@@ -115,9 +115,105 @@ $\lVert u \rVert > v_{\max}$ なら $u \leftarrow u\, v_{\max} / \lVert u \rVert
 
 浮動小数の比較では、幾何的な性質に $10^{-9}$ の許容幅を設ける。参照実装との照合は完全一致で行う。
 
+## 理論値と比較できるモデル
+
+以下の4モデルは、厳密解や既知の理論値と比べられる。Rust・Python・Wasmから同じ名前で使える（`RandomWalk`、`Voter`、`Ising`、`Percolation`。各クラスに `step`、`step_series`、`observe`、`snapshot` などがある）。3環境の結果は `examples/reference.rs` の出力と完全一致することをCIで確かめる。
+
+検証は3段階で行う。
+
+1. **参照遷移**　1万件の生成ケースで、更新規則を独立に書いた参照実装と毎ステップ一致させる。
+2. **厳密解**　小さな状態空間を全列挙し、整数または有理数で厳密に確かめる。
+3. **統計的比較**　基準は事前に固定する。推定値と理論値の差が標準誤差の4倍以内なら合格とする（1回あたりの誤警報確率は約 $6 \times 10^{-5}$）。有限サイズの影響がある比較では、許容幅を先に定める。seed を固定するので、CIの結果は毎回同じになる。
+
+図は `cargo run --release -p abmseed-models --example analytic_figures > target/analytic.json` と `python3 scripts/plot-analytic-figures.py target/analytic.json docs/figures` で再生成できる。
+
+### Random Walk 単純ランダムウォーク
+
+**前提**　$W$ 人の歩行者が $\mathbb{Z}^d$（$d \in \{1, 2, 3\}$）の原点から出発する。
+
+**更新**　歩行者 $i$ は $k = \mathrm{sample}(\sigma, \tau, i, 10, 2d)$ を引き、軸 $\lfloor k/2 \rfloor$ の方向に、$k$ が偶数なら $+1$、奇数なら $-1$ 進む。各ステップは独立で、$2d$ 方向が等確率になる。
+
+**理論**　$\mathbb{E}[X_t] = 0$、$\mathbb{E}\lVert X_t \rVert^2 = t$。各座標の分散は $t/d$。
+
+| 性質 | 試験 |
+| --- | --- |
+| 位置と観測値が参照遷移と一致し、1ステップの移動は $L^1$ 距離1 | `random_walk_matches_reference_transition` |
+| $d = 1, 2, 3$、$t \le 8$ の全 $(2d)^t$ 経路で $\sum X_t = 0$、$\sum \lVert X_t \rVert^2 = t (2d)^t$ を整数で確認 | `random_walk_exact_moments_by_enumeration` |
+| 2次元4万人の8ステップ後の分布が厳密分布とカイ二乗適合（上側4σ相当） | `random_walk_distribution_matches_exact_law` |
+| 2万人・100ステップで平均変位と平均二乗変位が理論値の4標準誤差以内 | `random_walk_moments_match_theory` |
+
+![平均二乗変位は d によらず t に一致する](figures/random-walk-msd.svg)
+
+### Voter 投票者モデル
+
+**前提**　$W \times H$（各3以上）のトーラス格子、意見 $o \in \{0, 1\}$。`new` は $\lfloor WH \cdot \rho_0 \rfloor$ 人に意見1を割り当て、seed 付きの Fisher-Yates 法で並べる。
+
+**更新（同期）**　全員が同時に、ムーア近傍8人から $\mathrm{sample}(\sigma, \tau, i, 11, 8)$ 番目の相手を選び、その意見を写す。
+
+**理論**　各セルの次数が等しいので、意見1の割合 $\rho_t$ はマルチンゲールになる。
+
+$$\mathbb{E}[\rho_{t+1} \mid \rho_t] = \frac{1}{N} \sum_i \frac{1}{8} \sum_{j \in N(i)} o_j = \rho_t$$
+
+全員一致は吸収状態で、どの状態からも到達できる。したがって任意停止定理から、意見1で一致する確率は初期割合 $\rho_0$ に等しい。
+
+| 性質 | 試験 |
+| --- | --- |
+| 意見、意見1の人数、異なる意見の隣接組数、一致判定が参照遷移と一致。一致は吸収 | `voter_matches_reference_transition` |
+| 3×3の全512状態の遷移を整数重み $8^9 P(s, s')$ で列挙し、全確率、マルチンゲール等式、吸収状態、全状態からの到達可能性を厳密に確認 | `voter_density_is_an_exact_martingale_on_3x3` |
+| 3×3・4×4・5×5で、意見1で一致した割合が $\rho_0$ の4標準誤差以内 | `voter_consensus_probability_equals_initial_density` |
+
+![一致確率は初期割合に一致する](figures/voter-consensus.svg)
+
+### Ising イジングモデル
+
+**前提**　幅・高さが偶数のトーラス格子上のスピン $s_i \in \{-1, +1\}$。結合定数 $J = 1$、外部磁場 $h$、温度 $T > 0$。エネルギーは
+
+$$E(s) = -\sum_{\langle ij \rangle} s_i s_j - h \sum_i s_i$$
+
+で、$\langle ij \rangle$ は上下左右の隣接 $2N$ 組を1回ずつ数える。
+
+**更新**　1ステップは市松模様の1掃引とする。$x + y$ が偶数のサイトを現在の状態から更新し、次に奇数のサイトを更新する。同じ色のサイトは隣接しないので、更新の順序は結果に影響しない。熱浴法では、局所場 $\ell_i = \sum_{j \sim i} s_j + h$ に対して
+
+$$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
+
+とし、$u = \lfloor \mathrm{draw}(\sigma, \tau, i, 12) / 2^{11} \rfloor / 2^{53} < P$ なら $+1$ にする。
+
+**理論**　1サイトの更新はボルツマン分布 $\pi(s) \propto e^{-E(s)/T}$ に対して詳細つり合いを満たす。その合成である掃引も $\pi$ を不変にする。無限格子の自発磁化は、$T < T_c = 2 / \ln(1 + \sqrt{2}) \approx 2.269$ で Yang (1952) の式 $M = (1 - \sinh^{-4}(2/T))^{1/8}$ に従う。
+
+| 性質 | 試験 |
+| --- | --- |
+| スピン、エネルギー、磁化が参照遷移と一致 | `ising_matches_reference_transition` |
+| 1サイトの熱浴確率が詳細つり合いを満たす | `ising_heat_bath_satisfies_detailed_balance` |
+| 2×2・4×2・2×4・4×4の全状態で、厳密なボルツマン分布を1掃引に通しても $10^{-12}$ 以内で変わらない | `ising_sweep_leaves_boltzmann_distribution_invariant` |
+| 4×4の $\langle e \rangle$ と $\langle \lvert m \rvert \rangle$ が、65,536状態の全列挙による厳密値の4標準誤差（100区間のバッチ平均）以内 | `ising_4x4_averages_match_exact_enumeration` |
+| 32×32、$T = 1.5, 1.8$ の $\langle \lvert m \rvert \rangle$ が Yang の式と0.01以内（有限サイズの許容幅） | `ising_spontaneous_magnetization_matches_yang` |
+
+![低温では Yang の式に沿い、T_c 付近で急に下がる](figures/ising-magnetization.svg)
+
+### Percolation サイトパーコレーション
+
+**前提**　$W \times H$ の正方格子で境界は開放。上下左右に隣接する開サイトを同じクラスターとみなす。
+
+**更新**　初期化時に seed 付きの Fisher-Yates 法でサイトの順列を作り、1ステップごとに次のサイトを開く（Newman-Ziff 法）。$k$ ステップ後の開集合は、$k$ 個のサイトの一様ランダムな部分集合になる。クラスターは union-find で管理する。上端から下端への経路の判定には、仮想ノード付きの別の union-find を使う（同じ union-find に仮想ノードを入れると、境界に触れる別々のクラスターが合流して数えられてしまう。この誤りはプロパティ試験で見つけた）。
+
+**理論**　$k$ サイトが開いているとき、上下をつなぐ確率は $N_{\text{span}}(k) / \binom{N}{k}$。占有確率 $p$ では $P_{\text{span}}(p) = \sum_k N_{\text{span}}(k)\, p^k (1-p)^{N-k}$。正方格子のサイトパーコレーションの臨界点は数値的に $p_c \approx 0.592746$ と知られる。
+
+| 性質 | 試験 |
+| --- | --- |
+| 全ステップでクラスター数、最大クラスター、貫通、ラベルが幅優先探索と一致 | `percolation_matches_breadth_first_clusters` |
+| 3×3では3個未満で貫通せず、3個で貫通するのは縦3列の3通り | `percolation_spanning_matches_exact_enumeration` |
+| 4×4の全65,536配置から $N_{\text{span}}(k)$ を数え、2万回の試行の貫通割合が各 $k$ で4標準誤差以内 | 同上 |
+| 48×48で最初に貫通したときの占有率の平均が $p_c$ の±0.02以内（有限サイズの許容幅） | `percolation_threshold_is_near_known_value` |
+
+![格子が大きいほど p_c 付近で急に立ち上がる](figures/percolation-spanning.svg)
+
+### 既存モデルの性能
+
+4モデルは新しいファイルに追加し、既存モデルのコードと乱数系列（系列番号2〜5）は変えていない。新モデルは系列番号10〜13と110番台を使う。既存の `reference.json` の値と既存の試験結果は変わらない。
+
 ## 失敗の再現
 
-`properties.rs` の入力は `(実行seed, ケース番号)` だけから決まる。失敗すると、seed、ケース番号、入力全体、エラーを `target/tmp/property-failures/<試験名>.txt` に保存し、そのケースだけを再実行するコマンドを表示する。
+`properties.rs` と `analytic_models.rs` の入力は `(実行seed, ケース番号)` だけから決まる。失敗すると、seed、ケース番号、入力全体、エラーを `target/tmp/property-failures/<試験名>.txt` に保存し、そのケースだけを再実行するコマンドを表示する。
 
 ```sh
 ABMSEED_PROPERTY_SEED=0x61626d7365656421 ABMSEED_PROPERTY_CASE=1234 \
@@ -136,4 +232,5 @@ CIで失敗した場合は、保存したファイルを成果物 `property-fail
 
 - 性質は有限個の生成ケースと小さな状態空間で確かめたもので、まだ形式証明ではない。証明はPhase 3で扱う。
 - 時刻が `u64` の上限に近い場合の桁あふれは、生成ケースから外している。
+- 統計的比較は固定した seed での1回の評価であり、長時間の探索ではない。Ising の臨界点付近（$T pprox T_c$）は自己相関が長く、4×4の厳密値との比較だけで確かめている。
 - Flock と Crowd の浮動小数の結果は、同じビルドの参照実装とは完全一致するが、異なる環境や最適化設定の間では照合していない。

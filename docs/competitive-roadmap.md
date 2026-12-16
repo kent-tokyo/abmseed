@@ -128,3 +128,13 @@ Leanの証明はモデルの数学的仕様に対するもので、Rust実装の
 | Schellingの全数検査 | 近隣占有数0〜8、同属性数、整数閾値0〜100の全4,545通りを有理数の定義と照合。等号28通りが満足になることも確認（`schelling_exhaustive.rs`） |
 | プロパティベーステスト | 5モデルで各1万件の生成ケースを参照実装と照合（`properties.rs`）。Exchangeは総資産保存と $b_i' \ge \min(b_i, m-1)$、Marketは取消・同時刻入荷を含むイベント列と在庫保存を検査。追加の外部依存はない |
 | 失敗の再現 | 入力はseedとケース番号の純関数。失敗時に入力と再実行コマンドを `target/tmp/property-failures/` に保存し、CIでは成果物として残す |
+
+### Phase 2 の進捗
+
+| 項目 | 状態 |
+| --- | --- |
+| 4モデルの実装 | Random Walk、Voter、Ising、Percolation を `abmseed-models` に追加。Rust・Python・Wasm から同名のクラスで実行でき、3環境の結果を `reference.json` で照合 |
+| 厳密解との照合 | ランダムウォークの全経路列挙、Voter の3×3全512状態のマルチンゲール性、Ising の4×4全65,536状態でのボルツマン分布の不変性と厳密平均、Percolation の4×4全配置の貫通数（`analytic_models.rs`） |
+| 統計的基準 | 事前に固定した4標準誤差、または有限サイズの許容幅で評価。Ising は Yang の自発磁化、Percolation は $p_c$ と比較 |
+| 数式・実験例・グラフ | [model-specifications.md](model-specifications.md#理論値と比較できるモデル) と `docs/figures/` |
+| 既存モデルの性能 | 既存モデルのコードと乱数系列は変更なし。Schelling 256²×100ステップ、Exchange 10万人×100ステップ、Market 100万件を続けて15回実行した中央値は、変更前0.376〜0.396秒、変更後0.347〜0.370秒（同一マシンで3回交互に計測）。低下なし |
