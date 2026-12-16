@@ -81,6 +81,7 @@ jobs:
         run: |
           "$PYTHON_BIN" -m pip check
           "$PYTHON_BIN" tests/python_smoke.py
+          "$PYTHON_BIN" tests/python_calibration.py
 
   npm:
     needs: resolve
@@ -147,3 +148,25 @@ jobs:
               sys.exit("crates.io output differs from the tagged source")
           print("crates.io package matches the tagged source")
           PY
+      - name: Build the housing and calibration crates from crates.io
+        run: |
+          for source in registry tag; do
+            consumer="$RUNNER_TEMP/housing-$source"
+            cargo new --quiet --bin "$consumer"
+            cp tests/registry_consumer/housing.rs "$consumer/src/main.rs"
+            for crate in abmseed-market abmseed-calibration abmseed-housing; do
+              if [ "$source" = registry ]; then
+                for attempt in $(seq 1 20); do
+                  cargo add --quiet --manifest-path "$consumer/Cargo.toml" "$crate@=$VERSION" && break
+                  [ "$attempt" = 20 ] && exit 1
+                  sleep 30
+                done
+              else
+                cargo add --quiet --manifest-path "$consumer/Cargo.toml" --path "crates/$crate"
+              fi
+            done
+            cargo add --quiet --manifest-path "$consumer/Cargo.toml" serde_json --features float_roundtrip
+            cargo run --quiet --release --manifest-path "$consumer/Cargo.toml" > "$RUNNER_TEMP/housing-$source.json"
+          done
+          cmp "$RUNNER_TEMP/housing-registry.json" "$RUNNER_TEMP/housing-tag.json"
+          echo "crates.io housing and calibration crates match the tagged source"

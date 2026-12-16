@@ -17,7 +17,8 @@ def main() -> int:
     npm = json.loads((root / "crates/abmseed-wasm/package.json").read_text())
     python = load_toml("crates/abmseed-py/pyproject.toml")["project"]
     errors = []
-    for name in ("abmseed-core", "abmseed-games", "abmseed", "abmseed-models"):
+    for name in ("abmseed-core", "abmseed-games", "abmseed", "abmseed-models", "abmseed-market",
+                 "abmseed-calibration", "abmseed-housing"):
         if workspace["dependencies"][name].get("version") != version:
             errors.append(f"{name} dependency version must match workspace {version!r}")
     if npm.get("version") != version:

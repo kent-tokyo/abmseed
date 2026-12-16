@@ -42,6 +42,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $python tests/python_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python tests/python_calibration.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: abmseed-windows-wheel

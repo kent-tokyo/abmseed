@@ -91,6 +91,56 @@ println!("{indices:?}");
 
 Python 版の参照実装（`tools/experiment/sobol_sensitivity.py`、`tools/experiment/abc_smc.py`）は Schelling 専用・標準ライブラリのみの実験ツールで、このクレートとは独立している。
 
+## Python から使う
+
+v0.2.1 から、同じ関数を `abmseed.calibration` と `abmseed.housing` で使える。パラメータは `{名前: (下限, 上限)}` の辞書、モデルは値のリストを受け取って数値（または数値の列）を返す普通の関数。評価は Rayon のスレッドで行い、abmseed のシミュレーション（GIL を解放する）を呼ぶモデルは並列に走る。結果は計画の順に並べるので、スレッド数によらず同じ。スレッドセーフでないモデルには `threads=1` を渡す。
+
+```python
+import math
+import random
+from abmseed import calibration
+
+PI = math.pi
+space = {"x1": (-PI, PI), "x2": (-PI, PI), "x3": (-PI, PI)}
+
+def ishigami(x):
+    return math.sin(x[0]) + 7 * math.sin(x[1]) ** 2 + 0.1 * x[2] ** 4 * math.sin(x[0])
+
+for s in calibration.sobol(ishigami, space, n=4096, resamples=100, seed=1):
+    print(s.parameter, round(s.first, 2), round(s.total, 2), s.total_interval)
+
+def mean_of_draws(values, seed):  # ABC-SMC は提案ごとに seed を渡す
+    rng = random.Random(seed)
+    return [sum(rng.gauss(values[0], 1.0) for _ in range(20)) / 20]
+
+posterior = calibration.abc_smc(mean_of_draws, {"mu": (-3, 3)}, [0.8],
+                                particles=200, generations=4, seed=2)
+print(posterior.mean(), posterior.quantile("mu", 0.05), posterior.quantile("mu", 0.95))
+```
+
+住宅モデルの合成データ復元（`examples/calibrate_housing.rs` の縮小版）:
+
+```python
+from abmseed import housing
+
+shock = housing.scenario(annual_rate_bps=housing.path(150, (30, 250)))
+truth = housing.configure({"demand_scale": 1.15, "seller_discount_bps": 500})
+observed = calibration.targets_from_series(
+    housing.simulate(truth, shock, seeds=[1001, 1002, 1003], periods=8),
+    mean_normalized=[])
+space = {k: housing.default_space()[k] for k in ("demand_scale", "seller_discount_bps")}
+
+def loss(values):
+    config = housing.configure(dict(zip(space, values)))
+    return calibration.target_loss(observed, housing.simulate(config, shock, seeds=[1, 2, 3],
+                                                              periods=8)).total
+
+fit = calibration.calibrate(loss, space, initial_points=8, refinement_rounds=4)
+print(fit.best, fit.loss)
+```
+
+観測 CSV（`series,period,value[,weight]`）は `calibration.targets_from_csv`、国土交通省の取引価格 CSV は `housing.mlit_targets` で読み込む。
+
 ## 実データで較正するには
 
 この環境からは国土交通省・REINS・e-Stat のサイトに接続できない（ネットワーク設定で許可されていない）ため、実データの取得は手元か、ホストを許可した環境で行う。
@@ -102,7 +152,7 @@ Python 版の参照実装（`tools/experiment/sobol_sensitivity.py`、`tools/exp
 
 ## 未実装
 
-- Sobol 指数と ABC-SMC の Python・Wasm バインディング
+- 較正・感度分析の Wasm バインディング（Python は v0.2.1 で対応）
 - ABC-SMC の事後分布を住宅モデルの実データ較正に使うこと（実データがない）
 - 実データの取得スクリプトと、地域の対応表（東京の市区町村 → 地域）。Phase 8 の東京モデルで用意する
 - 10万世帯規模での較正時間の計測

@@ -5,7 +5,10 @@ version.workspace = true
 edition.workspace = true
 repository.workspace = true
 license.workspace = true
-publish.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["agent-based", "calibration", "sensitivity", "sobol", "abc"]
+categories = ["simulation", "science", "mathematics"]
 
 [dependencies]
 abmseed.workspace = true

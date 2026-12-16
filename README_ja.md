@@ -64,6 +64,8 @@ Mesa から移行する場合は [Mesa 移行ガイド（英語）](docs/mesa-mi
 
 格子、エージェント、時系列、アニメーションを matplotlib で描くには `abmseed[plot]` をインストールし、[描画ガイド（英語）](docs/visualization.md) を参照してください。
 
+感度分析（Morris・Sobol）、ABC-SMC、パラメータ較正、住宅市場モデルも Python から使えます（`abmseed.calibration`、`abmseed.housing`）。使い方は [較正と感度分析](docs/calibration.md) と [住宅市場モデル](docs/housing-model.md)、Rust・Python・Wasm で使える機能は [機能対応表（英語）](docs/feature-matrix.md) を参照してください。
+
 Python 3.10 以降を使います。仮想環境内で PyPI からインストールします。
 
 ```sh

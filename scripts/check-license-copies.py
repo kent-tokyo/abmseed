@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGES = ("abmseed", "abmseed-core", "abmseed-games", "abmseed-models", "abmseed-py")
+PACKAGES = ("abmseed", "abmseed-calibration", "abmseed-core", "abmseed-games", "abmseed-housing",
+            "abmseed-market", "abmseed-models", "abmseed-py")
 LICENSES = ("LICENSE-MIT", "LICENSE-APACHE")
 
 def check(root: Path) -> list[str]:

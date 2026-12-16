@@ -47,7 +47,7 @@ jobs:
           python -m pip install 'maturin>=1.9,<2' numpy
           maturin develop --locked --manifest-path crates/abmseed-py/Cargo.toml
           cargo run --locked -q -p abmseed-models --example reference > target/reference.json
-          for f in tests/python_smoke.py tests/research_smoke.py tests/python_numpy.py \
+          for f in tests/python_smoke.py tests/research_smoke.py tests/python_numpy.py tests/python_calibration.py \
                    tests/random_bindings/python_vectors.py tests/statistics_bindings/python_vectors.py \
                    tests/graph_bindings/python_*.py; do
             echo "::group::$f"
