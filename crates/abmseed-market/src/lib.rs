@@ -22,9 +22,16 @@
 //! [`abmseed_core::draw`] keyed by seed, tick, buyer ID, and stream, so a
 //! run depends on the seed and the inputs but not on the order in which
 //! buyers were added.
+//!
+//! The [`population`] module draws heterogeneous agent attributes and the
+//! [`finance`] module provides loans, balance sheets, credit limits, and
+//! capitalized values, from which domain models derive reservation prices.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
+
+pub mod finance;
+pub mod population;
 
 use abmseed_core::{draw, sample};
 use serde::{Deserialize, Serialize};
