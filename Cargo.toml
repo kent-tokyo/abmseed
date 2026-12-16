@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 abmseed-core = { path = "crates/abmseed-core", version = "0.1.1" }
+abmseed-games = { path = "crates/abmseed-games", version = "0.1.1" }
 abmseed = { path = "crates/abmseed", version = "0.1.1" }
 abmseed-models = { path = "crates/abmseed-models", version = "0.1.1" }
 rayon = "1.12"
