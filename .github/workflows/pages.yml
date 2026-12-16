@@ -25,7 +25,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - run: cargo install wasm-bindgen-cli --version 0.2.125 --locked
+      - uses: Swatinem/rust-cache@v2
+      - name: Install the pinned wasm-bindgen CLI
+        run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
