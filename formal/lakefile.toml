@@ -1,0 +1,5 @@
+name = "abmseed-formal"
+defaultTargets = ["Abmseed"]
+
+[[lean_lib]]
+name = "Abmseed"

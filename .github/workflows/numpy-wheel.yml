@@ -4,6 +4,7 @@ on:
     paths-ignore:
       - 'tools/experiment/**'
       - 'tests/experiment/**'
+      - 'formal/**'
   push:
     branches: [main]
     tags: ['v*']
