@@ -143,6 +143,7 @@ node tests/wasm_smoke.mjs
 - [検証状況カタログ](docs/verification-catalog.md)：組み込みモデルごとの仕様、参照実装との照合、全数検査、[Lean による形式証明](formal/README.md)、Rust・Python・Wasm の照合、理論値との比較と実験記録、検証していない範囲
 - [競合比較と次の12週間の実装計画](docs/competitive-roadmap.md)
 - [計測条件・検証結果](docs/measurements.md)
+- [大規模モデル（8192 × 8192 まで）の並列実行とメモリ使用量](docs/scale.md)
 - [開発計画](docs/abm-plan.md) にあるAPIの例は設計案です。現在使える呼び出しはこのREADMEを参照してください。
 
 ## 連続空間の群れモデル（試作）

@@ -6,7 +6,7 @@ use serde::Serialize;
 const STREAM: u32 = 12;
 /// Random stream for the initial spins.
 const INIT_STREAM: u32 = 112;
-const MAX_CELLS: u32 = 4_194_304;
+use crate::MAX_CELLS;
 
 /// Spins on a periodic `width x height` lattice with nearest-neighbor coupling
 /// J = 1 and external field `field`. One step is a checkerboard sweep: every
@@ -20,6 +20,9 @@ pub struct Ising {
     field: f64,
     /// Probability that a spin becomes +1, indexed by the neighbor sum (-4..=4) / 2 + 2.
     up: [f64; 5],
+    /// Scratch buffer for parallel half-sweeps (empty until first used).
+    #[cfg_attr(not(feature = "parallel"), allow(dead_code))]
+    next: Vec<i8>,
     seed: u64,
     tick: u64,
 }
@@ -91,6 +94,7 @@ impl Ising {
             temperature,
             field,
             up,
+            next: Vec::new(),
             seed,
             tick: 0,
         })
@@ -134,6 +138,29 @@ impl Ising {
             .sum()
     }
     fn update(&mut self, parity: u32) {
+        #[cfg(feature = "parallel")]
+        if self.spins.len() >= crate::PARALLEL_MIN {
+            // Sites of one colour only read sites of the other colour, so each row
+            // can be computed independently from the current spins.
+            use rayon::prelude::*;
+            let mut next = std::mem::take(&mut self.next);
+            next.resize(self.spins.len(), 0);
+            let w = self.width as usize;
+            next.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+                for (x, out) in row.iter_mut().enumerate() {
+                    let cell = (y * w + x) as u32;
+                    *out = if (x + y) % 2 == parity as usize {
+                        let p = self.up[(self.neighbor_sum(cell) / 2 + 2) as usize];
+                        let u = unit_interval(draw(self.seed, self.tick, cell, STREAM));
+                        if u < p { 1 } else { -1 }
+                    } else {
+                        self.spins[cell as usize]
+                    };
+                }
+            });
+            self.next = std::mem::replace(&mut self.spins, next);
+            return;
+        }
         let w = self.width;
         for y in 0..self.height {
             let mut x = (parity + y) % 2;

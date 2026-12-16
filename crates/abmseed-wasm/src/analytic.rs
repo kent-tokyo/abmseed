@@ -29,6 +29,7 @@ stepping!(RandomWalk);
 impl RandomWalk {
     #[wasm_bindgen(constructor)]
     pub fn new(walkers: u32, dimensions: u32, seed: u64) -> Result<RandomWalk, String> {
+        crate::fits(walkers.into())?;
         Ok(Self(m::RandomWalk::new(walkers, dimensions, seed)?))
     }
     /// Coordinates of every walker as a BigInt64Array, `dimensions` values per walker.
@@ -45,6 +46,7 @@ stepping!(Voter);
 impl Voter {
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32, density: u8, seed: u64) -> Result<Voter, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Voter::new(width, height, density, seed)?))
     }
     pub fn from_opinions(
@@ -53,6 +55,7 @@ impl Voter {
         opinions: Vec<u8>,
         seed: u64,
     ) -> Result<Voter, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Voter::from_opinions(
             width, height, opinions, seed,
         )?))
@@ -76,6 +79,7 @@ impl Ising {
         field: f64,
         seed: u64,
     ) -> Result<Ising, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Ising::new(
             width,
             height,
@@ -92,6 +96,7 @@ impl Ising {
         field: f64,
         seed: u64,
     ) -> Result<Ising, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Ising::from_spins(
             width,
             height,
@@ -114,6 +119,7 @@ stepping!(Percolation);
 impl Percolation {
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32, seed: u64) -> Result<Percolation, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Percolation::new(width, height, seed)?))
     }
     pub fn snapshot(&self) -> Vec<u8> {

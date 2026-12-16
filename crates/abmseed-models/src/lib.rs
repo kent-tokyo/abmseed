@@ -1,5 +1,16 @@
 #![forbid(unsafe_code)]
 mod checkpoint;
+/// Largest grid (cells) or population the built-in models accept: 2^26, an
+/// 8192 x 8192 grid. The WebAssembly bindings keep the lower limit
+/// [`WASM_MAX_CELLS`] because browsers cap the memory of one module.
+pub const MAX_CELLS: u32 = 1 << 26;
+/// Limit used by the WebAssembly bindings: 2^22, a 2048 x 2048 grid.
+pub const WASM_MAX_CELLS: u32 = 1 << 22;
+/// With the `parallel` feature, steps of at least this many cells or agents
+/// run on the rayon thread pool. Results do not depend on it: every agent's
+/// random draw is keyed by seed, tick and id, never by thread or order.
+#[cfg(feature = "parallel")]
+pub(crate) const PARALLEL_MIN: usize = 65_536;
 mod schelling;
 pub use abmseed::DirectedGraph;
 pub use abmseed::Graph;

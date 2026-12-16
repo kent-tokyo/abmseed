@@ -85,6 +85,7 @@ impl Schelling {
         threshold: u32,
         seed: u64,
     ) -> Result<Self, String> {
+        fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Schelling::new(
             width,
             height,
@@ -100,6 +101,7 @@ impl Schelling {
         threshold: u32,
         seed: u64,
     ) -> Result<Self, String> {
+        fits(u64::from(width) * u64::from(height))?;
         Ok(Self(m::Schelling::from_cells(
             width,
             height,
@@ -135,6 +137,7 @@ impl Schelling {
     pub fn from_checkpoint(checkpoint: &str) -> Result<Schelling, String> {
         let checkpoint: m::SchellingCheckpoint =
             serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        fits(u64::from(checkpoint.width) * u64::from(checkpoint.height))?;
         Ok(Self(m::Schelling::from_checkpoint(checkpoint)?))
     }
     pub fn step_traced(&mut self) -> String {
@@ -145,6 +148,17 @@ impl Schelling {
             &self.0.first_divergence(pct(other_threshold)?, steps)?,
         ))
     }
+}
+/// Browsers cap the memory of one module, so the bindings keep the lower
+/// limit of 2^22 cells or agents (native Rust and Python accept 2^26).
+pub(crate) fn fits(count: u64) -> Result<(), String> {
+    if count > u64::from(m::WASM_MAX_CELLS) {
+        return Err(format!(
+            "at most {} cells or agents in WebAssembly",
+            m::WASM_MAX_CELLS
+        ));
+    }
+    Ok(())
 }
 fn pct(n: u32) -> Result<u8, String> {
     if n > 100 {

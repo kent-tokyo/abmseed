@@ -6,7 +6,7 @@ use serde::Serialize;
 const STREAM: u32 = 11;
 /// Random stream used to place the initial opinions.
 const INIT_STREAM: u32 = 111;
-const MAX_CELLS: u32 = 4_194_304;
+use crate::MAX_CELLS;
 
 #[derive(Debug, Clone)]
 pub struct Voter {
@@ -82,12 +82,21 @@ impl Voter {
 impl Model for Voter {
     type Output = VoterStats;
     fn step(&mut self) {
-        for cell in 0..self.grid.area() {
-            let neighbors = self.grid.neighbors(cell).unwrap();
-            let source = neighbors[self.choice(cell) as usize];
-            self.next[cell as usize] = self.opinions[source as usize];
+        let mut next = std::mem::take(&mut self.next);
+        let copy = |(cell, out): (usize, &mut u8)| {
+            let neighbors = self.grid.neighbors(cell as u32).unwrap();
+            *out = self.opinions[neighbors[self.choice(cell as u32) as usize] as usize];
+        };
+        #[cfg(feature = "parallel")]
+        if next.len() >= crate::PARALLEL_MIN {
+            use rayon::prelude::*;
+            next.par_iter_mut().enumerate().for_each(copy);
+        } else {
+            next.iter_mut().enumerate().for_each(copy);
         }
-        std::mem::swap(&mut self.opinions, &mut self.next);
+        #[cfg(not(feature = "parallel"))]
+        next.iter_mut().enumerate().for_each(copy);
+        self.next = std::mem::replace(&mut self.opinions, next);
         self.tick += 1;
     }
     fn observe(&self) -> VoterStats {

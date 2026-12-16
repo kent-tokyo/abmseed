@@ -30,8 +30,8 @@ impl RandomWalk {
         if !(1..=3).contains(&dimensions) {
             return Err("dimensions must be 1, 2 or 3");
         }
-        if walkers == 0 || walkers > 4_194_304 {
-            return Err("walkers must be between 1 and 4194304");
+        if walkers == 0 || walkers > crate::MAX_CELLS {
+            return Err("walkers must be between 1 and 67108864");
         }
         Ok(Self {
             dimensions,
@@ -57,10 +57,19 @@ impl Model for RandomWalk {
     type Output = WalkStats;
     fn step(&mut self) {
         let d = self.dimensions as usize;
-        for walker in 0..self.positions.len() / d {
-            let k = self.direction(walker as u32) as usize;
-            self.positions[walker * d + k / 2] += if k.is_multiple_of(2) { 1 } else { -1 };
+        let (seed, tick, dims) = (self.seed, self.tick, self.dimensions);
+        let walk = |(walker, position): (usize, &mut [i64])| {
+            let k = sample(seed, tick, walker as u32, STREAM, 2 * dims) as usize;
+            position[k / 2] += if k.is_multiple_of(2) { 1 } else { -1 };
+        };
+        #[cfg(feature = "parallel")]
+        if self.positions.len() / d >= crate::PARALLEL_MIN {
+            use rayon::prelude::*;
+            self.positions.par_chunks_mut(d).enumerate().for_each(walk);
+            self.tick += 1;
+            return;
         }
+        self.positions.chunks_mut(d).enumerate().for_each(walk);
         self.tick += 1;
     }
     fn observe(&self) -> WalkStats {
