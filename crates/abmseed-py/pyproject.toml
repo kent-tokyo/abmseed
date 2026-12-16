@@ -9,6 +9,9 @@ license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 dynamic = ["version"]
 
+[project.optional-dependencies]
+plot = ["matplotlib>=3.8"]
+
 [tool.maturin]
 python-source = "python"
 module-name = "abmseed.abmseed"

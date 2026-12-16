@@ -70,6 +70,14 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/research_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/statistics_bindings/python_vectors.py
+      - name: Check plotting helpers and their documentation
+        if: runner.os == 'Linux'
+        run: |
+          "$RUNNER_TEMP/abmseed-python/bin/python" -m pip install 'matplotlib==3.11.2'
+          MPLBACKEND=Agg "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_plot.py
+          mkdir -p "$RUNNER_TEMP/plot-docs" && ln -sfn "$PWD/tests" "$RUNNER_TEMP/plot-docs/tests"
+          (cd "$RUNNER_TEMP/plot-docs" && MPLBACKEND=Agg "$RUNNER_TEMP/abmseed-python/bin/python" \
+            "$GITHUB_WORKSPACE/scripts/check-doc-snippets.py" "$GITHUB_WORKSPACE/docs/visualization.md")
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
