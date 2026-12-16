@@ -9,3 +9,8 @@ coverage:
 comment:
   layout: "condensed_header, diff, files"
   require_changes: true
+ignore:
+  # Benchmark harnesses are measurement tools, not shipped library code.
+  - "crates/benchmarks"
+  # Browser demo UI that drives a canvas through web-sys; checked by tests/browser_smoke.py.
+  - "crates/abmseed-wasm/src/demo.rs"
