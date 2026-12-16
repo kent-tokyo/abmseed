@@ -30,6 +30,8 @@
 
 use std::collections::BTreeMap;
 
+pub mod calibration;
+
 use abmseed_core::{draw, sample};
 use abmseed_market::finance::{CreditPolicy, Loan, capitalized_value};
 use abmseed_market::population::IntDistribution;
