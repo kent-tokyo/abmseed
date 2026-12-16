@@ -58,6 +58,8 @@ Run the synchronous network model with `cargo run -p abmseed --example network_d
 
 ## Python
 
+See [research examples](examples/research/README.md) for repeated games, a paired experiment notebook and a Mesa migration example.
+
 Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
 
 ```sh

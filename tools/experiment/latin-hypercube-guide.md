@@ -6,7 +6,7 @@ implementation and version, simulation seeds, parameters, and engine version.
 Keep those files and the exact wheel with the results.
 
 Create a sample with one point per equal-probability stratum for each continuous
-parameter. After floating-point scaling and integer rounding, multiple samples
+parameter. Designs are limited to one million sampled values (samples multiplied by dimensions). After floating-point scaling and integer rounding, multiple samples
 can map to the same model parameters. The scheme does not cover all integer
 combinations and does not by itself estimate interaction effects.
 
