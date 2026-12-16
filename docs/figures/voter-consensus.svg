@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" font-family="system-ui, sans-serif" role="img" aria-label="Voter model: probability of consensus on opinion 1">
+<rect width="640" height="400" fill="#ffffff"/>
+<text x="64" y="22" font-size="15" font-weight="600" fill="#191919">Voter model: probability of consensus on opinion 1</text>
+<text x="64" y="40" font-size="12" fill="#666666">400 runs per density, seeds 0-399</text>
+<line x1="64" x2="544" y1="348.0" y2="348.0" stroke="#e6e6e6"/>
+<text x="56" y="352.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="544" y1="289.6" y2="289.6" stroke="#e6e6e6"/>
+<text x="56" y="293.6" font-size="11" text-anchor="end" fill="#666666">0.2</text>
+<line x1="64" x2="544" y1="231.2" y2="231.2" stroke="#e6e6e6"/>
+<text x="56" y="235.2" font-size="11" text-anchor="end" fill="#666666">0.4</text>
+<line x1="64" x2="544" y1="172.8" y2="172.8" stroke="#e6e6e6"/>
+<text x="56" y="176.8" font-size="11" text-anchor="end" fill="#666666">0.6</text>
+<line x1="64" x2="544" y1="114.4" y2="114.4" stroke="#e6e6e6"/>
+<text x="56" y="118.4" font-size="11" text-anchor="end" fill="#666666">0.8</text>
+<line x1="64" x2="544" y1="56.0" y2="56.0" stroke="#e6e6e6"/>
+<text x="56" y="60.0" font-size="11" text-anchor="end" fill="#666666">1</text>
+<text x="64.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0</text>
+<text x="160.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.2</text>
+<text x="256.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.4</text>
+<text x="352.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.6</text>
+<text x="448.0" y="366" font-size="11" text-anchor="middle" fill="#666666">0.8</text>
+<text x="544.0" y="366" font-size="11" text-anchor="middle" fill="#666666">1</text>
+<line x1="64" x2="544" y1="348.0" y2="348.0" stroke="#666666"/>
+<text x="304.0" y="388" font-size="12" text-anchor="middle" fill="#191919">initial density of opinion 1</text>
+<text transform="translate(16 202.0) rotate(-90)" font-size="12" text-anchor="middle" fill="#191919">share of runs</text>
+<path d="M64.0,348.0 L544.0,56.0" fill="none" stroke="#191919" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="550.0" y="60.0" font-size="11" fill="#191919">theory</text>
+<circle cx="64.0" cy="348.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="102.4" cy="320.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="160.0" cy="274.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="198.4" cy="258.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="256.0" cy="224.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="294.4" cy="196.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="352.0" cy="164.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="390.4" cy="145.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="448.0" cy="107.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="486.4" cy="87.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="544.0" cy="56.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="443" y="42" width="12" height="3" rx="1.5" fill="#257de0"/>
+<text x="459" y="47" font-size="11" fill="#191919">5 x 5 torus</text>
+</svg>

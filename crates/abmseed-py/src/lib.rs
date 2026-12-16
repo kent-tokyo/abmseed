@@ -54,6 +54,7 @@ impl ParameterGrid {
 mod parameters;
 use parameters::{OneAtATime, grid_search, rank_grid};
 
+mod analytic;
 mod events;
 mod games;
 use events::EventQueue;
@@ -368,6 +369,7 @@ use crowd::Crowd;
 #[pymodule]
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     games::register(module)?;
+    analytic::register(module)?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Exchange>()?;

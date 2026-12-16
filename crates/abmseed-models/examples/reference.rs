@@ -15,6 +15,7 @@ fn main() {
     )
     .unwrap();
     let crowd_stats = crowd.run(20);
+    let analytic = analytic();
     println!(
         "{}",
         json!({
@@ -25,7 +26,24 @@ fn main() {
             "exchange":Exchange::new(64,2,17).unwrap().run(100),
             "random_draw":abmseed_models::draw(u64::MAX, 7, 3, 9).to_string(),
             "random_sample":abmseed_models::sample(u64::MAX, 7, 3, 9, 17),
-            "comparison":compare(15,18,80,[30,40],&[17,u64::MAX],10).unwrap()
+            "comparison":compare(15,18,80,[30,40],&[17,u64::MAX],10).unwrap(),
+            "analytic":analytic
         })
     );
+}
+
+/// Small runs of the analytically tractable models, shared by Python and Wasm checks.
+fn analytic() -> serde_json::Value {
+    use abmseed_models::{Ising, Percolation, RandomWalk, Voter};
+    let mut walk = RandomWalk::new(50, 2, 17).unwrap();
+    let mut voter = Voter::new(8, 8, 40, 17).unwrap();
+    let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
+    let mut percolation = Percolation::new(8, 6, 17).unwrap();
+    json!({
+        "random_walk":{"stats":walk.run(100),"positions":walk.positions()},
+        "voter":{"stats":voter.run(30),"snapshot":voter.snapshot()},
+        "ising":{"stats":ising.run(50),"snapshot":ising.snapshot()},
+        "percolation":{"stats":percolation.run(25),"snapshot":percolation.snapshot(),
+            "labels":percolation.labels()}
+    })
 }

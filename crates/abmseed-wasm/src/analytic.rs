@@ -1,0 +1,126 @@
+//! Models with exact or well-known analytical results. Statistics are JSON strings.
+use abmseed_models as m;
+use m::Model;
+use wasm_bindgen::prelude::*;
+
+macro_rules! stepping {
+    ($name:ident) => {
+        #[wasm_bindgen]
+        impl $name {
+            pub fn step(&mut self, steps: u32) -> String {
+                m::json(&self.0.run(steps))
+            }
+            /// JSON statistics after each completed step.
+            pub fn step_series(&mut self, steps: u32) -> String {
+                m::observed_json(&mut self.0, steps)
+            }
+            pub fn observe(&self) -> String {
+                m::json(&self.0.observe())
+            }
+        }
+    };
+}
+
+/// Independent simple symmetric random walks on Z^d starting at the origin.
+#[wasm_bindgen]
+pub struct RandomWalk(m::RandomWalk);
+stepping!(RandomWalk);
+#[wasm_bindgen]
+impl RandomWalk {
+    #[wasm_bindgen(constructor)]
+    pub fn new(walkers: u32, dimensions: u32, seed: u64) -> Result<RandomWalk, String> {
+        Ok(Self(m::RandomWalk::new(walkers, dimensions, seed)?))
+    }
+    /// Coordinates of every walker as a BigInt64Array, `dimensions` values per walker.
+    pub fn positions(&self) -> Vec<i64> {
+        self.0.positions().to_vec()
+    }
+}
+
+/// Synchronous voter model on a periodic grid.
+#[wasm_bindgen]
+pub struct Voter(m::Voter);
+stepping!(Voter);
+#[wasm_bindgen]
+impl Voter {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u32, height: u32, density: u8, seed: u64) -> Result<Voter, String> {
+        Ok(Self(m::Voter::new(width, height, density, seed)?))
+    }
+    pub fn from_opinions(
+        width: u32,
+        height: u32,
+        opinions: Vec<u8>,
+        seed: u64,
+    ) -> Result<Voter, String> {
+        Ok(Self(m::Voter::from_opinions(
+            width, height, opinions, seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+/// Two-dimensional Ising model with checkerboard heat-bath sweeps.
+#[wasm_bindgen]
+pub struct Ising(m::Ising);
+stepping!(Ising);
+#[wasm_bindgen]
+impl Ising {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        temperature: f64,
+        field: f64,
+        seed: u64,
+    ) -> Result<Ising, String> {
+        Ok(Self(m::Ising::new(
+            width,
+            height,
+            temperature,
+            field,
+            seed,
+        )?))
+    }
+    pub fn from_spins(
+        width: u32,
+        height: u32,
+        spins: Vec<i8>,
+        temperature: f64,
+        field: f64,
+        seed: u64,
+    ) -> Result<Ising, String> {
+        Ok(Self(m::Ising::from_spins(
+            width,
+            height,
+            spins,
+            temperature,
+            field,
+            seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<i8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+/// Site percolation opened one site at a time in a seeded random order.
+#[wasm_bindgen]
+pub struct Percolation(m::Percolation);
+stepping!(Percolation);
+#[wasm_bindgen]
+impl Percolation {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u32, height: u32, seed: u64) -> Result<Percolation, String> {
+        Ok(Self(m::Percolation::new(width, height, seed)?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot()
+    }
+    /// JSON array with the smallest cell index of each site's cluster, or null when closed.
+    pub fn labels(&self) -> String {
+        m::json(&self.0.labels())
+    }
+}

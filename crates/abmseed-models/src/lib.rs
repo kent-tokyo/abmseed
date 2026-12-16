@@ -144,3 +144,15 @@ pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
 
 mod crowd;
 pub use crowd::{Crowd, CrowdConfig, CrowdStats, Pedestrian, PedestrianState, Point};
+
+mod random_walk;
+pub use random_walk::{RandomWalk, WalkStats};
+
+mod voter;
+pub use voter::{Voter, VoterStats};
+
+mod ising;
+pub use ising::{Ising, IsingStats, heat_bath_up, unit_interval};
+
+mod percolation;
+pub use percolation::{Percolation, PercolationStats};
