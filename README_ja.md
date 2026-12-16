@@ -31,6 +31,16 @@ fn main() -> Result<(), &'static str> {
 
 格子は上下と左右の端をつなぎます。周囲8区画の住民に占める同属性の割合が基準未満なら、開始時点の空き区画から転居先を一つ選びます。競合時は乱数で決めた1人だけが移動します。隣人のいない住民は移動せず、割合の平均から除外します。入居率は整数の百分率で人数は切り捨てます。盤面は行優先のバイト列で、0が空き、1と2がグループです。
 
+## インストール
+
+```sh
+cargo add abmseed-models        # Rust
+python -m pip install abmseed   # Python 3.10以降
+npm install abmseed-wasm        # WebAssemblyのESモジュール
+```
+
+wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています。GitHubの各リリースには、単体で動くデモと`SHA256SUMS`も含まれます。パッケージのビルドと検証の流れは[リリース手順](docs/releasing.md)を参照してください。
+
 ## Rust API
 
 | パッケージ | 主な機能 |

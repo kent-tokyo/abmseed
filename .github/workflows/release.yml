@@ -1,0 +1,246 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild and republish (for example, v0.1.1)
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check that the tag matches every package version
+        run: GITHUB_REF_TYPE=tag GITHUB_REF_NAME="$RELEASE_TAG" python scripts/check-package-versions.py
+      - id: version
+        run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+  wheels:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64
+            manylinux: auto
+          - os: macos-latest
+            target: aarch64
+            manylinux: ''
+          - os: windows-latest
+            target: x64
+            manylinux: ''
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist --manifest-path crates/abmseed-py/Cargo.toml -i python3.13
+      - name: Generate the Rust reference
+        shell: bash
+        run: mkdir -p target && cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+      - name: Verify the wheel in a fresh environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          python_bin="$RUNNER_TEMP/venv/bin/python"
+          [ -x "$python_bin" ] || python_bin="$RUNNER_TEMP/venv/Scripts/python.exe"
+          "$python_bin" -m pip install --no-index --no-deps dist/*.whl
+          "$python_bin" -m pip check
+          "$python_bin" tests/python_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-wheel-${{ matrix.os }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'maturin>=1.9,<2'
+      - run: maturin sdist --out dist --manifest-path crates/abmseed-py/Cargo.toml
+      - name: Build a wheel from the source archive
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/sdist-wheel" dist/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  wasm:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the pinned wasm-bindgen CLI
+        run: sh scripts/install-wasm-bindgen-ci.sh
+      - run: ./scripts/web.sh
+      - run: mkdir dist && npm pack ./target/web --pack-destination dist && cp target/abmseed-demo.html dist/
+      - name: Verify the installed npm package
+        run: |
+          cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+          consumer="$RUNNER_TEMP/abmseed-node"
+          mkdir "$consumer"
+          npm install --prefix "$consumer" --offline --ignore-scripts --no-audit --no-fund "$PWD"/dist/abmseed-wasm-*.tgz
+          cp tests/npm_package_smoke.mjs "$consumer/verify.mjs"
+          ABMSEED_REFERENCE="$PWD/target/reference.json" ABMSEED_LICENSE_DIR="$PWD" node "$consumer/verify.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-wasm
+          path: dist/*
+          if-no-files-found: error
+
+  github-release:
+    needs: [check, wheels, sdist, wasm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Write checksums
+        working-directory: dist
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create or update the GitHub release
+        run: |
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/* --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes \
+              --title "abmseed ${{ needs.check.outputs.version }}"
+          fi
+
+  pypi:
+    # PyPI Trusted Publishing is registered for pypi.yml, so dispatch it.
+    needs: github-release
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
+
+  crates:
+    needs: [check, github-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authenticate with crates.io Trusted Publishing
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish the library crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          for crate in abmseed-core abmseed abmseed-models; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -A 'abmseed-release (github.com/kent-tokyo/abmseed)' \
+              "https://crates.io/api/v1/crates/$crate/$VERSION")
+            if [ "$status" = 200 ]; then
+              echo "$crate $VERSION is already on crates.io"
+            else
+              cargo publish --locked -p "$crate"
+            fi
+          done
+
+  npm:
+    needs: [check, github-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-wasm
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted Publishing needs npm 11.5.1 or later.
+      - run: npm install -g 'npm@>=11.5.1'
+      - name: Publish abmseed-wasm
+        env:
+          # Used only until Trusted Publishing is configured for the package.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if npm view "abmseed-wasm@$VERSION" version > /dev/null 2>&1; then
+            echo "abmseed-wasm $VERSION is already on npm"
+          else
+            npm publish "dist/abmseed-wasm-$VERSION.tgz" --access public --provenance
+          fi
+
+  verify:
+    needs: [check, pypi, crates, npm]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-published.yml
+    with:
+      version: ${{ needs.check.outputs.version }}

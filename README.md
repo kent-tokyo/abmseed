@@ -31,6 +31,16 @@ fn main() -> Result<(), &'static str> {
 
 The grid wraps in both directions. Each resident looks at the occupied cells among its eight neighbors. If the share of neighbors in the same group falls below the threshold, the resident picks a cell that was vacant at the start of the step. When several residents pick the same cell, a random draw selects one to move. Residents without neighbors stay put and are excluded from the average share. Occupancy is an integer percentage, and the resident count is rounded down. The grid is a row-major byte array with `0` for vacant cells and `1` and `2` for the two groups.
 
+## Install
+
+```sh
+cargo add abmseed-models        # Rust
+python -m pip install abmseed   # Python 3.10 or later
+npm install abmseed-wasm        # WebAssembly ES module
+```
+
+Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each release on GitHub also includes the standalone demo and `SHA256SUMS`. See [Releasing abmseed](docs/releasing.md) for how packages are built and checked.
+
 ## Rust API
 
 | Package | Main features |

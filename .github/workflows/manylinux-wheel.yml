@@ -1,8 +1,6 @@
 name: Build manylinux wheel
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 permissions:
   contents: read
 jobs:
