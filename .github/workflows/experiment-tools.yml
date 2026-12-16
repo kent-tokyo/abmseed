@@ -1,21 +1,17 @@
 name: Experiment tools
+# Changes to crates/** are covered by the ubuntu verify job in ci.yml, which runs
+# the same tests; this workflow only handles changes to the Python tools alone.
 on:
   pull_request:
     paths:
       - 'tools/experiment/**'
       - 'tests/experiment/**'
-      - 'crates/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
       - '.github/workflows/experiment-tools.yml'
   push:
     branches: [main]
     paths:
       - 'tools/experiment/**'
       - 'tests/experiment/**'
-      - 'crates/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
       - '.github/workflows/experiment-tools.yml'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -31,6 +27,9 @@ jobs:
         with:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: python -m pip install 'maturin>=1.9,<2'
       - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
       - run: python -m pip install --no-index --no-deps target/wheels/*.whl

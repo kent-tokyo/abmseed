@@ -1,10 +1,15 @@
 name: Rust and bindings
 on:
   pull_request:
-    paths-ignore:
-      - 'tools/experiment/**'
-      - 'tests/experiment/**'
-      - 'formal/**'
+    # Documentation-only PRs skip this workflow; pushes to main always run it.
+    paths:
+      - '**'
+      - '!tools/experiment/**'
+      - '!tests/experiment/**'
+      - '!formal/**'
+      - '!**/*.md'
+      - 'docs/verification-catalog.md'
+      - 'docs/verification/**'
   push:
     branches: [main]
     tags: ['v*']
@@ -25,6 +30,9 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -70,6 +78,22 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/research_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/statistics_bindings/python_vectors.py
+      # The next three steps were separate workflows (Graph bindings, Experiment
+      # tools, Python NumPy integration); running them here reuses this wheel and
+      # saves three runner slots per CI run.
+      - name: Python graph bindings
+        if: runner.os == 'Linux'
+        run: for f in tests/graph_bindings/python_*.py; do "$RUNNER_TEMP/abmseed-python/bin/python" "$f"; done
+      - name: Experiment tools
+        if: runner.os == 'Linux'
+        run: '"$RUNNER_TEMP/abmseed-python/bin/python" -m unittest discover -s tests/experiment'
+      - name: Python NumPy integration
+        if: runner.os == 'Linux'
+        run: |
+          python -m venv "$RUNNER_TEMP/abmseed-numpy"
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install numpy
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install --no-deps target/wheels/*.whl
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" tests/python_numpy.py
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
@@ -78,6 +102,9 @@ jobs:
       - run: node tests/wasm_smoke.mjs
       - run: node tests/random_bindings/wasm_vectors.mjs
       - run: node tests/statistics_bindings/wasm_vectors.mjs
+      - name: Wasm graph bindings
+        if: runner.os == 'Linux'
+        run: for f in tests/graph_bindings/wasm_*.mjs; do node "$f"; done
       - run: npm pack ./target/web --pack-destination target
       - name: Verify the installed npm package
         run: |
@@ -108,6 +135,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: comparison
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install krABMaga system dependencies
         run: |
           sudo apt-get update
