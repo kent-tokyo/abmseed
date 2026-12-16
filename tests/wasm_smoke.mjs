@@ -37,8 +37,8 @@ assert.deepEqual(ranking, {evaluated: 4, ranked: [{parameters:[1],score:1}, {par
 assert.deepEqual(JSON.parse(rank_grid("[[]]", 1, () => 0)), {evaluated: 0, ranked: []});
 assert.throws(() => rank_grid("[[1]]", 0, () => 0), /limit must be positive/);
 assert.throws(() => rank_grid("[[1]]", 1, () => NaN), /score must be finite/);
-assert.throws(() => new Voter(2048, 2050, 50, 0), /at most 4194304 cells or agents in WebAssembly/);
-assert.throws(() => new RandomWalk(4194305, 1, 0), /WebAssembly/);
+assert.throws(() => new Voter(2048, 2050, 50, 0n), /at most 4194304 cells or agents in WebAssembly/);
+assert.throws(() => new RandomWalk(4194305, 1, 0n), /WebAssembly/);
 const queue = new EventQueue();
 assert.equal(queue.length, 0);
 assert.equal(queue.peek(), undefined);
