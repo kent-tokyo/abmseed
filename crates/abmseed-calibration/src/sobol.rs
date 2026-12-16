@@ -1,0 +1,213 @@
+use abmseed_core::{draw, sample};
+use serde::{Deserialize, Serialize};
+
+use crate::ParameterSpace;
+
+const STREAM_A: u32 = 0x534f_0000;
+const STREAM_B: u32 = 0x534f_0001;
+const STREAM_BOOTSTRAP: u32 = 0x534f_0002;
+
+fn unit(seed: u64, row: u64, column: u32, stream: u32) -> f64 {
+    (draw(seed, row, column, stream) >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// The sample matrices of a Saltelli design.
+///
+/// `a` and `b` are `n` independent uniform points each. `ab[i]` is `a` with
+/// column `i` taken from `b` (`AB^(i)` in Saltelli et al. 2010). Evaluate the
+/// model on all three and pass the outputs to [`sobol_from_outputs`], or let
+/// [`sobol`] do both. The layout matches `scipy.stats.sobol_indices`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SobolDesign {
+    pub a: Vec<Vec<f64>>,
+    pub b: Vec<Vec<f64>>,
+    pub ab: Vec<Vec<Vec<f64>>>,
+}
+
+impl SobolDesign {
+    /// A reproducible design of `n` base points (`n * (k + 2)` evaluations).
+    pub fn new(space: &ParameterSpace, n: usize, seed: u64) -> Result<Self, &'static str> {
+        space.validate()?;
+        if n < 2 {
+            return Err("at least two base points are required");
+        }
+        let k = space.len();
+        let matrix = |stream| -> Vec<Vec<f64>> {
+            (0..n as u64)
+                .map(|row| {
+                    let u: Vec<f64> = (0..k as u32).map(|d| unit(seed, row, d, stream)).collect();
+                    space.at(&u)
+                })
+                .collect()
+        };
+        let (a, b) = (matrix(STREAM_A), matrix(STREAM_B));
+        let ab = (0..k)
+            .map(|i| {
+                a.iter()
+                    .zip(&b)
+                    .map(|(ra, rb)| {
+                        let mut row = ra.clone();
+                        row[i] = rb[i];
+                        row
+                    })
+                    .collect()
+            })
+            .collect();
+        Ok(Self { a, b, ab })
+    }
+
+    pub fn base_points(&self) -> usize {
+        self.a.len()
+    }
+
+    /// All points in evaluation order: `a`, `b`, then `ab[0]`, `ab[1]`, ...
+    pub fn points(&self) -> Vec<&[f64]> {
+        self.a
+            .iter()
+            .chain(&self.b)
+            .chain(self.ab.iter().flatten())
+            .map(Vec::as_slice)
+            .collect()
+    }
+}
+
+/// First-order and total Sobol indices of one parameter on one output.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SobolIndex {
+    pub parameter: String,
+    pub output: usize,
+    /// Share of the output variance explained by this parameter alone.
+    pub first: f64,
+    /// Share including all interactions with other parameters.
+    pub total: f64,
+    /// 95% percentile bootstrap interval of `first` (resampling base rows).
+    pub first_interval: (f64, f64),
+    /// 95% percentile bootstrap interval of `total`.
+    pub total_interval: (f64, f64),
+}
+
+/// Saltelli (2010) first-order and Jansen total estimators, as in
+/// `scipy.stats.sobol_indices(method="saltelli_2010")`: outputs are centred
+/// on the mean of `f_a` and `f_b`, and the variance is their population
+/// variance together. A constant output gets zero indices. `rows` selects the base
+/// rows (repetitions allowed, for the bootstrap).
+fn estimate(f_a: &[f64], f_b: &[f64], f_ab: &[f64], rows: &[usize]) -> (f64, f64) {
+    let n = rows.len() as f64;
+    let mean = rows.iter().map(|&j| f_a[j] + f_b[j]).sum::<f64>() / (2.0 * n);
+    let var = rows
+        .iter()
+        .map(|&j| (f_a[j] - mean).powi(2) + (f_b[j] - mean).powi(2))
+        .sum::<f64>()
+        / (2.0 * n);
+    if var == 0.0 {
+        return (0.0, 0.0);
+    }
+    // Outputs are centred on their mean first (Sobol and Levitan 1999), which
+    // reduces the error of the first-order estimator.
+    let first = rows
+        .iter()
+        .map(|&j| (f_b[j] - mean) * (f_ab[j] - f_a[j]))
+        .sum::<f64>()
+        / n
+        / var;
+    let total = 0.5
+        * rows
+            .iter()
+            .map(|&j| (f_a[j] - f_ab[j]).powi(2))
+            .sum::<f64>()
+        / n
+        / var;
+    (first, total)
+}
+
+fn percentile(sorted: &[f64], q: f64) -> f64 {
+    let pos = q * (sorted.len() - 1) as f64;
+    let (lo, hi) = (pos.floor() as usize, pos.ceil() as usize);
+    sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo as f64)
+}
+
+/// Sobol indices from model outputs on a [`SobolDesign`].
+///
+/// `f_a[j]`, `f_b[j]` and `f_ab[i][j]` are the output vectors at `a[j]`,
+/// `b[j]` and `ab[i][j]`. `resamples` bootstrap resamples of the base rows
+/// (0 for none) give the intervals; `seed` fixes them.
+pub fn sobol_from_outputs(
+    space: &ParameterSpace,
+    f_a: &[Vec<f64>],
+    f_b: &[Vec<f64>],
+    f_ab: &[Vec<Vec<f64>>],
+    resamples: usize,
+    seed: u64,
+) -> Result<Vec<SobolIndex>, &'static str> {
+    let (k, n) = (space.len(), f_a.len());
+    if n < 2 || f_b.len() != n || f_ab.len() != k || f_ab.iter().any(|f| f.len() != n) {
+        return Err("outputs do not match the design");
+    }
+    let m = f_a[0].len();
+    let all = f_a.iter().chain(f_b).chain(f_ab.iter().flatten());
+    if m == 0 || all.clone().any(|o| o.len() != m) {
+        return Err("model must return the same non-empty number of outputs every time");
+    }
+    if all.flatten().any(|v| !v.is_finite()) {
+        return Err("model outputs must be finite");
+    }
+    let rows: Vec<usize> = (0..n).collect();
+    let samples: Vec<Vec<usize>> = (0..resamples as u64)
+        .map(|r| {
+            (0..n as u32)
+                .map(|j| sample(seed, r, j, STREAM_BOOTSTRAP, n as u32) as usize)
+                .collect()
+        })
+        .collect();
+    let mut result = Vec::with_capacity(k * m);
+    for (i, f_abi) in f_ab.iter().enumerate() {
+        for o in 0..m {
+            let column = |f: &[Vec<f64>]| f.iter().map(|v| v[o]).collect::<Vec<f64>>();
+            let (a, b, ab) = (column(f_a), column(f_b), column(f_abi));
+            let (first, total) = estimate(&a, &b, &ab, &rows);
+            let interval = |which: fn((f64, f64)) -> f64| {
+                if samples.is_empty() {
+                    return (f64::NAN, f64::NAN);
+                }
+                let mut v: Vec<f64> = samples
+                    .iter()
+                    .map(|s| which(estimate(&a, &b, &ab, s)))
+                    .collect();
+                v.sort_by(f64::total_cmp);
+                (percentile(&v, 0.025), percentile(&v, 0.975))
+            };
+            result.push(SobolIndex {
+                parameter: space.parameters[i].name.clone(),
+                output: o,
+                first,
+                total,
+                first_interval: interval(|e| e.0),
+                total_interval: interval(|e| e.1),
+            });
+        }
+    }
+    Ok(result)
+}
+
+/// Variance-based (Sobol) sensitivity analysis with a Saltelli design of `n`
+/// base points: `n * (k + 2)` model evaluations through [`abmseed::sweep`],
+/// so the `parallel` feature runs them in parallel with identical results.
+/// Use after [`crate::morris`] has narrowed the parameters down.
+pub fn sobol(
+    space: &ParameterSpace,
+    n: usize,
+    resamples: usize,
+    seed: u64,
+    model: impl Fn(&[f64]) -> Vec<f64> + Sync + Send,
+) -> Result<Vec<SobolIndex>, &'static str> {
+    let design = SobolDesign::new(space, n, seed)?;
+    let points = design.points();
+    let indices: Vec<u64> = (0..points.len() as u64).collect();
+    let mut outputs = abmseed::sweep(&indices, |i| model(points[i as usize])).into_iter();
+    let f_a: Vec<_> = outputs.by_ref().take(n).collect();
+    let f_b: Vec<_> = outputs.by_ref().take(n).collect();
+    let f_ab: Vec<Vec<_>> = (0..space.len())
+        .map(|_| outputs.by_ref().take(n).collect())
+        .collect();
+    sobol_from_outputs(space, &f_a, &f_b, &f_ab, resamples, seed)
+}
