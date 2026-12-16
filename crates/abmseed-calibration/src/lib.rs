@@ -8,6 +8,10 @@
 //!   sweep followed by a compass pattern search around the best point.
 //! - [`morris`] screens which parameters move which outputs (elementary
 //!   effects).
+//! - [`sobol`] quantifies first-order and total Sobol indices with a
+//!   Saltelli design; [`sobol_from_outputs`] matches
+//!   `scipy.stats.sobol_indices`.
+//! - [`abc_smc`] samples an approximate posterior with ABC-SMC.
 //!
 //! The objective is any `Fn(&[f64]) -> f64`; models decide how parameters
 //! map onto their configuration and how many seeds to average. Candidate
@@ -15,12 +19,16 @@
 //! parallelizes them without changing results.
 #![forbid(unsafe_code)]
 
+mod abc;
 mod morris;
 mod search;
+mod sobol;
 mod space;
 mod targets;
 
+pub use abc::{AbcGeneration, AbcOptions, AbcResult, Particle, abc_smc};
 pub use morris::{MorrisEffect, morris};
 pub use search::{CalibrationOptions, CalibrationResult, Evaluation, calibrate};
+pub use sobol::{SobolDesign, SobolIndex, sobol, sobol_from_outputs};
 pub use space::{Parameter, ParameterSpace};
 pub use targets::{LossReport, Normalization, Simulated, TargetSeries, TargetSet};

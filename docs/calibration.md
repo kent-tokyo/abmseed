@@ -13,6 +13,8 @@
 | | `TargetSet::loss` | 系列ごとの RMSE ÷ 観測値の平均絶対値（単位の違う系列を並べられる）の重み付き平均 |
 | | `calibrate` | ラテン超方格で全体を探索した後、最良点からコンパス型パターン探索で詰める。候補の評価は `abmseed::sweep` 経由で、`parallel` 機能で並列化しても結果は同じ |
 | | `morris` | Morris 法の要素効果。μ*（重要度）、σ（非線形性・交互作用）、μ（符号）。効果は各パラメータの範囲あたりなので、単位の違うパラメータを比べられる |
+| | `sobol`、`SobolDesign`、`sobol_from_outputs` | Sobol 指数（1次・全効果）と行の再標本化による95%区間。Saltelli 計画で $n(k+2)$ 回評価する。推定式は `scipy.stats.sobol_indices` と同じ（[下記](#sobol-指数と-abc-smc)） |
+| | `abc_smc`、`AbcOptions` | ABC-SMC による事後分布の近似。一様事前分布、許容誤差は距離の分位点で自動的に縮める |
 | `abmseed-market` | `IntDistribution::from_histogram` | 階級別度数（e-Stat の所得・貯蓄分布など）から分位点表を作る。階級内は一様と仮定 |
 | `abmseed-housing::calibration` | `apply`、`configure`、`default_space` | 名前で行動パラメータを設定する。既定の探索範囲を11パラメータ分用意した |
 | | `series`、`simulate`、`Periods` | 観測値を公開統計と同じ形の系列 `{地域}.{指標}` にまとめ、複数 seed で平均する。助走期間、1期の月数（月次1、四半期3）、期数を指定する |
@@ -60,6 +62,35 @@
 
 `tests/calibration.rs` は小さな設定で同じ復元を CI で確認する（2パラメータ、範囲の15%以内、既定値より損失が小さいこと）。汎用部分は `abmseed-calibration/tests/properties.rs` で、ラテン超方格の層化、二次関数の最小点の発見、線形モデルでの Morris 効果が傾きに一致すること、Mean 正規化の尺度不変性を確認している。
 
+## Sobol 指数と ABC-SMC
+
+Morris 法で絞ったパラメータについて、出力の分散のうち各パラメータが説明する割合を `sobol` で定量化し、観測に合うパラメータの分布を `abc_smc` で推定する。どちらもモデルを関数として受け取るので、住宅モデル以外にも使える。
+
+```rust
+use abmseed_calibration::{AbcOptions, Parameter, ParameterSpace, abc_smc, sobol};
+
+let space = ParameterSpace::new(vec![
+    Parameter::new("a", 0.0, 1.0),
+    Parameter::new("b", 0.0, 1.0),
+])?;
+// 1024 × (2 + 2) 回評価、区間は200回の再標本化
+let indices = sobol(&space, 1024, 200, 7, |x| vec![x[0] + x[0] * x[1]])?;
+// 観測された要約統計量 [0.6] に合う (a, b) の事後分布
+let result = abc_smc(&space, &[0.6], &[0.1], &AbcOptions { particles: 500, seed: 1, ..Default::default() },
+    |x, seed| vec![x[0] + x[0] * x[1]])?; // 確率的なモデルは seed を使う
+let posterior = result.posterior();
+println!("{:?} {:?}", posterior.mean(), posterior.quantile(0, 0.975));
+println!("{indices:?}");
+```
+
+**Sobol 指数**　A・B の2行列（各 $n$ 点、一様乱数）と、A の第 $i$ 列を B に替えた $AB^{(i)}$ で評価する。出力を平均で中心化したうえで、1次効果は Saltelli (2010)、全効果は Jansen の推定式で求める。これは `scipy.stats.sobol_indices(method="saltelli_2010")` と同じ式で、CI では同じモデル出力を SciPy に渡して $10^{-10}$ 以内で一致することを確かめる（`examples/sobol_scipy.rs`、`scripts/check-sobol-scipy.py`）。試験では Ishigami 関数の解析値と0.02以内、線形モデルで1次効果と全効果が $a_i^2 / \sum a^2$ に一致することを確認する。
+
+**ABC-SMC**　第0世代は事前分布から $N$ 粒子を引く。以後の世代は、前の世代の距離の分位点（既定は中央値）を許容誤差とし、重みに従って選んだ祖先を分散が加重分散の2倍のガウス核で動かし、範囲内かつ許容誤差以内の提案を受け入れる（Beaumont et al. 2009）。重みは一様事前分布のもとで $1 / \sum_j w_j K(\theta \mid \theta_j)$。世代数、最小許容誤差、最小受理率、総実行回数の上限で止まり、理由を `stopped` に残す。試験では、一様事前分布と正規モデルで事後分布 $N(1.2, 0.2^2)$ の平均・標準偏差・95%点を再現することを確認する。
+
+**再現性**　乱数はすべて seed・世代・提案番号から決まり、各提案のモデル実行にも固有の seed を渡す。評価は `abmseed::sweep` で一括して行い提案順に受理するので、`parallel` 機能の有無で結果は変わらない。
+
+Python 版の参照実装（`tools/experiment/sobol_sensitivity.py`、`tools/experiment/abc_smc.py`）は Schelling 専用・標準ライブラリのみの実験ツールで、このクレートとは独立している。
+
 ## 実データで較正するには
 
 この環境からは国土交通省・REINS・e-Stat のサイトに接続できない（ネットワーク設定で許可されていない）ため、実データの取得は手元か、ホストを許可した環境で行う。
@@ -71,7 +102,7 @@
 
 ## 未実装
 
-- ABC-SMC などベイズ推定と事後分布（現状は点推定と損失の一覧のみ）
-- Sobol 指数（Morris 法で絞った後の定量化）
+- Sobol 指数と ABC-SMC の Python・Wasm バインディング
+- ABC-SMC の事後分布を住宅モデルの実データ較正に使うこと（実データがない）
 - 実データの取得スクリプトと、地域の対応表（東京の市区町村 → 地域）。Phase 8 の東京モデルで用意する
 - 10万世帯規模での較正時間の計測

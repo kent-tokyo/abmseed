@@ -1,0 +1,214 @@
+//! Sobol indices and ABC-SMC on problems with known answers.
+use abmseed_calibration::{
+    AbcOptions, Parameter, ParameterSpace, SobolDesign, abc_smc, sobol, sobol_from_outputs,
+};
+use abmseed_core::draw;
+use std::f64::consts::PI;
+
+fn ishigami(x: &[f64]) -> Vec<f64> {
+    let (a, b) = (7.0, 0.1);
+    vec![x[0].sin() + a * x[1].sin().powi(2) + b * x[2].powi(4) * x[0].sin()]
+}
+
+fn ishigami_space() -> ParameterSpace {
+    ParameterSpace::new(
+        ["x1", "x2", "x3"]
+            .iter()
+            .map(|n| Parameter::new(*n, -PI, PI))
+            .collect(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn ishigami_indices_match_analytic_values() {
+    // Analytic values for a = 7, b = 0.1 (Ishigami and Homma 1990).
+    let (a, b) = (7.0f64, 0.1f64);
+    let v1 = 0.5 * (1.0 + b * PI.powi(4) / 5.0).powi(2);
+    let v2 = a * a / 8.0;
+    let v13 = b * b * PI.powi(8) * (1.0 / 18.0 - 1.0 / 50.0);
+    let v = v1 + v2 + v13;
+    let first = [v1 / v, v2 / v, 0.0];
+    let total = [(v1 + v13) / v, v2 / v, v13 / v];
+    let indices = sobol(&ishigami_space(), 1 << 15, 200, 7, ishigami).unwrap();
+    for (i, s) in indices.iter().enumerate() {
+        assert!(
+            (s.first - first[i]).abs() < 0.02,
+            "{}: S1 {} vs {}",
+            s.parameter,
+            s.first,
+            first[i]
+        );
+        assert!(
+            (s.total - total[i]).abs() < 0.02,
+            "{}: ST {} vs {}",
+            s.parameter,
+            s.total,
+            total[i]
+        );
+        assert!(s.first_interval.0 <= s.first && s.first <= s.first_interval.1);
+        assert!(s.total_interval.0 <= s.total && s.total <= s.total_interval.1);
+    }
+}
+
+#[test]
+fn additive_model_has_equal_first_and_total_indices() {
+    // y = 1 x1 + 2 x2 + 3 x3 on [0, 1]^3: S_i = ST_i = a_i^2 / sum a^2.
+    let space = ParameterSpace::new(
+        ["a", "b", "c"]
+            .iter()
+            .map(|n| Parameter::new(*n, 0.0, 1.0))
+            .collect(),
+    )
+    .unwrap();
+    let indices = sobol(&space, 1 << 14, 0, 3, |x| {
+        vec![x[0] + 2.0 * x[1] + 3.0 * x[2], 5.0 * x[2]]
+    })
+    .unwrap();
+    let expected = [1.0 / 14.0, 4.0 / 14.0, 9.0 / 14.0];
+    for s in indices.iter().filter(|s| s.output == 0) {
+        let i = ["a", "b", "c"]
+            .iter()
+            .position(|n| *n == s.parameter)
+            .unwrap();
+        assert!((s.first - expected[i]).abs() < 0.02, "{s:?}");
+        assert!((s.total - expected[i]).abs() < 0.02, "{s:?}");
+        assert!(s.first_interval.0.is_nan(), "no bootstrap requested");
+    }
+    // The second output depends on c only.
+    for s in indices.iter().filter(|s| s.output == 1) {
+        if s.parameter == "c" {
+            assert!((s.first - 1.0).abs() < 0.02 && (s.total - 1.0).abs() < 0.02);
+        } else {
+            assert_eq!((s.first, s.total), (0.0, 0.0));
+        }
+    }
+}
+
+#[test]
+fn design_layout_and_reproducibility() {
+    let space = ishigami_space();
+    let d = SobolDesign::new(&space, 64, 11).unwrap();
+    assert_eq!(d, SobolDesign::new(&space, 64, 11).unwrap());
+    assert_ne!(d, SobolDesign::new(&space, 64, 12).unwrap());
+    assert_eq!(d.points().len(), 64 * 5);
+    for (i, page) in d.ab.iter().enumerate() {
+        for ((row, a), b) in page.iter().zip(&d.a).zip(&d.b) {
+            for (c, &v) in row.iter().enumerate() {
+                assert_eq!(v, if c == i { b[c] } else { a[c] });
+            }
+        }
+    }
+    let a = sobol(&space, 256, 50, 11, ishigami).unwrap();
+    assert_eq!(a, sobol(&space, 256, 50, 11, ishigami).unwrap());
+}
+
+#[test]
+fn invalid_inputs_are_rejected() {
+    let space = ishigami_space();
+    assert!(SobolDesign::new(&space, 1, 0).is_err());
+    assert!(sobol(&space, 8, 0, 0, |_| vec![]).is_err());
+    assert!(sobol(&space, 8, 0, 0, |_| vec![f64::NAN]).is_err());
+    let f = vec![vec![1.0]; 4];
+    assert!(sobol_from_outputs(&space, &f, &f, &[f.clone(), f.clone()], 0, 0).is_err());
+}
+
+/// Summary statistic of the conjugate normal model: the mean of 25
+/// observations with standard deviation 1, i.e. theta + N(0, 1/25).
+fn normal_mean(theta: &[f64], seed: u64) -> Vec<f64> {
+    let u1 = (draw(seed, 0, 0, 0) >> 11) as f64 / (1u64 << 53) as f64;
+    let u2 = (draw(seed, 0, 0, 1) >> 11) as f64 / (1u64 << 53) as f64;
+    let z = (-2.0 * (1.0 - u1).ln()).sqrt() * (2.0 * PI * u2).cos();
+    vec![theta[0] + z / 5.0]
+}
+
+#[test]
+fn abc_smc_recovers_conjugate_normal_posterior() {
+    // Uniform prior on [-5, 5] and observed mean 1.2: the posterior is
+    // N(1.2, 1/25) up to negligible truncation, sd 0.2.
+    let space = ParameterSpace::new(vec![Parameter::new("theta", -5.0, 5.0)]).unwrap();
+    let options = AbcOptions {
+        particles: 1_000,
+        generations: 10,
+        quantile: 0.5,
+        min_tolerance: 0.01,
+        seed: 42,
+        ..AbcOptions::default()
+    };
+    let result = abc_smc(&space, &[1.2], &[1.0], &options, normal_mean).unwrap();
+    let post = result.posterior();
+    assert!(post.tolerance <= 0.05, "tolerance {}", post.tolerance);
+    let (mean, sd) = (post.mean()[0], post.variance()[0].sqrt());
+    assert!((mean - 1.2).abs() < 0.03, "mean {mean}");
+    // ABC with tolerance eps adds about eps^2 / 3 to the variance.
+    assert!((sd - 0.2).abs() < 0.03, "sd {sd}");
+    let (lo, hi) = (post.quantile(0, 0.025), post.quantile(0, 0.975));
+    assert!((lo - (1.2 - 1.96 * 0.2)).abs() < 0.08 && (hi - (1.2 + 1.96 * 0.2)).abs() < 0.08);
+    // Tolerances shrink, every particle respects its tolerance, weights sum to one.
+    for pair in result.generations.windows(2) {
+        assert!(pair[1].tolerance <= pair[0].tolerance);
+    }
+    for g in &result.generations {
+        assert!(g.particles.iter().all(|p| p.distance <= g.tolerance));
+        assert!((g.particles.iter().map(|p| p.weight).sum::<f64>() - 1.0).abs() < 1e-9);
+        assert!(g.effective_size > 1.0 && g.effective_size <= 1_000.0 + 1e-9);
+    }
+    assert_eq!(
+        result,
+        abc_smc(&space, &[1.2], &[1.0], &options, normal_mean).unwrap()
+    );
+}
+
+#[test]
+fn abc_smc_two_parameters_and_budget() {
+    // y = (a + b, a - b) with small noise: the posterior concentrates near (1, 0.5).
+    let space = ParameterSpace::new(vec![
+        Parameter::new("a", 0.0, 2.0),
+        Parameter::new("b", 0.0, 2.0),
+    ])
+    .unwrap();
+    let model = |x: &[f64], seed: u64| {
+        let e = |s| ((draw(seed, 0, 0, s) >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 0.02;
+        vec![x[0] + x[1] + e(0), x[0] - x[1] + e(1)]
+    };
+    let options = AbcOptions {
+        particles: 400,
+        generations: 12,
+        seed: 5,
+        ..AbcOptions::default()
+    };
+    let result = abc_smc(&space, &[1.5, 0.5], &[1.0, 1.0], &options, model).unwrap();
+    let mean = result.posterior().mean();
+    assert!(
+        (mean[0] - 1.0).abs() < 0.02 && (mean[1] - 0.5).abs() < 0.02,
+        "{mean:?}"
+    );
+
+    let tight = AbcOptions {
+        max_simulations: 1_500,
+        ..options.clone()
+    };
+    let limited = abc_smc(&space, &[1.5, 0.5], &[1.0, 1.0], &tight, model).unwrap();
+    assert_eq!(limited.stopped, "max_simulations");
+    assert!(limited.simulations() <= 1_500);
+}
+
+#[test]
+fn abc_smc_rejects_invalid_settings() {
+    let space = ParameterSpace::new(vec![Parameter::new("x", 0.0, 1.0)]).unwrap();
+    let model = |x: &[f64], _| vec![x[0]];
+    let ok = AbcOptions {
+        particles: 10,
+        generations: 1,
+        ..AbcOptions::default()
+    };
+    assert!(abc_smc(&space, &[0.5], &[1.0], &ok, model).is_ok());
+    assert!(abc_smc(&space, &[0.5], &[0.0], &ok, model).is_err());
+    assert!(abc_smc(&space, &[0.5], &[], &ok, model).is_err());
+    let bad = AbcOptions {
+        quantile: 1.0,
+        ..ok.clone()
+    };
+    assert!(abc_smc(&space, &[0.5], &[1.0], &bad, model).is_err());
+    assert!(abc_smc(&space, &[0.5, 0.1], &[1.0, 1.0], &ok, model).is_err());
+}

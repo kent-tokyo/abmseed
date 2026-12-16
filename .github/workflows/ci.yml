@@ -53,6 +53,12 @@ jobs:
           cargo run --locked -q -p abmseed-models --example verification_records > target/records.json
           diff -q docs/verification/records.json target/records.json
           python scripts/verification-catalog.py --check
+      - name: Cross-check Sobol indices with SciPy
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install 'scipy==1.18.1'
+          cargo run --locked -q -p abmseed-calibration --example sobol_scipy > target/sobol.json
+          python scripts/check-sobol-scipy.py target/sobol.json
       - run: python -m pip install 'maturin>=1.9,<2'
       - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
       - name: Verify the wheel in a fresh environment
