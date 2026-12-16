@@ -287,6 +287,18 @@ market.restock(0, 1)
 assert market.next_event() == {"time": "0", "event": {"Restock": 1}}
 assert market.leave(0)
 assert market.next_event() is None
+market = a.Market(0, 2, 1)
+assert market.run_until(10) == {"time": 10, "stock": 2, "supplied": 0, "sold": 0, "missed": 0, "processed": 0}
+market.restock(10, 3)
+assert market.run_until(10)["processed"] == 1
+assert market.run_until(2**64 - 1)["time"] == 2**64 - 1 and market.time() == 2**64 - 1
+try:
+    market.run_until(10)
+    raise AssertionError("run_until accepted a past time")
+except ValueError:
+    pass
+paired = [a.Market(buyers, 5, 17).run_until(40)["time"] for buyers in (3, 9)]
+assert paired == [40, 40]
 analytic = expected["analytic"]
 walk = a.RandomWalk(50, 2, 17)
 assert walk.step(100) == analytic["random_walk"]["stats"]

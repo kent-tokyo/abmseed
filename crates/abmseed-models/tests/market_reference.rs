@@ -78,3 +78,103 @@ fn event_stream_and_inventory_match_reference() {
         assert_eq!(market.next_event().unwrap(), None);
     }
 }
+
+fn tied_market(seed: u64) -> Market {
+    let mut market = Market::new(24, 3, seed).unwrap();
+    let first = (0..24).map(|id| order(seed, 0, id).0).min().unwrap();
+    // Deliveries tie with purchases at the first purchase time and two later instants.
+    for (time, quantity) in [(first, 2), (first, 7), (first + 5, 1), (first + 9, 4)] {
+        market.restock(time, quantity).unwrap();
+    }
+    market.leave(5);
+    market
+}
+
+/// Stats after replaying the reference trace up to and including `cutoff`.
+fn replay(trace: &[(u64, Event)], cutoff: u64) -> MarketStats {
+    let mut stats = MarketStats {
+        stock: 3,
+        ..MarketStats::default()
+    };
+    for &(time, event) in trace.iter().take_while(|(time, _)| *time <= cutoff) {
+        stats.processed += 1;
+        stats.time = time;
+        match event {
+            Event::Restock(n) => {
+                stats.stock += u64::from(n);
+                stats.supplied += u64::from(n);
+            }
+            Event::Buy(_) if stats.stock == 0 => stats.missed += 1,
+            Event::Buy(_) => {
+                stats.stock -= 1;
+                stats.sold += 1;
+            }
+        }
+    }
+    stats.time = cutoff;
+    stats
+}
+
+#[test]
+fn run_until_matches_reference_trace_at_cutoffs() {
+    for seed in 0..32 {
+        let mut reference = tied_market(seed);
+        let trace: Vec<_> = (0..1200)
+            .map(|_| reference.next_event().unwrap().unwrap())
+            .collect();
+        let first = trace[0].0;
+        let last = trace[600].0;
+        // Cutoffs on delivery/purchase ties, between events and far into the run.
+        let cutoffs = [
+            0,
+            first - 1,
+            first,
+            first + 5,
+            first + 9,
+            first + 10,
+            77,
+            150,
+            last,
+        ];
+        let mut incremental = tied_market(seed);
+        let mut previous = 0;
+        for cutoff in cutoffs {
+            let expected = replay(&trace, cutoff);
+            let done = expected.processed as usize;
+            assert!(trace[..done].iter().all(|(time, _)| *time <= cutoff));
+            assert!(trace[done].0 > cutoff, "seed={seed} cutoff={cutoff}");
+            if cutoff >= previous {
+                assert_eq!(incremental.run_until(cutoff).unwrap(), expected);
+                assert_eq!(incremental.run_until(cutoff).unwrap(), expected);
+                previous = cutoff;
+            }
+            let mut fresh = tied_market(seed);
+            assert_eq!(fresh.run_until(cutoff).unwrap(), expected, "seed={seed}");
+            assert_eq!(fresh.time(), cutoff);
+            for &(time, event) in &trace[done..done + 100] {
+                assert_eq!(fresh.next_event().unwrap(), Some((time, event)));
+            }
+        }
+        assert!(incremental.run_until(previous - 1).is_err());
+        assert_eq!(
+            incremental.run_until(previous).unwrap(),
+            replay(&trace, previous)
+        );
+        let done = replay(&trace, previous).processed as usize;
+        for &(time, event) in &trace[done..] {
+            assert_eq!(incremental.next_event().unwrap(), Some((time, event)));
+        }
+    }
+}
+
+#[test]
+fn run_until_leaves_run_events_unchanged() {
+    let mut a = tied_market(3);
+    let mut b = tied_market(3);
+    let stats = a.run_events(250).unwrap();
+    let mut boundary = b.run_until(stats.time - 1).unwrap();
+    let events = (stats.processed - boundary.processed) as u32;
+    boundary = b.run_events(events).unwrap();
+    assert_eq!(boundary, stats);
+    assert_eq!(a.run_events(250).unwrap(), b.run_events(250).unwrap());
+}

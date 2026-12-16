@@ -180,6 +180,19 @@ impl<T> Schedule<T> {
     pub fn cancel(&mut self, key: Ticket) -> Option<T> {
         self.events.remove(&key)
     }
+    /// Move the clock forward to `to` without processing anything.
+    ///
+    /// Fails if `to` is in the past or if an event is still scheduled before `to`.
+    pub fn advance(&mut self, to: u64) -> Result<(), &'static str> {
+        if to < self.now {
+            return Err("cannot advance into the past");
+        }
+        if self.peek().is_some_and(|(at, _, _)| at < to) {
+            return Err("cannot advance past a scheduled event");
+        }
+        self.now = to;
+        Ok(())
+    }
     pub fn pop(&mut self) -> Option<(u64, T)> {
         let (key, event) = self.events.pop_first()?;
         self.now = key.0;
@@ -215,6 +228,14 @@ mod tests {
         assert_eq!(q.pop(), None);
         assert!(q.is_empty());
         assert_eq!(q.peek(), None);
+        q.schedule(9, 0, "later").unwrap();
+        assert!(q.advance(4).is_err());
+        assert!(q.advance(10).is_err());
+        q.advance(9).unwrap();
+        assert_eq!(q.now(), 9);
+        assert_eq!(q.pop(), Some((9, "later")));
+        q.advance(u64::MAX).unwrap();
+        assert!(q.schedule(9, 0, "past").is_err());
     }
     #[test]
     fn edges() {

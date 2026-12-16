@@ -190,6 +190,28 @@ impl Market {
         }
         Ok(Some((time, event)))
     }
+    /// Current simulation time: the last processed event or `run_until` boundary.
+    pub fn time(&self) -> u64 {
+        self.stats.time
+    }
+    /// Process every event scheduled at or before `time` and advance the clock to `time`.
+    ///
+    /// Events after `time` stay queued, so restock priority and FIFO order are kept
+    /// when the run continues. Afterwards `stats.time == time` even if no event fell
+    /// on that instant, and restocks can be scheduled at `time` or later. Calling it
+    /// again with the same `time` processes only events added at that instant since.
+    /// A boundary before the current time is an error and leaves the market unchanged.
+    pub fn run_until(&mut self, time: u64) -> Result<MarketStats, &'static str> {
+        if time < self.queue.now() {
+            return Err("cannot run until a past time");
+        }
+        while self.queue.peek().is_some_and(|(at, _, _)| at <= time) {
+            self.next_event()?;
+        }
+        self.queue.advance(time)?;
+        self.stats.time = time;
+        Ok(self.stats.clone())
+    }
     pub fn run_events(&mut self, limit: u32) -> Result<MarketStats, &'static str> {
         for _ in 0..limit {
             if self.next_event()?.is_none() {
@@ -227,5 +249,23 @@ mod tests {
         assert_eq!(r.stock + r.sold, r.supplied);
         assert!(m.leave(0));
         assert_eq!(m.next_event().unwrap(), None);
+    }
+    #[test]
+    fn run_until_boundaries() {
+        let mut m = Market::new(0, 2, 1).unwrap();
+        let r = m.run_until(10).unwrap();
+        assert_eq!((r.time, r.processed, r.stock), (10, 0, 2));
+        assert_eq!(m.run_until(10).unwrap(), r);
+        assert!(m.run_until(9).is_err());
+        assert_eq!(m.time(), 10);
+        assert!(m.restock(9, 1).is_err());
+        m.restock(10, 3).unwrap();
+        m.restock(12, 4).unwrap();
+        let r = m.run_until(10).unwrap();
+        assert_eq!((r.time, r.processed, r.stock), (10, 1, 5));
+        let r = m.run_until(11).unwrap();
+        assert_eq!((r.time, r.processed, r.stock), (11, 1, 5));
+        assert_eq!(m.next_event().unwrap(), Some((12, Event::Restock(4))));
+        assert_eq!(m.run_until(u64::MAX).unwrap().time, u64::MAX);
     }
 }

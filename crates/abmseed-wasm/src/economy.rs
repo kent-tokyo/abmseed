@@ -67,4 +67,13 @@ impl Market {
     pub fn run_events(&mut self, limit: u32) -> Result<String, String> {
         Ok(m::json(&self.0.run_events(limit)?))
     }
+    /// Process every event at or before `time` and advance the clock to `time`.
+    /// Returns the same JSON statistics as `run_events`.
+    pub fn run_until(&mut self, time: u64) -> Result<String, String> {
+        Ok(m::json(&self.0.run_until(time)?))
+    }
+    /// Current simulation time as a BigInt, exact beyond 2^53.
+    pub fn time(&self) -> u64 {
+        self.0.time()
+    }
 }
