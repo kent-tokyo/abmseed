@@ -48,7 +48,7 @@
       "theory": 100.0,
       "theory_source": "E|X_t|^2 = t",
       "tolerance": 3.901829904763185,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -216,7 +216,7 @@
       "theory": 100.0,
       "theory_source": "E|X_t|^2 = t",
       "tolerance": 2.810382221616778,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -488,7 +488,7 @@
       "theory": 100.0,
       "theory_source": "E|X_t|^2 = t",
       "tolerance": 2.283257684229868,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -518,7 +518,7 @@
       "theory": 0.3333333333333333,
       "theory_source": "Martingale + optional stopping: P(consensus on 1) = rho_0",
       "tolerance": 0.029814239699997195,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -548,7 +548,7 @@
       "theory": 0.25,
       "theory_source": "Martingale + optional stopping: P(consensus on 1) = rho_0",
       "tolerance": 0.03872983346207417,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -578,7 +578,7 @@
       "theory": 0.4,
       "theory_source": "Martingale + optional stopping: P(consensus on 1) = rho_0",
       "tolerance": 0.06196773353931867,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -711,7 +711,7 @@
       "theory": -1.9506425614600509,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.002715344351918365,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -844,7 +844,7 @@
       "theory": 0.9861732978158401,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.000890820045539698,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -977,7 +977,7 @@
       "theory": -1.5657689313283982,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.011670031506107232,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -1110,7 +1110,7 @@
       "theory": 0.8439202533913386,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.005683722527329847,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -1243,7 +1243,7 @@
       "theory": -0.7761500504347152,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.00992967311047086,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -1376,7 +1376,7 @@
       "theory": 0.48843718389142854,
       "theory_source": "Exact average over all 65,536 Boltzmann-weighted states",
       "tolerance": 0.0053613774754575376,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -2408,7 +2408,7 @@
       "theory": 0.9864996026214945,
       "theory_source": "Yang (1952): M = (1 - sinh(2/T)^-4)^(1/8), infinite lattice",
       "tolerance": 0.01,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -3440,7 +3440,7 @@
       "theory": 0.9568570172474183,
       "theory_source": "Yang (1952): M = (1 - sinh(2/T)^-4)^(1/8), infinite lattice",
       "tolerance": 0.01,
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "command": "cargo run --release -p abmseed-models --example verification_records > docs/verification/records.json",
@@ -3670,7 +3670,7 @@
       "theory": 0.592746,
       "theory_source": "Numerical p_c for site percolation on the square lattice",
       "tolerance": 0.02,
-      "version": "0.1.1"
+      "version": "0.2.0"
     }
   ]
 }

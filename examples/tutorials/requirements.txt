@@ -1,5 +1,5 @@
 # Versions the tutorials and docs/mesa-migration.md are tested with in CI.
-abmseed>=0.1.1
+abmseed>=0.2.0
 mesa==3.5.4
 pandas==3.1.2
 polars==2.2.0
