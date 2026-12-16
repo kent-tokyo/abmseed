@@ -136,6 +136,7 @@ node tests/wasm_smoke.mjs
 
 The last two commands check the built wheel and WebAssembly module against the Rust reference output. Rust implements the models, experiments, and browser grid rendering. Python and JavaScript are used in examples, tests, and generated bindings.
 
+- [Verification catalog (Japanese)](docs/verification-catalog.md): for each built-in model, the specification, reference-implementation checks, exhaustive checks, [Lean proofs](formal/README.md), Rust/Python/Wasm agreement, and comparisons with theory, with experiment records and what is not verified
 - [Competitive evaluation and 12-week roadmap (Japanese)](docs/competitive-roadmap.md)
 - [Benchmark setup and verification results (Japanese)](docs/measurements.md)
 - [Original development plan (Japanese)](docs/abm-plan.md). Its API examples describe proposed designs. Use this README for current API calls.

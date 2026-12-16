@@ -148,3 +148,11 @@ Leanの証明はモデルの数学的仕様に対するもので、Rust実装の
 | 使用公理 | `formal/check-axioms.sh` が `propext`・`Classical.choice`・`Quot.sound` 以外の公理（`sorryAx` を含む）を検出したら失敗 |
 | Rust との対応表 | [formal/README.md](../formal/README.md)。各定理に対応する関数と試験、証明していない範囲を記載 |
 | CI | `.github/workflows/lean.yml` は `formal/` の変更時だけ実行。Rust・wheel・カバレッジの CI は `formal/` だけの変更では動かない |
+
+### Phase 4 の進捗
+
+| 項目 | 状態 |
+| --- | --- |
+| 検証状況の一覧 | [verification-catalog.md](verification-catalog.md)。9モデルについて仕様・参照実装・全数検査・形式証明・3環境照合・理論値比較の有無と、性質ごとの試験と定理、検証していない範囲を記載 |
+| 実験記録 | 理論値と比べる15実験の定義、版、パラメータ、seed、生データ、理論値との差、基準、再現コマンド、検証範囲を [verification/records.json](verification/records.json) に保存（`verification_records` 例） |
+| 一覧の整合 | `scripts/verification-catalog.py --check` が試験名・Lean の定理名・リンク先の実在と表の鮮度を確認。CI（Linux）は記録を再計算してコミット済みのファイルとビット単位で照合 |

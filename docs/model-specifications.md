@@ -4,7 +4,7 @@
 
 記法: $[n] = \{0, \dots, n-1\}$。$\mathrm{draw}(\sigma, \tau, i, k)$ は seed $\sigma$、時刻 $\tau$、個体 $i$、系列 $k$ から決まる64ビット値。$\mathrm{sample}(\sigma, \tau, i, k, m)$ は $[m]$ 上の一様整数で、棄却法により偏りがない。どちらも純関数であり、同じ引数には常に同じ値を返す。
 
-試験ファイルはすべて `crates/abmseed-models/tests/` にある。`properties.rs` は既存5モデルを、`analytic_models.rs` は[理論値と比較できる4モデル](#理論値と比較できるモデル)を、それぞれ1万件の生成ケースで検査する（[失敗の再現](#失敗の再現)）。
+モデルごとの検証状況と実験記録の一覧は[検証状況カタログ](verification-catalog.md)にある。試験ファイルはすべて `crates/abmseed-models/tests/` にある。`properties.rs` は既存5モデルを、`analytic_models.rs` は[理論値と比較できる4モデル](#理論値と比較できるモデル)を、それぞれ1万件の生成ケースで検査する（[失敗の再現](#失敗の再現)）。
 
 ## Schelling 分居モデル
 
