@@ -1,5 +1,7 @@
 # abmseed
 
+[![codecov](https://codecov.io/gh/kent-tokyo/abmseed/graph/badge.svg)](https://codecov.io/gh/kent-tokyo/abmseed)
+
 [English](README.md) · 日本語
 
 経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。

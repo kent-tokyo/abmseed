@@ -1,5 +1,7 @@
 # abmseed
 
+[![codecov](https://codecov.io/gh/kent-tokyo/abmseed/graph/badge.svg)](https://codecov.io/gh/kent-tokyo/abmseed)
+
 English · [日本語](README_ja.md)
 
 abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is still evolving.
