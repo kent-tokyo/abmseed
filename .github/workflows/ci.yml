@@ -81,6 +81,7 @@ jobs:
             target/wheels/*.whl
             target/abmseed-wasm-*.tgz
             target/abmseed-demo.html
+            target/abmseed-housing-demo.html
       - run: ./examples/external_model/verify-bindings.sh
       - name: Test Chromium and Firefox controls
         if: runner.os == 'Linux'

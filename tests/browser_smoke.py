@@ -42,6 +42,34 @@ def verify_demo(browser_type, url, *, offline=False):
         assert not external, external
 
 
+def verify_housing(browser_type, url, *, offline=False):
+    with browser_type.launch() as browser:
+        page = browser.new_page(offline=offline)
+        external = []
+        if offline:
+            page.on("request", lambda request: external.append(request.url)
+                    if request.url.startswith(("http:", "https:")) else None)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        status = page.locator("#status")
+        rows = page.locator("#summary tr")
+        expect(status).to_contain_text("完了", timeout=60_000)
+        expect(rows).to_have_count(3)
+        expect(page.locator("#rate_value")).to_have_text("+1.00pt")
+        center = rows.first.locator("td").nth(1)
+        # Default +1pt lowers the centre's index; no change gives exactly zero.
+        expect(center).to_contain_text("−")
+        page.get_by_role("button", name="金利 −1pt").click()
+        expect(page.locator("#rate_value")).to_have_text("−1.00pt")
+        expect(status).to_contain_text("完了", timeout=60_000)
+        page.locator("#rate").fill("0")
+        page.locator("#rate").dispatch_event("change")
+        expect(center).to_contain_text("+0.0% [+0.0, +0.0]", timeout=60_000)
+        assert not errors, errors
+        assert not external, external
+
+
 if __name__ == "__main__":
     directory = Path("target/demo").resolve(strict=True)
     with ThreadingHTTPServer(
@@ -56,9 +84,13 @@ if __name__ == "__main__":
                     # No sibling .wasm or JavaScript files can mask a broken bundle.
                     bundle = Path(tmp).resolve() / "shared experiment.html"
                     copyfile("target/abmseed-demo.html", bundle)
+                    housing = Path(tmp).resolve() / "housing experiment.html"
+                    copyfile("target/abmseed-housing-demo.html", housing)
                     for engine in (playwright.chromium, playwright.firefox):
                         verify_demo(engine, url)
                         verify_demo(engine, bundle.as_uri(), offline=True)
+                        verify_housing(engine, url + "housing/")
+                        verify_housing(engine, housing.as_uri(), offline=True)
         finally:
             server.shutdown()
             thread.join()

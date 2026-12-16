@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/*"]
-default-members = ["crates/abmseed", "crates/abmseed-calibration", "crates/abmseed-core", "crates/abmseed-housing", "crates/abmseed-market", "crates/abmseed-models"]
+default-members = ["crates/abmseed", "crates/abmseed-calibration", "crates/abmseed-core", "crates/abmseed-housing", "crates/abmseed-housing-wasm", "crates/abmseed-market", "crates/abmseed-models"]
 resolver = "3"
 
 [workspace.package]

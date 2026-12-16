@@ -44,6 +44,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "abmseed-housing-wasm"
+version = "0.1.1"
+dependencies = [
+ "abmseed-housing",
+ "abmseed-market",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "abmseed-market"
 version = "0.1.1"
 dependencies = [

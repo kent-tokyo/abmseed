@@ -108,7 +108,7 @@ cargo install wasm-bindgen-cli --version 0.2.125 --locked
 npm pack ./target/web --pack-destination target
 ```
 
-`target/abmseed-demo.html` はWasmを内蔵したデモです。Webサーバーで配信する場合は `target/demo/` 全体を使えます。ライブラリだけを使う場合は `target/web/` のESモジュールを読み込みます。
+`target/abmseed-demo.html` はWasmを内蔵したデモです。`target/abmseed-housing-demo.html` は対話型の住宅市場シミュレーターです（[説明](docs/housing-model.md)）。Webサーバーで配信する場合は `target/demo/` 全体を使えます。ライブラリだけを使う場合は `target/web/` のESモジュールを読み込みます。
 
 ```js
 import init, { Schelling } from "./abmseed.js";

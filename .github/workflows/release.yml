@@ -122,7 +122,7 @@ jobs:
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
-      - run: mkdir dist && npm pack ./target/web --pack-destination dist && cp target/abmseed-demo.html dist/
+      - run: mkdir dist && npm pack ./target/web --pack-destination dist && cp target/abmseed-demo.html target/abmseed-housing-demo.html dist/
       - name: Verify the installed npm package
         run: |
           cargo run --locked -q -p abmseed-models --example reference > target/reference.json
