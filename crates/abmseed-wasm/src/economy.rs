@@ -4,6 +4,7 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 pub fn exchange(population: u32, minimum: u64, seed: u64, steps: u32) -> Result<String, String> {
+    crate::fits(population.into())?;
     Ok(m::json(
         &m::Exchange::new(population, minimum, seed)?.run(steps),
     ))
@@ -16,6 +17,7 @@ pub struct Exchange(m::Exchange);
 impl Exchange {
     #[wasm_bindgen(constructor)]
     pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Exchange, String> {
+        crate::fits(population.into())?;
         Ok(Self(m::Exchange::new(population, minimum, seed)?))
     }
     pub fn step(&mut self, steps: u32) -> String {
@@ -30,6 +32,7 @@ impl Exchange {
     pub fn from_checkpoint(checkpoint: &str) -> Result<Exchange, String> {
         let checkpoint: m::ExchangeCheckpoint =
             serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        crate::fits(checkpoint.balances.len() as u64)?;
         Ok(Self(m::Exchange::from_checkpoint(checkpoint)?))
     }
 }

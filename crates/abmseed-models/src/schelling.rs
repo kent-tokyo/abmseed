@@ -2,7 +2,7 @@ use abmseed::{Grid, Model, draw, sample};
 use serde::{Deserialize, Serialize};
 
 const NONE: u32 = u32::MAX;
-const MAX_CELLS: u32 = 4_194_304;
+use crate::MAX_CELLS;
 
 /// State needed to resume a Schelling simulation with stable agent IDs.
 #[derive(Debug, Clone, Serialize, Deserialize)]

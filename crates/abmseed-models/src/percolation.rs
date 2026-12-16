@@ -5,7 +5,7 @@ use serde::Serialize;
 
 /// Random stream for the opening order.
 const STREAM: u32 = 13;
-const MAX_CELLS: u32 = 4_194_304;
+use crate::MAX_CELLS;
 
 #[derive(Debug, Clone)]
 pub struct Percolation {

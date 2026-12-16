@@ -324,6 +324,14 @@ for bad in (lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), l
         pass
     else:
         raise AssertionError("invalid analytic model accepted")
+# Native limit is 2^26 cells or agents (WebAssembly keeps 2^22).
+assert len(a.RandomWalk(4_194_305, 1, 0).positions()) == 4_194_305
+try:
+    a.RandomWalk(67_108_865, 1, 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("expected the 2^26 limit")
 assert a.exchange(64, 2, 17, 100) == expected["exchange"]
 exchange = a.Exchange(64, 2, 17)
 assert exchange.step(100) == expected["exchange"]

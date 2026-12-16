@@ -141,6 +141,7 @@ The last two commands check the built wheel and WebAssembly module against the R
 - [Verification catalog (Japanese)](docs/verification-catalog.md): for each built-in model, the specification, reference-implementation checks, exhaustive checks, [Lean proofs](formal/README.md), Rust/Python/Wasm agreement, and comparisons with theory, with experiment records and what is not verified
 - [Competitive evaluation and 12-week roadmap (Japanese)](docs/competitive-roadmap.md)
 - [Benchmark setup and verification results (Japanese)](docs/measurements.md)
+- [Large models up to 8192 × 8192 cells, multi-threaded steps and memory use (Japanese)](docs/scale.md)
 - [Original development plan (Japanese)](docs/abm-plan.md). Its API examples describe proposed designs. Use this README for current API calls.
 
 ## Continuous-space flocking prototype

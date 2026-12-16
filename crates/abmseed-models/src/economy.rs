@@ -60,7 +60,7 @@ impl Exchange {
         Ok(exchange)
     }
     pub fn new(population: u32, minimum: u64, seed: u64) -> Result<Self, &'static str> {
-        if !(2..=4_194_304).contains(&population) || minimum == 0 {
+        if !(2..=crate::MAX_CELLS).contains(&population) || minimum == 0 {
             return Err("invalid population or minimum");
         }
         Ok(Self {
@@ -79,12 +79,37 @@ impl Model for Exchange {
     type Output = Wealth;
     fn step(&mut self) {
         let n = self.balance.len() as u32;
+        let (seed, tick, minimum) = (self.seed, self.tick, self.minimum);
+        // Recipient of agent `id`, or None when it cannot send.
+        let recipient = |(id, &b): (usize, &u64)| {
+            (b >= minimum).then(|| {
+                let k = sample(seed, tick, id as u32, 4, n - 1);
+                k + u32::from(k >= id as u32)
+            })
+        };
         self.incoming.fill(0);
-        for (id, b) in self.balance.iter_mut().enumerate() {
-            if *b >= self.minimum {
-                let k = sample(self.seed, self.tick, id as u32, 4, n - 1);
-                self.incoming[k as usize + usize::from(k >= id as u32)] += 1;
-                *b -= 1;
+        #[cfg(feature = "parallel")]
+        if self.balance.len() >= crate::PARALLEL_MIN {
+            use rayon::prelude::*;
+            let targets: Vec<Option<u32>> =
+                self.balance.par_iter().enumerate().map(recipient).collect();
+            for (b, target) in self.balance.iter_mut().zip(targets) {
+                if let Some(r) = target {
+                    self.incoming[r as usize] += 1;
+                    *b -= 1;
+                }
+            }
+        }
+        #[cfg(feature = "parallel")]
+        let serial = self.balance.len() < crate::PARALLEL_MIN;
+        #[cfg(not(feature = "parallel"))]
+        let serial = true;
+        if serial {
+            for id in 0..self.balance.len() {
+                if let Some(r) = recipient((id, &self.balance[id])) {
+                    self.incoming[r as usize] += 1;
+                    self.balance[id] -= 1;
+                }
             }
         }
         for (b, &gain) in self.balance.iter_mut().zip(&self.incoming) {
