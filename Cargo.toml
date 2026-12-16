@@ -4,17 +4,20 @@ default-members = ["crates/abmseed", "crates/abmseed-calibration", "crates/abmse
 resolver = "3"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 repository = "https://github.com/kent-tokyo/abmseed"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-abmseed-core = { path = "crates/abmseed-core", version = "0.2.0" }
-abmseed-games = { path = "crates/abmseed-games", version = "0.2.0" }
-abmseed = { path = "crates/abmseed", version = "0.2.0" }
-abmseed-models = { path = "crates/abmseed-models", version = "0.2.0" }
+abmseed-core = { path = "crates/abmseed-core", version = "0.2.1" }
+abmseed-games = { path = "crates/abmseed-games", version = "0.2.1" }
+abmseed = { path = "crates/abmseed", version = "0.2.1" }
+abmseed-models = { path = "crates/abmseed-models", version = "0.2.1" }
+abmseed-market = { path = "crates/abmseed-market", version = "0.2.1" }
+abmseed-calibration = { path = "crates/abmseed-calibration", version = "0.2.1" }
+abmseed-housing = { path = "crates/abmseed-housing", version = "0.2.1" }
 rayon = "1.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

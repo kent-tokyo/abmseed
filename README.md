@@ -64,6 +64,26 @@ Coming from Mesa? The [Mesa migration guide](docs/mesa-migration.md) maps Mesa's
 
 To draw grids, agents, time series and animations with matplotlib, install `abmseed[plot]` and see [Plotting abmseed models](docs/visualization.md).
 
+Sensitivity analysis, calibration and the housing-market model are available from Python too:
+
+```python
+from abmseed import calibration, housing
+
+shock = housing.scenario(annual_rate_bps=housing.path(150, (24, 250)))
+
+def centre_price(values):
+    config = housing.configure({"demand_scale": values[0], "buyer_power_bps": values[1]})
+    series = housing.simulate(config, shock, seeds=[1, 2], periods=8)
+    return series["center.price_index"][7]
+
+for effect in calibration.morris(centre_price, {"demand_scale": (0.8, 1.2),
+                                                "buyer_power_bps": (1000, 6000)},
+                                 trajectories=4):
+    print(effect.parameter, round(effect.mu_star))
+```
+
+`abmseed.calibration` also has `sobol`, `abc_smc` and `calibrate`. See [calibration](docs/calibration.md), [the housing model](docs/housing-model.md), and [which features are available from Rust, Python and Wasm](docs/feature-matrix.md).
+
 Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
 
 ```sh

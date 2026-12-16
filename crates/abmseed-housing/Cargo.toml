@@ -5,13 +5,16 @@ version.workspace = true
 edition.workspace = true
 repository.workspace = true
 license.workspace = true
-publish.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["agent-based", "housing", "real-estate", "simulation", "market"]
+categories = ["simulation", "science", "finance"]
 
 [dependencies]
 abmseed.workspace = true
-abmseed-calibration = { path = "../abmseed-calibration" }
+abmseed-calibration.workspace = true
 abmseed-core.workspace = true
-abmseed-market = { path = "../abmseed-market" }
+abmseed-market.workspace = true
 serde.workspace = true
 
 [dev-dependencies]

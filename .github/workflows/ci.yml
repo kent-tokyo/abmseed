@@ -61,6 +61,13 @@ jobs:
           cargo run --locked -q -p abmseed-models --example verification_records > target/records.json
           diff -q docs/verification/records.json target/records.json
           python scripts/verification-catalog.py --check
+      - name: Package the published crates
+        # Builds each .crate as crates.io would, resolving unpublished workspace
+        # dependencies from a local overlay, so a release cannot fail on packaging.
+        if: runner.os == 'Linux'
+        run: |
+          cargo package --locked -p abmseed-core -p abmseed -p abmseed-models \
+            -p abmseed-market -p abmseed-calibration -p abmseed-housing
       - name: Cross-check Sobol indices with SciPy
         if: runner.os == 'Linux'
         run: |
@@ -76,6 +83,7 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" -m pip check
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/research_smoke.py
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_calibration.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/statistics_bindings/python_vectors.py
       - name: Check plotting helpers and their documentation
@@ -85,7 +93,8 @@ jobs:
           MPLBACKEND=Agg "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_plot.py
           mkdir -p "$RUNNER_TEMP/plot-docs" && ln -sfn "$PWD/tests" "$RUNNER_TEMP/plot-docs/tests"
           (cd "$RUNNER_TEMP/plot-docs" && MPLBACKEND=Agg "$RUNNER_TEMP/abmseed-python/bin/python" \
-            "$GITHUB_WORKSPACE/scripts/check-doc-snippets.py" "$GITHUB_WORKSPACE/docs/visualization.md")
+            "$GITHUB_WORKSPACE/scripts/check-doc-snippets.py" "$GITHUB_WORKSPACE/docs/visualization.md" \
+              "$GITHUB_WORKSPACE/docs/calibration.md" "$GITHUB_WORKSPACE/docs/housing-model.md")
       # The next three steps were separate workflows (Graph bindings, Experiment
       # tools, Python NumPy integration); running them here reuses this wheel and
       # saves three runner slots per CI run.

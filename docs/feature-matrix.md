@@ -1,0 +1,39 @@
+# Features by language
+
+Which abmseed features are available from Rust, Python and WebAssembly, and
+which package provides them. All three run the same Rust code, so a feature
+available in more than one place gives identical results for the same seed.
+
+| | Rust (crates.io) | Python (`pip install abmseed`) | Wasm (`npm install abmseed-wasm`) |
+| --- | --- | --- | --- |
+| Deterministic random draws (`draw`, `sample`, batches) | `abmseed-core` | `random_draw`, `random_draws`, `random_sample`, `random_samples` | same names |
+| Schelling, Flock, Crowd | `abmseed-models` | `Schelling`, `Flock`, `Crowd` | same classes |
+| Voter, Ising, RandomWalk, Percolation | `abmseed-models` | `Voter`, `Ising`, `RandomWalk`, `Percolation` | same classes |
+| Exchange economy, posted-price market | `abmseed-models` | `Exchange`, `exchange`, `exchange_batch`, `Market`, `market` | `Exchange`, `exchange`, `Market`, `market` |
+| Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
+| Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |
+| Event queue, grids, graphs, continuous space | `abmseed` | `EventQueue`, `PeriodicGrid`, `Graph`, `DirectedGraph`, `PeriodicSpace2D` | same classes |
+| Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, … | same names (no `bootstrap_mean`) |
+| Parameter grids and one-at-a-time designs | `abmseed` | `ParameterGrid`, `OneAtATime`, `grid_search`, `rank_grid` | same names |
+| Parallel Schelling sweeps | `abmseed-models` | `schelling_sweep` | — |
+| Run records and replay envelopes | `abmseed-models` | `create_record`, `replay_record`, `create_envelope`, `replay_envelope`, `compare` | same names |
+| Experiments with custom Python models, pandas/Polars/Arrow tables | — | `abmseed.experiment`, `abmseed.table`, `abmseed.design` | — |
+| Repeated games and tournaments | `abmseed-games` (not published) | `abmseed.games` | — |
+| Plots and animations | — | `abmseed.plot` (`abmseed[plot]`) | demo page |
+| General market engine (search and matching, pricing, loans, scenarios) | `abmseed-market` | through `abmseed.housing` | — |
+| Morris screening, Sobol indices | `abmseed-calibration` | `abmseed.calibration.morris`, `sobol`, `sobol_design`, `sobol_from_outputs` | — |
+| ABC-SMC posterior sampling | `abmseed-calibration` | `abmseed.calibration.abc_smc` | — |
+| Calibration (Latin hypercube + pattern search), target series and loss | `abmseed-calibration` | `abmseed.calibration.calibrate`, `latin_hypercube`, `target_loss`, `targets_from_csv` | — |
+| Housing-market model | `abmseed-housing` | `abmseed.housing.HousingMarket`, `simulate`, `configure`, `scenario` | interactive page in the release (`abmseed-housing-demo.html`); not in the npm package |
+| MLIT transaction-price CSV import | `abmseed-housing::calibration::mlit` | `abmseed.housing.mlit_targets` | — |
+
+Notes:
+
+- In Python, models passed to `abmseed.calibration` are ordinary callables.
+  They are evaluated on worker threads; a model that runs abmseed simulations
+  (which release the GIL) runs in parallel, and results never depend on the
+  number of threads. Pass `threads=1` for code that is not thread safe.
+- The housing model's defaults are illustrative. It has not been validated
+  against real market data.
+- `scripts/check-binding-api.py` checks that the Python and Wasm class and
+  function names stay in step.

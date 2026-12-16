@@ -52,6 +52,27 @@
 - **再現性**: 同じ seed とシナリオで観測値が完全一致し、seed が違えば変わる。設定は JSON で往復できる
 - **効果の向き**（共通乱数、6 seed の合計）: 金利上昇で都心の指数が下がり、投資家の売却が増え、郊外への需要移転が増える。需要減少で在庫が増え、成約が減る
 
+## Python から使う
+
+v0.2.1 から `abmseed.housing` で同じモデルを動かせる。設定とシナリオは Rust の型の JSON 形式の辞書で、保存や差分の確認がしやすい。
+
+```python
+from abmseed import housing
+
+config = housing.default_config()
+shock = housing.scenario(annual_rate_bps=housing.path(150, (24, 300, 6)))  # 24か月目から6か月で3.0%へ
+base = housing.HousingMarket(config, seed=1)
+rise = housing.HousingMarket(config, shock, seed=1)
+for model in (base, rise):
+    model.run(60)
+centre = [m.observations()[-1]["regions"][0]["index"] for m in (base, rise)]
+print("都心の指数（据え置き / 利上げ）:", centre)
+series = housing.simulate(config, shock, seeds=[1, 2, 3], burn_in=12, months=3, periods=12)
+print(sorted(series)[:3])
+```
+
+`housing.configure` と `housing.default_space` は `abmseed.calibration` と組み合わせて較正や感度分析に使う（[calibration.md](calibration.md#python-から使う)）。
+
 ## ブラウザで試す
 
 `crates/abmseed-housing-wasm` はこのモデルを WebAssembly にしたものと、対話型のページ（`index.html`）です。金利の変化幅と変化にかける期間、需要と所得の変化、ショックの月、期間、試行回数、シードを選ぶと、同じ seed で「変化なし」と「変化あり」を走らせ、地域別の価格指数・金利・在庫・販売件数の推移と、最後の12か月の差（試行ごとの最小と最大つき）を表示する。計算はすべてブラウザ内で行い、通信はしない。

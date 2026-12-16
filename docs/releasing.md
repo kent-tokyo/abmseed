@@ -10,7 +10,7 @@ The [Release workflow](../.github/workflows/release.yml) then:
 - builds and checks the macOS arm64, manylinux x86_64, and Windows x64 wheels, the Python source archive, the npm package, and the standalone demo,
 - creates the GitHub release with `SHA256SUMS`,
 - publishes to PyPI by dispatching [`pypi.yml`](../.github/workflows/pypi.yml), which verifies the release checksums first,
-- publishes `abmseed-core`, `abmseed`, and `abmseed-models` to crates.io and `abmseed-wasm` to npm, skipping versions that already exist,
+- publishes `abmseed-core`, `abmseed`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, and `abmseed-housing` to crates.io (in dependency order) and `abmseed-wasm` to npm, skipping versions that already exist,
 - installs every package from its public registry with [`verify-published.yml`](../.github/workflows/verify-published.yml) and compares results with the tagged Rust source.
 
 `verify-published.yml` also runs weekly against the latest release and can be started by hand for any version. To retry a failed release, re-run the failed jobs, or start the Release workflow by hand with the existing tag.
@@ -22,7 +22,9 @@ All three registries use Trusted Publishing, so the repository stores no long-li
 | Registry | Package | Workflow | Environment |
 | --- | --- | --- | --- |
 | PyPI | `abmseed` | `pypi.yml` | `pypi` |
-| crates.io | `abmseed-core`, `abmseed`, `abmseed-models` | `release.yml` | (none) |
+| crates.io | `abmseed-core`, `abmseed`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, `abmseed-housing` | `release.yml` | (none) |
 | npm | `abmseed-wasm` | `release.yml` | (none) |
 
 npm only allows Trusted Publishing for a package that already exists. Until the first version is on npm, the Release workflow uses the `NPM_TOKEN` repository secret instead; delete the secret once Trusted Publishing is set up.
+
+crates.io likewise only accepts Trusted Publishing for a crate that already exists. Publish a new crate's first version with `cargo publish -p <crate>` from the release tag using an owner's API token, add the Trusted Publisher (`kent-tokyo/abmseed`, `release.yml`) in the crate's settings, then re-run the failed `crates` job. CI runs `cargo package` for every published crate, so packaging problems show up before the tag.

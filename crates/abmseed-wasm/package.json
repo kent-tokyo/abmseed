@@ -1,6 +1,6 @@
 {
   "name": "abmseed-wasm",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "WebAssembly bindings for abmseed, reproducible agent-based simulation models",
   "license": "MIT OR Apache-2.0",
   "repository": {

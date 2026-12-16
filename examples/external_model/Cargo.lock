@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "abmseed"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "abmseed-core",
 ]
 
 [[package]]
 name = "abmseed-core"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "bumpalo"

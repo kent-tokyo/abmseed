@@ -10,6 +10,10 @@ publish.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 abmseed-games.workspace = true
+abmseed-calibration = { workspace = true, features = ["parallel"] }
+abmseed-housing = { workspace = true, features = ["parallel"] }
+abmseed-market.workspace = true
+rayon.workspace = true
 abmseed-models = { workspace = true, features = ["parallel"] }
 pyo3 = { version = "0.29", features = ["abi3-py310"] }
 
