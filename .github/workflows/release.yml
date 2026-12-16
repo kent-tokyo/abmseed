@@ -159,7 +159,13 @@ jobs:
       - name: Create or update the GitHub release
         run: |
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist/* --clobber
+            # Keep assets that are already published so checksums stay valid.
+            existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+            for file in dist/*; do
+              if ! grep -Fxq "${file##*/}" <<< "$existing"; then
+                gh release upload "$RELEASE_TAG" "$file"
+              fi
+            done
           else
             gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes \
               --title "abmseed ${{ needs.check.outputs.version }}"
@@ -167,15 +173,22 @@ jobs:
 
   pypi:
     # PyPI Trusted Publishing is registered for pypi.yml, so dispatch it.
-    needs: github-release
+    needs: [check, github-release]
     runs-on: ubuntu-24.04
     permissions:
       actions: write
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - run: gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
+      - run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/abmseed/$VERSION/json")
+          if [ "$status" = 200 ]; then
+            echo "abmseed $VERSION is already on PyPI"
+          else
+            gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
+          fi
 
   crates:
     needs: [check, github-release]
@@ -214,12 +227,12 @@ jobs:
       contents: read
       id-token: write
     env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-wasm
-          path: dist
+      # Publish the exact tarball attached to the GitHub release.
+      - run: gh release download "$RELEASE_TAG" --dir dist --pattern "abmseed-wasm-$VERSION.tgz"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -234,7 +247,7 @@ jobs:
           if npm view "abmseed-wasm@$VERSION" version > /dev/null 2>&1; then
             echo "abmseed-wasm $VERSION is already on npm"
           else
-            npm publish "dist/abmseed-wasm-$VERSION.tgz" --access public --provenance
+            npm publish "./dist/abmseed-wasm-$VERSION.tgz" --access public --provenance
           fi
 
   verify:
