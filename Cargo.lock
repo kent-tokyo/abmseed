@@ -25,6 +25,7 @@ dependencies = [
 name = "abmseed-market"
 version = "0.1.1"
 dependencies = [
+ "abmseed",
  "abmseed-core",
  "serde",
  "serde_json",

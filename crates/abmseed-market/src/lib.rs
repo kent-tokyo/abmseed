@@ -26,12 +26,15 @@
 //! The [`population`] module draws heterogeneous agent attributes and the
 //! [`finance`] module provides loans, balance sheets, credit limits, and
 //! capitalized values, from which domain models derive reservation prices.
+//! The [`scenario`] module describes shocks as parameter paths, summarizes
+//! market outcomes, and compares scenarios across common random seeds.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
 
 pub mod finance;
 pub mod population;
+pub mod scenario;
 
 use abmseed_core::{draw, sample};
 use serde::{Deserialize, Serialize};
@@ -364,6 +367,44 @@ impl SearchMarket {
                 arrived_at: self.tick,
             },
         );
+        Ok(())
+    }
+
+    /// Reset every waiting buyer's `(reservation, limit)` at once, as after a
+    /// rate or income shock. All new values are checked before any is
+    /// applied, so an invalid value leaves the market unchanged.
+    pub fn update_buyers(
+        &mut self,
+        mut update: impl FnMut(&Buyer) -> (Price, Price),
+    ) -> Result<(), &'static str> {
+        let values: Vec<(Price, Price)> = self.buyers.values().map(&mut update).collect();
+        if values
+            .iter()
+            .any(|&(reservation, limit)| reservation > limit)
+        {
+            return Err("buyer reservation must not exceed the limit");
+        }
+        for (buyer, (reservation, limit)) in self.buyers.values_mut().zip(values) {
+            buyer.reservation = reservation;
+            buyer.limit = limit;
+        }
+        Ok(())
+    }
+
+    /// Reset every active listing's `(ask, reservation)` at once. All new
+    /// values are checked before any is applied.
+    pub fn update_listings(
+        &mut self,
+        mut update: impl FnMut(&Listing) -> (Price, Price),
+    ) -> Result<(), &'static str> {
+        let values: Vec<(Price, Price)> = self.listings.iter().map(&mut update).collect();
+        if values.iter().any(|&(ask, reservation)| reservation > ask) {
+            return Err("seller reservation must not exceed the ask");
+        }
+        for (listing, (ask, reservation)) in self.listings.iter_mut().zip(values) {
+            listing.ask = ask;
+            listing.reservation = reservation;
+        }
         Ok(())
     }
 
