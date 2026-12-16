@@ -58,6 +58,8 @@ wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています�
 
 ## Pythonからの利用
 
+Mesa から移行する場合は [Mesa 移行ガイド（英語）](docs/mesa-migration.md) を参照してください。API の対応表と、同じモデルを両方で実装して結果を照合する手順があります。[Jupyter チュートリアル](examples/tutorials/README.md) では、最初の実験、カスタムエージェントと pandas・Polars での分析、Mesa モデルの移植を順に試せます。
+
 Python 3.10 以降を使います。仮想環境内で PyPI からインストールします。
 
 ```sh

@@ -27,6 +27,45 @@ class DataCollector:
         self.models.append(dict(**key, metrics=metrics))
         self.agents.extend(records)
 
+    def model_rows(self) -> list[dict]:
+        """Flat model rows: candidate, seed, tick, then each metric as a column."""
+        return _flatten(self.models)
+
+    def agent_rows(self) -> list[dict]:
+        """Flat agent rows: candidate, seed, tick, agent_id, then each metric."""
+        return _flatten(self.agents)
+
+    def to_pandas(self, kind: str = "models") -> Any:
+        """Return model or agent rows as a pandas DataFrame (pandas is optional)."""
+        rows = self._rows(kind)
+        import pandas as pd
+        return pd.DataFrame(rows)
+
+    def to_polars(self, kind: str = "models") -> Any:
+        """Return model or agent rows as a Polars DataFrame (Polars is optional)."""
+        rows = self._rows(kind)
+        import polars as pl
+        return pl.DataFrame(rows)
+
+    def _rows(self, kind: str) -> list[dict]:
+        if kind == "models":
+            return self.model_rows()
+        if kind == "agents":
+            return self.agent_rows()
+        raise ValueError('kind must be "models" or "agents"')
+
+
+def _flatten(records: list[dict]) -> list[dict]:
+    rows = []
+    for record in records:
+        row = {k: v for k, v in record.items() if k != "metrics"}
+        for name, value in record["metrics"].items():
+            if name in row:
+                raise ValueError(f"metric {name!r} collides with a key column")
+            row[name] = deepcopy(value)
+        rows.append(row)
+    return rows
+
 
 def run(factory: Callable[[dict, int], Model], candidates: Mapping[str, dict],
         seeds: Iterable[int], ticks: Iterable[int], *,

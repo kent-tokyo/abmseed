@@ -58,7 +58,7 @@ Run the synchronous network model with `cargo run -p abmseed --example network_d
 
 ## Python
 
-See [research examples](examples/research/README.md) for repeated games, a paired experiment notebook and a Mesa migration example.
+Coming from Mesa? The [Mesa migration guide](docs/mesa-migration.md) maps Mesa's API to abmseed and ports a model step by step. The [Jupyter tutorials](examples/tutorials/README.md) cover a first experiment, custom agents with pandas and Polars, and a checked Mesa port. See [research examples](examples/research/README.md) for repeated games and a paired experiment notebook.
 
 Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
 

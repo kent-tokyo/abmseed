@@ -44,3 +44,28 @@ for options in (dict(noise=1.1), dict(matrix=[[1, 2]]), dict(noise=float("nan"))
     except ValueError:
         continue
     raise AssertionError(options)
+
+rows = result.model_rows()
+assert rows[0] == {"candidate": "base", "seed": 3, "tick": 0, "values": [4]}
+assert result.agent_rows()[3] == {"candidate": "base", "seed": 4, "tick": 2, "agent_id": 0, "values": [7]}
+rows[0]["values"].append(0)
+assert result.models[0]["metrics"]["values"] == [4]
+try:
+    result.to_pandas("ticks")
+except ValueError:
+    pass
+else:
+    raise AssertionError("unknown row kind")
+
+
+class Clash(Counter):
+    def metrics(self):
+        return {"tick": 0}
+
+
+try:
+    experiment.run(Clash, {"base": params}, [0], [0]).model_rows()
+except ValueError:
+    pass
+else:
+    raise AssertionError("metric names must not shadow key columns")

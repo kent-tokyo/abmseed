@@ -1,0 +1,8 @@
+# Versions the tutorials and docs/mesa-migration.md are tested with in CI.
+abmseed>=0.1.1
+mesa==3.5.4
+pandas==3.1.2
+polars==2.2.0
+pyarrow==26.0.1
+matplotlib==3.11.2
+jupyterlab

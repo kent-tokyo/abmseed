@@ -8,6 +8,9 @@ strategies on the same 100 seeds.
 
 ## Moving a Mesa model
 
+The [Mesa migration guide](../../docs/mesa-migration.md) and
+[tutorial 3](../tutorials/03_from_mesa.ipynb) cover this in more depth.
+
 Run `python -m pip install mesa==3.5.3` and
 `python examples/research/mesa_transfer.py`. The example compares every
 balance after each tick, including the initial state, across ten seeds.
@@ -27,6 +30,8 @@ The Python runner calls step synchronously. It stores deep copies at requested
 ticks in result.models and result.agents, so sample sparsely for large runs.
 This is the factory protocol from tools.experiment.custom_model_batch.
 Use the repository tool for digest-protected records and replay.
+`result.to_pandas("models")` and `result.to_polars("agents")` flatten the
+records into one column per metric.
 
 ## Match conventions
 
