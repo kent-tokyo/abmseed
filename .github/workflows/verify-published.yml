@@ -1,0 +1,149 @@
+name: Verify published packages
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to install (defaults to the latest GitHub release)
+        required: false
+        type: string
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      REQUESTED: ${{ inputs.version }}
+    steps:
+      - id: version
+        run: |
+          version="$REQUESTED"
+          if [ -z "$version" ]; then
+            version=$(gh release view --json tagName --jq .tagName)
+            version="${version#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ steps.version.outputs.version }}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: mkdir -p target && cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-reference
+          path: target/reference.json
+
+  pypi:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.resolve.outputs.version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-reference
+          path: target
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install abmseed from PyPI
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          python_bin="$RUNNER_TEMP/venv/bin/python"
+          [ -x "$python_bin" ] || python_bin="$RUNNER_TEMP/venv/Scripts/python.exe"
+          echo "PYTHON_BIN=$python_bin" >> "$GITHUB_ENV"
+          # A new release can take a few minutes to reach the PyPI index.
+          for attempt in $(seq 1 20); do
+            "$python_bin" -m pip install --no-cache-dir --only-binary=:all: "abmseed==$VERSION" && exit 0
+            sleep 30
+          done
+          exit 1
+      - shell: bash
+        run: |
+          "$PYTHON_BIN" -m pip check
+          "$PYTHON_BIN" tests/python_smoke.py
+
+  npm:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.resolve.outputs.version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-reference
+          path: target
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install abmseed-wasm from npm
+        run: |
+          consumer="$RUNNER_TEMP/abmseed-node"
+          mkdir "$consumer"
+          for attempt in $(seq 1 20); do
+            npm install --prefix "$consumer" --no-audit --no-fund "abmseed-wasm@$VERSION" && break
+            [ "$attempt" = 20 ] && exit 1
+            sleep 30
+          done
+          cp tests/npm_package_smoke.mjs "$consumer/verify.mjs"
+          ABMSEED_REFERENCE="$PWD/target/reference.json" ABMSEED_LICENSE_DIR="$PWD" node "$consumer/verify.mjs"
+
+  crates:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.resolve.outputs.version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-reference
+          path: target
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build a consumer crate from crates.io
+        run: |
+          consumer="$RUNNER_TEMP/abmseed-consumer"
+          cargo new --quiet --bin "$consumer"
+          cp tests/crowd.json "$consumer/crowd.json"
+          sed 's|../../../tests/crowd.json|../crowd.json|' crates/abmseed-models/examples/reference.rs > "$consumer/src/main.rs"
+          cd "$consumer"
+          for attempt in $(seq 1 20); do
+            cargo add --quiet "abmseed-models@=$VERSION" && break
+            [ "$attempt" = 20 ] && exit 1
+            sleep 30
+          done
+          cargo add --quiet serde_json --features float_roundtrip
+          cargo run --quiet --release > "$RUNNER_TEMP/registry-reference.json"
+      - name: Compare with the tagged source
+        run: |
+          python3 - "$RUNNER_TEMP/registry-reference.json" target/reference.json <<'PY'
+          import json, sys
+          registry, source = (json.load(open(path)) for path in sys.argv[1:])
+          if registry != source:
+              sys.exit("crates.io output differs from the tagged source")
+          print("crates.io package matches the tagged source")
+          PY

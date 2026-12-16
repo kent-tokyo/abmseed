@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abmseed"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abmseed-core",
  "rayon",
@@ -12,11 +12,11 @@ dependencies = [
 
 [[package]]
 name = "abmseed-core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "abmseed-models"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abmseed",
  "rayon",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abmseed-models",
  "pyo3",
@@ -36,7 +36,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abmseed-models",
  "js-sys",
@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "benchmarks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abmseed",
  "abmseed-models",

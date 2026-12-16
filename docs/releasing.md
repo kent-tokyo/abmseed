@@ -1,0 +1,28 @@
+# Releasing abmseed
+
+A release starts from a version tag. Every package uses the workspace version in `Cargo.toml`.
+
+1. Update `workspace.package.version`, the `workspace.dependencies` versions, and `crates/abmseed-wasm/package.json`, then run `cargo update --workspace` and `python scripts/check-package-versions.py`.
+2. Merge the change to `main`, then push a tag such as `v0.1.1` from that commit.
+
+The [Release workflow](../.github/workflows/release.yml) then:
+
+- builds and checks the macOS arm64, manylinux x86_64, and Windows x64 wheels, the Python source archive, the npm package, and the standalone demo,
+- creates the GitHub release with `SHA256SUMS`,
+- publishes to PyPI by dispatching [`pypi.yml`](../.github/workflows/pypi.yml), which verifies the release checksums first,
+- publishes `abmseed-core`, `abmseed`, and `abmseed-models` to crates.io and `abmseed-wasm` to npm, skipping versions that already exist,
+- installs every package from its public registry with [`verify-published.yml`](../.github/workflows/verify-published.yml) and compares results with the tagged Rust source.
+
+`verify-published.yml` also runs weekly against the latest release and can be started by hand for any version. To retry a failed release, re-run the failed jobs, or start the Release workflow by hand with the existing tag.
+
+## One-time registry setup
+
+All three registries use Trusted Publishing, so the repository stores no long-lived tokens.
+
+| Registry | Package | Workflow | Environment |
+| --- | --- | --- | --- |
+| PyPI | `abmseed` | `pypi.yml` | `pypi` |
+| crates.io | `abmseed-core`, `abmseed`, `abmseed-models` | `release.yml` | (none) |
+| npm | `abmseed-wasm` | `release.yml` | (none) |
+
+npm only allows Trusted Publishing for a package that already exists. Until the first version is on npm, the Release workflow uses the `NPM_TOKEN` repository secret instead; delete the secret once Trusted Publishing is set up.
