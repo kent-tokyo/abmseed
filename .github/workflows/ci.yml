@@ -37,6 +37,13 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --workspace --all-features --locked
       - run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+      - name: Retain property-test failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: property-failures-${{ matrix.os }}
+          if-no-files-found: ignore
+          path: target/tmp/property-failures/
       - run: cargo run --locked -q -p abmseed-models --example reference > target/reference.json
       - run: python -m pip install 'maturin>=1.9,<2'
       - run: maturin build --release --locked --manifest-path crates/abmseed-py/Cargo.toml
