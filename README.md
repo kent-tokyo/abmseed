@@ -106,7 +106,7 @@ cargo install wasm-bindgen-cli --version 0.2.125 --locked
 npm pack ./target/web --pack-destination target
 ```
 
-`target/abmseed-demo.html` is a standalone demo with embedded WebAssembly. To serve the split demo over HTTP, use the entire `target/demo/` directory. For library use, import the ES module in `target/web/`.
+`target/abmseed-demo.html` is a standalone demo with embedded WebAssembly, and `target/abmseed-housing-demo.html` is an interactive housing-market simulator ([docs](docs/housing-model.md)). To serve the split demo over HTTP, use the entire `target/demo/` directory. For library use, import the ES module in `target/web/`.
 
 ```js
 import init, { Schelling } from "./abmseed.js";

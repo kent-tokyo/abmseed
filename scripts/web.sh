@@ -7,15 +7,24 @@ for mode in web demo; do
     wasm-bindgen --target web --out-dir "target/$mode" --out-name abmseed \
       target/wasm32-unknown-unknown/release/abmseed_wasm.wasm
 done
+cargo build -p abmseed-housing-wasm --target wasm32-unknown-unknown --release --locked
+wasm-bindgen --target web --out-dir target/demo/housing --out-name housing \
+  target/wasm32-unknown-unknown/release/abmseed_housing_wasm.wasm
 cp crates/abmseed-wasm/package.json LICENSE-MIT LICENSE-APACHE target/web/
 cp crates/abmseed-wasm/index.html target/demo/
+cp crates/abmseed-housing-wasm/index.html target/demo/housing/
+
 # Use the same generated ES module inline so that file:// needs no server.
-{
-    sed '/<script type="module">/,$d' target/demo/index.html
+# Arguments: page directory, module name, JavaScript run after initSync.
+bundle() {
+    sed '/<script type="module">/,$d' "$1/index.html"
     echo '<script type="module">'
-    cat target/demo/abmseed.js
+    cat "$1/$2.js"
     printf 'initSync({module:Uint8Array.from(atob("'
-    base64 <target/demo/abmseed_bg.wasm | tr -d '\n\r'
-    echo '"), c=>c.charCodeAt(0))}); mount();'
+    base64 <"$1/${2}_bg.wasm" | tr -d '\n\r'
+    printf '"), c=>c.charCodeAt(0))}); %s\n' "$3"
     echo '</script></html>'
-} >target/abmseed-demo.html
+}
+bundle target/demo abmseed 'mount();' >target/abmseed-demo.html
+bundle target/demo/housing housing \
+  'housingApp({default_settings, simulate_json});' >target/abmseed-housing-demo.html

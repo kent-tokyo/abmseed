@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>abmseed | 住宅市場シミュレーター</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1040px;padding:clamp(16px,4vw,42px);background:#faf9f5;color:#143435;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px monospace;letter-spacing:.08em;border-bottom:1px solid #bfcac5;padding-bottom:16px}
+header a{color:inherit}
+h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.04em;margin:24px 0 8px}p{color:#466363;font-size:14px;margin:0 0 18px}
+h2{font-size:15px;margin:0 0 4px}
+button{border:1px solid #b1bdb8;border-radius:7px;padding:8px 12px;background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer}
+button:hover{filter:brightness(.85)}#run{background:#105855;color:white;min-width:90px}
+input,select{accent-color:#105855;font:inherit}input[type=range]{width:100%}input[type=number]{width:7em}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 24px;margin:12px 0}
+.controls label{display:block;font-size:14px}.controls b{float:right}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+#status{font-size:14px;color:#466363;margin-left:auto}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,28px);margin:22px 0}
+canvas{width:100%;height:210px;display:block;background:#f2efe7;border-radius:4px}
+.legend{font-size:13px;color:#466363;display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+.legend i.dash{border-top-style:dashed}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0 18px}th,td{padding:6px 8px;border-bottom:1px solid #d6ddd9;text-align:right}th:first-child,td:first-child{text-align:left}
+td small{color:#6b8282}.neg{color:#b5452a}.pos{color:#0c5e61}
+@media(max-width:640px){.charts{grid-template-columns:1fr}canvas{height:180px}th,td{padding:4px}}
+</style>
+<header><a href="../">abmseed</a><span>/ HOUSING MARKET</span></header>
+<h1>金利が上がると、住宅価格はどう動く？</h1>
+<p>3つの地域（都心・近郊・郊外）からなる住宅市場を、世帯・投資家・売主・開発業者・銀行のエージェントで再現します。
+同じ乱数で「変化なし」と「変化あり」を並べて走らせるので、ショックの月までは両者が一致し、その後の差はショックだけによるものです。
+パラメータは説明用の例示値で、実際の市場に合わせて較正したものではありません。</p>
+
+<div class="bar" id="presets">
+<span style="font-size:14px">プリセット</span>
+<button data-rate="25">金利 +0.25pt</button>
+<button data-rate="50">+0.5pt</button>
+<button data-rate="100">+1pt</button>
+<button data-rate="200">+2pt</button>
+<button data-rate="0" data-demand="-2000">需要 −20%</button>
+<button data-rate="-100">金利 −1pt</button>
+</div>
+<div class="controls">
+<label>金利の変化（年率） <b id="rate_value"></b><input id="rate" type="range" min="-150" max="500" step="25"></label>
+<label>変化にかける期間 <b id="ramp_value"></b><input id="ramp" type="range" min="0" max="24" step="3"></label>
+<label>需要（新規の買い手）の変化 <b id="demand_value"></b><input id="demand" type="range" min="-5000" max="5000" step="500"></label>
+<label>所得の変化 <b id="income_value"></b><input id="income" type="range" min="-3000" max="3000" step="500"></label>
+<label>ショックの月 <b id="shock_value"></b><input id="shock" type="range" min="6" max="48" step="6"></label>
+<label>期間 <select id="months"><option value="60">60か月</option><option value="96">96か月</option><option value="120">120か月</option></select>
+　試行 <select id="runs"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select>
+　シード <input id="seed" type="number" min="0" step="1"></label>
+</div>
+<div class="bar"><button id="run">実行</button><span id="status" role="status"></span></div>
+
+<h2>最後の12か月の差（変化あり − 変化なし、試行の平均）</h2>
+<table>
+<thead><tr><th>地域</th><th>価格指数</th><th>販売件数</th><th>在庫（件）</th><th>投資家の売却（ショック後の累計）</th></tr></thead>
+<tbody id="summary"></tbody>
+</table>
+<div class="legend" id="legend"></div>
+<div class="charts">
+<section><h2>価格指数（ショック直前 = 100）</h2><canvas id="chart_index" aria-label="地域別の価格指数"></canvas></section>
+<section><h2>年率金利（%）</h2><canvas id="chart_rate" aria-label="金利の推移"></canvas></section>
+<section><h2>在庫（売出し中の件数）</h2><canvas id="chart_inventory" aria-label="地域別の在庫"></canvas></section>
+<section><h2>販売件数（月）</h2><canvas id="chart_sales" aria-label="地域別の販売件数"></canvas></section>
+</div>
+<p>実線が変化あり、破線が変化なしです。縦線はショックの月、網掛けは表の集計期間です。価格指数の括弧内は試行ごとの最小と最大です。
+1か月を1ステップとし、整数の価格と再現可能な乱数で計算しているため、同じ設定とシードなら必ず同じ結果になります。</p>
+<script>
+function housingApp(api) {
+  const $ = id => document.getElementById(id);
+  const names = {center: "都心", inner: "近郊", suburb: "郊外"};
+  const colors = ["#0c5e61", "#ef834a", "#6a5acd"];
+  const pt = v => (v >= 0 ? "+" : "−") + Math.abs(v / 100).toFixed(2) + "pt";
+  const pct = v => (v >= 0 ? "+" : "−") + Math.abs(v / 100).toFixed(0) + "%";
+  const signed = (v, digits) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(digits);
+  const labels = {
+    rate: v => pt(v), ramp: v => v == 0 ? "即時" : v + "か月", demand: pct, income: pct,
+    shock: v => v + "か月目",
+  };
+  const defaults = JSON.parse(api.default_settings());
+  const set = s => {
+    $("rate").value = s.rate_change_bps; $("ramp").value = s.rate_ramp_months;
+    $("demand").value = s.demand_change_bps; $("income").value = s.income_change_bps;
+    $("shock").value = s.shock_month; $("months").value = s.months;
+    $("runs").value = s.runs; $("seed").value = s.seed;
+  };
+  const settings = () => ({
+    rate_change_bps: +$("rate").value, rate_ramp_months: +$("ramp").value,
+    demand_change_bps: +$("demand").value, income_change_bps: +$("income").value,
+    shock_month: +$("shock").value, months: +$("months").value,
+    runs: +$("runs").value, seed: Math.max(0, Math.floor(+$("seed").value || 0)),
+  });
+  const show = () => { for (const k in labels) $(k + "_value").textContent = labels[k](+$(k).value); };
+
+  function chart(id, report, pick, opts = {}) {
+    const canvas = $(id), dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const g = canvas.getContext("2d"); g.scale(dpr, dpr);
+    const pad = {l: 44, r: 10, t: 10, b: 22};
+    const lines = pick(report);
+    const values = lines.flatMap(l => l.values).filter(v => v != null);
+    let lo = Math.min(...values), hi = Math.max(...values);
+    if (opts.zero) lo = Math.min(0, lo);
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const span = hi - lo; if (!(opts.zero && lo == 0)) lo -= span * .05; hi += span * .05;
+    const n = report.settings.months;
+    const x = t => pad.l + (w - pad.l - pad.r) * t / (n - 1);
+    const y = v => pad.t + (h - pad.t - pad.b) * (hi - v) / (hi - lo);
+    g.fillStyle = "rgba(16,88,85,.08)";
+    g.fillRect(x(report.summary_from), pad.t, x(n - 1) - x(report.summary_from), h - pad.t - pad.b);
+    g.font = "11px system-ui"; g.fillStyle = "#466363"; g.strokeStyle = "#d6ddd9"; g.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + (hi - lo) * i / 4;
+      g.beginPath(); g.moveTo(pad.l, y(v)); g.lineTo(w - pad.r, y(v)); g.stroke();
+      g.fillText(opts.format ? opts.format(v) : v.toFixed(Math.abs(hi - lo) < 10 ? 1 : 0), 2, y(v) + 4);
+    }
+    for (let t = 0; t < n; t += 12) g.fillText(t, x(t) - 4, h - 6);
+    g.strokeStyle = "#8a9a95"; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(x(report.settings.shock_month), pad.t); g.lineTo(x(report.settings.shock_month), h - pad.b); g.stroke();
+    for (const line of lines) {
+      g.strokeStyle = line.color; g.lineWidth = line.dashed ? 1.5 : 2.2; g.setLineDash(line.dashed ? [5, 4] : []);
+      g.beginPath(); let open = false;
+      line.values.forEach((v, t) => {
+        if (v == null) { open = false; return; }
+        open ? g.lineTo(x(t), y(v)) : g.moveTo(x(t), y(v)); open = true;
+      });
+      g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  const smooth = (values, k = 3) => values.map((_, t) => {
+    const part = values.slice(Math.max(0, t - k + 1), t + 1);
+    return part.reduce((a, b) => a + b, 0) / part.length;
+  });
+  const regional = (key, transform = v => v) => r => r.regions.flatMap((_, i) => [
+    {values: transform(r.baseline.regions[i][key]), color: colors[i], dashed: true},
+    {values: transform(r.scenario.regions[i][key]), color: colors[i]},
+  ]);
+
+  let report = null;
+  function draw() {
+    if (!report) return;
+    chart("chart_index", report, regional("index"));
+    chart("chart_rate", report, r => [
+      {values: r.baseline.rate_bps.map(v => v / 100), color: "#8a9a95", dashed: true},
+      {values: r.scenario.rate_bps.map(v => v / 100), color: "#143435"},
+    ], {zero: true, format: v => v.toFixed(2)});
+    chart("chart_inventory", report, regional("inventory"), {zero: true});
+    chart("chart_sales", report, regional("sales", smooth), {zero: true});
+  }
+  function render() {
+    $("legend").innerHTML = report.regions.map((r, i) =>
+      `<span><i style="border-color:${colors[i]}"></i>${names[r] || r}</span>`).join("") +
+      `<span><i class="dash" style="border-color:#466363"></i>変化なし</span>`;
+    $("summary").innerHTML = report.summary.map(s => {
+      const cls = v => v < -0.05 ? "neg" : v > 0.05 ? "pos" : "";
+      return `<tr><td>${names[s.region] || s.region}</td>` +
+        `<td class="${cls(s.index_change_pct)}">${signed(s.index_change_pct, 1)}% <small>[${signed(s.index_change_min_pct, 1)}, ${signed(s.index_change_max_pct, 1)}]</small></td>` +
+        `<td>${s.sales_change_pct == null ? "—" : signed(s.sales_change_pct, 1) + "%"}</td>` +
+        `<td>${signed(s.inventory_change, 1)}</td><td>${signed(s.investor_exits_change, 1)}</td></tr>`;
+    }).join("");
+    draw();
+  }
+  function run() {
+    const s = settings();
+    $("status").textContent = "計算中…";
+    $("run").disabled = true;
+    // Let the browser paint the status before the synchronous simulation.
+    setTimeout(() => {
+      const start = performance.now();
+      try {
+        report = JSON.parse(api.simulate_json(JSON.stringify(s)));
+        render();
+        $("status").textContent = `完了（${s.runs}試行 × 2、${Math.round(performance.now() - start)} ms、シード ${s.seed}〜${s.seed + s.runs - 1}）`;
+      } catch (e) {
+        $("status").textContent = "エラー: " + e;
+      }
+      $("run").disabled = false;
+    }, 20);
+  }
+  for (const k in labels) $(k).addEventListener("input", show);
+  for (const id of ["rate", "ramp", "demand", "income", "shock", "months", "runs", "seed"])
+    $(id).addEventListener("change", run);
+  $("run").addEventListener("click", run);
+  for (const b of document.querySelectorAll("#presets button")) b.addEventListener("click", () => {
+    $("rate").value = b.dataset.rate; $("demand").value = b.dataset.demand || 0;
+    $("income").value = 0; $("ramp").value = 0; show(); run();
+  });
+  let resize;
+  window.addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(draw, 100); });
+  set(defaults); show(); run();
+}
+</script>
+<script type="module">import init, {default_settings, simulate_json} from "./housing.js"; await init(); housingApp({default_settings, simulate_json});</script>
+</html>
