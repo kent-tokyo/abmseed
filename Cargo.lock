@@ -15,6 +15,15 @@ name = "abmseed-core"
 version = "0.1.1"
 
 [[package]]
+name = "abmseed-market"
+version = "0.1.0"
+dependencies = [
+ "abmseed-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "abmseed-models"
 version = "0.1.1"
 dependencies = [
