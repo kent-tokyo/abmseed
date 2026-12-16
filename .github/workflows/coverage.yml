@@ -29,8 +29,35 @@ jobs:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
-      - name: Measure Rust test coverage
-        run: cargo llvm-cov --workspace --all-features --locked --lcov --output-path lcov.info
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run Rust tests with instrumentation
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo llvm-cov clean --workspace
+          cargo test --workspace --all-features --locked
+      # The Python bindings are only exercised by the Python tests, so build the
+      # extension with the same instrumentation and run them before reporting.
+      - name: Run Python binding tests with instrumentation
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          python -m venv "$RUNNER_TEMP/coverage-python"
+          source "$RUNNER_TEMP/coverage-python/bin/activate"
+          python -m pip install 'maturin>=1.9,<2' numpy
+          maturin develop --locked --manifest-path crates/abmseed-py/Cargo.toml
+          cargo run --locked -q -p abmseed-models --example reference > target/reference.json
+          for f in tests/python_smoke.py tests/research_smoke.py tests/python_numpy.py \
+                   tests/random_bindings/python_vectors.py tests/statistics_bindings/python_vectors.py \
+                   tests/graph_bindings/python_*.py; do
+            echo "::group::$f"
+            python "$f"
+            echo "::endgroup::"
+          done
+      - name: Write coverage report
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo llvm-cov report --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5
         with:
