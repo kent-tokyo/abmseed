@@ -138,3 +138,13 @@ Leanの証明はモデルの数学的仕様に対するもので、Rust実装の
 | 統計的基準 | 事前に固定した4標準誤差、または有限サイズの許容幅で評価。Ising は Yang の自発磁化、Percolation は $p_c$ と比較 |
 | 数式・実験例・グラフ | [model-specifications.md](model-specifications.md#理論値と比較できるモデル) と `docs/figures/` |
 | 既存モデルの性能 | 既存モデルのコードと乱数系列は変更なし。Schelling 256²×100ステップ、Exchange 10万人×100ステップ、Market 100万件を続けて15回実行した中央値は、変更前0.376〜0.396秒、変更後0.347〜0.370秒（同一マシンで3回交互に計測）。低下なし |
+
+### Phase 3 の進捗
+
+| 項目 | 状態 |
+| --- | --- |
+| Lean プロジェクト | `formal/` に Lean 4（`lean-toolchain` で固定、Mathlib なし）のプロジェクトを追加 |
+| 6定理 | Exchange の総資産保存・非負性、Schelling の整数判定と分数比較の同値性・人口保存・移動先の一意性、Market の在庫保存を `sorry` なしで証明。Schelling の衝突解決は実装と同じ逐次走査が順序に依らない仕様と一致することまで示した |
+| 使用公理 | `formal/check-axioms.sh` が `propext`・`Classical.choice`・`Quot.sound` 以外の公理（`sorryAx` を含む）を検出したら失敗 |
+| Rust との対応表 | [formal/README.md](../formal/README.md)。各定理に対応する関数と試験、証明していない範囲を記載 |
+| CI | `.github/workflows/lean.yml` は `formal/` の変更時だけ実行。Rust・wheel・カバレッジの CI は `formal/` だけの変更では動かない |
