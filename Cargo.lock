@@ -22,6 +22,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "abmseed-housing"
+version = "0.1.1"
+dependencies = [
+ "abmseed-core",
+ "abmseed-market",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "abmseed-market"
 version = "0.1.1"
 dependencies = [
