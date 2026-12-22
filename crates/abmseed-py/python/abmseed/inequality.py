@@ -5,26 +5,16 @@ Undefined or unrepresentable results are returned as None.
 """
 from __future__ import annotations
 
-from decimal import Decimal, localcontext
-from functools import wraps
+from decimal import Decimal
 import math
 from typing import Any, Callable
+
+from ._numeric import _decimal, _out
 
 _MAX_VALUES = 10_000
 _LIMIT = Decimal('1e100')
 _ZERO = Decimal(0)
 _ONE = Decimal(1)
-
-
-def _decimal(fn: Callable[..., Any]) -> Callable[..., Any]:
-    @wraps(fn)
-    def call(*args: Any, **kwargs: Any) -> Any:
-        with localcontext() as ctx:
-            ctx.prec = 450
-            ctx.Emax = 5_000_000
-            ctx.Emin = -5_000_000
-            return fn(*args, **kwargs)
-    return call
 
 
 def _number(value: Any, *, negative: bool = False) -> Decimal:
@@ -40,16 +30,6 @@ def _values(values: list[float]) -> list[Decimal]:
     if not isinstance(values, list) or not 1 <= len(values) <= _MAX_VALUES:
         raise ValueError('expected 1 to 10000 values')
     return [_number(value) for value in values]
-
-
-def _out(value: Decimal | None) -> float | None:
-    if value is None:
-        return None
-    try:
-        result = float(value)
-    except (OverflowError, ValueError):
-        return None
-    return result if math.isfinite(result) and (result != 0 or value == 0) else None
 
 
 def _probability(value: float) -> Decimal:
