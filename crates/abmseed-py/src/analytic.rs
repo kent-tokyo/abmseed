@@ -138,11 +138,55 @@ fn ants(&self) -> Vec<(u32, u32, u8)> {
     self.0.ants().iter().map(|a| (a.x, a.y, a.heading)).collect()
 }});
 
+fn boundary(name: &str) -> PyResult<m::BoundaryCondition> {
+    value(m::BoundaryCondition::from_name(name))
+}
+
+/// Two-state cellular automaton with a rule such as "B3/S23".
+#[pyclass(module = "abmseed")]
+pub(super) struct CellularAutomaton(m::CellularAutomaton);
+stepping!(CellularAutomaton {
+#[new]
+#[pyo3(signature = (width, height, cells, rule="B3/S23", boundary="periodic"))]
+fn new(width: u32, height: u32, cells: Vec<u8>, rule: &str, boundary: &str) -> PyResult<Self> {
+    let boundary = self::boundary(boundary)?;
+    Ok(Self(value(m::CellularAutomaton::new(width, height, rule, cells, boundary))?))
+}
+#[staticmethod]
+#[pyo3(signature = (width, height, density, seed, rule="B3/S23", boundary="periodic"))]
+fn random(width: u32, height: u32, density: u8, seed: u64, rule: &str, boundary: &str) -> PyResult<Self> {
+    let boundary = self::boundary(boundary)?;
+    Ok(Self(value(m::CellularAutomaton::random(width, height, rule, density, boundary, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
+/// Langton's ant on the unbounded plane.
+#[pyclass(module = "abmseed")]
+pub(super) struct UnboundedAnt(m::UnboundedAnt);
+stepping!(UnboundedAnt {
+#[new]
+#[pyo3(signature = (rule="RL", ants=None))]
+fn new(rule: &str, ants: Option<Vec<(i64, i64, u8)>>) -> PyResult<Self> {
+    let ants = ants.unwrap_or_else(|| vec![(0, 0, 0)]);
+    Ok(Self(value(m::UnboundedAnt::new(rule, &ants))?))
+}
+/// Colored cells as (x, y, color) in (x, y) order.
+fn cells(&self) -> Vec<(i64, i64, u8)> {
+    self.0.cells().iter().collect()
+}
+fn ants(&self) -> Vec<(i64, i64, u8)> {
+    self.0.ants()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
     module.add_class::<Ising>()?;
     module.add_class::<Percolation>()?;
     module.add_class::<LangtonsAnt>()?;
+    module.add_class::<CellularAutomaton>()?;
+    module.add_class::<UnboundedAnt>()?;
     Ok(())
 }

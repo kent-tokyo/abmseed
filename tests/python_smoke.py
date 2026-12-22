@@ -322,6 +322,14 @@ assert langton.step(200) == analytic["langton"]["stats"]
 assert list(langton.snapshot()) == analytic["langton"]["snapshot"]
 assert [list(t) for t in langton.ants()] == [[t["x"], t["y"], t["heading"]] for t in analytic["langton"]["ants"]]
 assert a.LangtonsAnt(5, 5).ants() == [(2, 2, 0)]
+life = a.CellularAutomaton.random(12, 9, 40, 17, boundary="reflective")
+assert life.step(20) == analytic["life"]["stats"]
+assert list(life.snapshot()) == analytic["life"]["snapshot"]
+assert a.CellularAutomaton(3, 3, [0] * 9).step(1)["live"] == 0
+unbounded = a.UnboundedAnt("RL", [(0, 0, 0), (3, -2, 1)])
+assert unbounded.step(300) == analytic["unbounded_ant"]["stats"]
+assert [list(t) for t in unbounded.ants()] == analytic["unbounded_ant"]["ants"]
+assert [list(t) for t in unbounded.cells()] == analytic["unbounded_ant"]["cells"]
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()

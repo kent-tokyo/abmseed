@@ -34,14 +34,23 @@ fn main() {
 
 /// Small runs of the analytically tractable models, shared by Python and Wasm checks.
 fn analytic() -> serde_json::Value {
-    use abmseed_models::{Ant, Ising, LangtonsAnt, Percolation, RandomWalk, Voter};
+    use abmseed_models::{
+        Ant, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation, RandomWalk,
+        UnboundedAnt, Voter,
+    };
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
     let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
     let mut percolation = Percolation::new(8, 6, 17).unwrap();
     let ants = [(3, 4, 0), (7, 2, 1)].map(|(x, y, heading)| Ant { x, y, heading });
     let mut langton = LangtonsAnt::with_ants(12, 9, "RLLR", ants.into()).unwrap();
+    let mut life =
+        CellularAutomaton::random(12, 9, "B3/S23", 40, BoundaryCondition::Reflective, 17).unwrap();
+    let mut unbounded = UnboundedAnt::new("RL", &[(0, 0, 0), (3, -2, 1)]).unwrap();
     json!({
+        "life":{"stats":life.run(20),"snapshot":life.snapshot()},
+        "unbounded_ant":{"stats":unbounded.run(300),"ants":unbounded.ants(),
+            "cells":unbounded.cells().iter().collect::<Vec<_>>()},
         "langton":{"stats":langton.run(200),"snapshot":langton.snapshot(),"ants":langton.ants()},
         "random_walk":{"stats":walk.run(100),"positions":walk.positions()},
         "voter":{"stats":voter.run(30),"snapshot":voter.snapshot()},

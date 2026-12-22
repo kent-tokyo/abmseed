@@ -170,3 +170,10 @@ pub use percolation::{Percolation, PercolationStats};
 
 mod langton;
 pub use langton::{Ant, AntStats, LangtonsAnt};
+
+mod automaton;
+pub use automaton::{CellStats, CellularAutomaton};
+
+mod unbounded_ant;
+pub use abmseed::{BoundaryCondition, Cycle, Direction, Field2D, SparseGrid, Trajectory};
+pub use unbounded_ant::{UnboundedAnt, UnboundedAntStats};

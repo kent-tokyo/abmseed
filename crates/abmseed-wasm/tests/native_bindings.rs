@@ -471,3 +471,28 @@ fn langton_wrapper_matches_core() {
     assert!(w::LangtonsAnt::new(8, 8, "RL", Some(vec![1, 2, 260])).is_err());
     assert!(w::LangtonsAnt::new(4096, 4096, "RL", None).is_err());
 }
+
+#[test]
+fn automaton_and_unbounded_ant_wrappers_match_core() {
+    let mut life = w::CellularAutomaton::random(8, 8, 40, 3, None, None).unwrap();
+    let mut core =
+        m::CellularAutomaton::random(8, 8, "B3/S23", 40, m::BoundaryCondition::Periodic, 3)
+            .unwrap();
+    assert_eq!(life.step(4), m::json(&core.run(4)));
+    assert_eq!(life.observe(), m::json(&core.observe()));
+    assert_eq!(life.snapshot(), core.snapshot());
+    assert_eq!(json(&life.step_series(2)).as_array().unwrap().len(), 2);
+    let walls = Some("absorbing".into());
+    assert!(w::CellularAutomaton::new(3, 3, vec![0; 9], Some("B36/S23".into()), walls).is_ok());
+    assert!(w::CellularAutomaton::new(3, 3, vec![0; 9], None, Some("open".into())).is_err());
+
+    let mut ant = w::UnboundedAnt::new(None, None).unwrap();
+    let mut core = m::UnboundedAnt::new("RL", &[(0, 0, 0)]).unwrap();
+    assert_eq!(ant.step(30), m::json(&core.run(30)));
+    assert_eq!(ant.observe(), m::json(&core.observe()));
+    assert_eq!(json(&ant.step_series(1)).as_array().unwrap().len(), 1);
+    assert_eq!(ant.ants().len(), 3);
+    assert_eq!(ant.cells().len() % 3, 0);
+    assert!(w::UnboundedAnt::new(None, Some(vec![1])).is_err());
+    assert!(w::UnboundedAnt::new(None, Some(vec![0, 0, 260])).is_err());
+}

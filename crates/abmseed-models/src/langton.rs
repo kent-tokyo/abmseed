@@ -39,6 +39,24 @@ pub struct AntStats {
     pub colored_cells: u32,
 }
 
+/// Quarter turns clockwise for each letter of a rule.
+pub(crate) fn turns(rule: &str) -> Result<Vec<u8>, &'static str> {
+    let turns = rule
+        .bytes()
+        .map(|letter| match letter {
+            b'N' => Ok(0),
+            b'R' => Ok(1),
+            b'U' => Ok(2),
+            b'L' => Ok(3),
+            _ => Err("rule letters must be R, L, N or U"),
+        })
+        .collect::<Result<Vec<u8>, _>>()?;
+    if !(2..=MAX_COLORS).contains(&turns.len()) {
+        return Err("rule must have 2 to 16 letters");
+    }
+    Ok(turns)
+}
+
 impl LangtonsAnt {
     /// One ant in the middle of a blank grid, facing north.
     pub fn new(width: u32, height: u32, rule: &str) -> Result<Self, &'static str> {
@@ -63,19 +81,7 @@ impl LangtonsAnt {
         if grid.area() > MAX_CELLS {
             return Err("grid out of range");
         }
-        let turns = rule
-            .bytes()
-            .map(|letter| match letter {
-                b'N' => Ok(0),
-                b'R' => Ok(1),
-                b'U' => Ok(2),
-                b'L' => Ok(3),
-                _ => Err("rule letters must be R, L, N or U"),
-            })
-            .collect::<Result<Vec<u8>, _>>()?;
-        if !(2..=MAX_COLORS).contains(&turns.len()) {
-            return Err("rule must have 2 to 16 letters");
-        }
+        let turns = turns(rule)?;
         if ants.is_empty() || ants.len() > grid.area() as usize {
             return Err("ants must be between 1 and the number of cells");
         }

@@ -174,3 +174,100 @@ impl LangtonsAnt {
             .collect()
     }
 }
+
+/// Two-state cellular automaton with a rule such as "B3/S23".
+#[wasm_bindgen]
+pub struct CellularAutomaton(m::CellularAutomaton);
+stepping!(CellularAutomaton);
+#[wasm_bindgen]
+impl CellularAutomaton {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        cells: Vec<u8>,
+        rule: Option<String>,
+        boundary: Option<String>,
+    ) -> Result<CellularAutomaton, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        Ok(Self(m::CellularAutomaton::new(
+            width,
+            height,
+            rule.as_deref().unwrap_or("B3/S23"),
+            cells,
+            boundary_named(boundary)?,
+        )?))
+    }
+    /// Each cell is alive with probability `density` percent.
+    pub fn random(
+        width: u32,
+        height: u32,
+        density: u8,
+        seed: u64,
+        rule: Option<String>,
+        boundary: Option<String>,
+    ) -> Result<CellularAutomaton, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        Ok(Self(m::CellularAutomaton::random(
+            width,
+            height,
+            rule.as_deref().unwrap_or("B3/S23"),
+            density,
+            boundary_named(boundary)?,
+            seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+fn boundary_named(name: Option<String>) -> Result<m::BoundaryCondition, String> {
+    Ok(m::BoundaryCondition::from_name(
+        name.as_deref().unwrap_or("periodic"),
+    )?)
+}
+
+/// Langton's ant on the unbounded plane.
+#[wasm_bindgen]
+pub struct UnboundedAnt(m::UnboundedAnt);
+stepping!(UnboundedAnt);
+#[wasm_bindgen]
+impl UnboundedAnt {
+    /// `ants` are flat (x, y, heading) triples; one ant at the origin by default.
+    #[wasm_bindgen(constructor)]
+    pub fn new(rule: Option<String>, ants: Option<Vec<i32>>) -> Result<UnboundedAnt, String> {
+        let flat = ants.unwrap_or_else(|| vec![0, 0, 0]);
+        let (triples, rest) = flat.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("ants require x,y,heading triples".into());
+        }
+        let ants = triples
+            .iter()
+            .map(|&[x, y, heading]| {
+                let heading = u8::try_from(heading).map_err(|_| "invalid ant")?;
+                Ok::<_, &str>((i64::from(x), i64::from(y), heading))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self(m::UnboundedAnt::new(
+            rule.as_deref().unwrap_or("RL"),
+            &ants,
+        )?))
+    }
+    /// Colored cells as flat (x, y, color) triples in (x, y) order.
+    pub fn cells(&self) -> Vec<i64> {
+        self.0
+            .cells()
+            .iter()
+            .flat_map(|(x, y, c)| [x, y, i64::from(c)])
+            .collect()
+    }
+    /// Flat (x, y, heading) triples in ID order.
+    pub fn ants(&self) -> Vec<i64> {
+        self.0
+            .ants()
+            .into_iter()
+            .flat_map(|(x, y, h)| [x, y, i64::from(h)])
+            .collect()
+    }
+}
