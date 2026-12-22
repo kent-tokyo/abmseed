@@ -254,6 +254,19 @@ impl Flock {
             serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
         Ok(Self(m::Flock::from_checkpoint(checkpoint)?))
     }
+    /// Change the cohesion, alignment and separation weights.
+    pub fn set_weights(
+        &mut self,
+        cohesion: f64,
+        alignment: f64,
+        separation: f64,
+    ) -> Result<(), String> {
+        Ok(self.0.set_weights(m::FlockWeights {
+            cohesion,
+            alignment,
+            separation,
+        })?)
+    }
     pub fn neighbors(&self, id: usize) -> Result<Vec<u32>, String> {
         Ok(self
             .0
@@ -275,5 +288,6 @@ pub use crowd::Crowd;
 
 mod analytic;
 pub use analytic::{
-    CellularAutomaton, Ising, LangtonsAnt, Percolation, RandomWalk, UnboundedAnt, Voter,
+    AntForaging, CellularAutomaton, Ising, LangtonsAnt, Percolation, RandomWalk, Traffic,
+    UnboundedAnt, Voter,
 };

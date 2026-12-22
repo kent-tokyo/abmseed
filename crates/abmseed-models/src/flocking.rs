@@ -20,6 +20,28 @@ pub struct FlockConfig {
     pub dt: f64,
 }
 
+/// How strongly each rule pulls a boid's velocity.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FlockWeights {
+    pub cohesion: f64,
+    pub alignment: f64,
+    pub separation: f64,
+}
+impl Default for FlockWeights {
+    fn default() -> Self {
+        Self {
+            cohesion: 0.01,
+            alignment: 0.05,
+            separation: 0.1,
+        }
+    }
+}
+impl FlockWeights {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 /// Versioned state needed to resume a flock without changing agent IDs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FlockCheckpoint {
@@ -27,6 +49,9 @@ pub struct FlockCheckpoint {
     pub engine_version: String,
     pub config: FlockConfig,
     pub boids: Vec<Boid>,
+    /// Omitted when equal to the defaults, so older checkpoints still load.
+    #[serde(default, skip_serializing_if = "FlockWeights::is_default")]
+    pub weights: FlockWeights,
     /// Decimal representation retains all bits in JSON consumers.
     pub tick: String,
 }
@@ -34,6 +59,7 @@ pub struct FlockCheckpoint {
 pub struct Flock {
     config: FlockConfig,
     boids: Vec<Boid>,
+    weights: FlockWeights,
     tick: u64,
 }
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -50,6 +76,7 @@ impl Flock {
             engine_version: env!("CARGO_PKG_VERSION").into(),
             config: self.config,
             boids: self.boids.clone(),
+            weights: self.weights,
             tick: self.tick.to_string(),
         }
     }
@@ -59,6 +86,7 @@ impl Flock {
         crate::checkpoint::check_version(checkpoint.format_version, &checkpoint.engine_version)?;
         let tick = crate::checkpoint::parse_u64(&checkpoint.tick, "invalid checkpoint tick")?;
         let mut flock = Self::new(checkpoint.config, checkpoint.boids)?;
+        flock.set_weights(checkpoint.weights)?;
         flock.tick = tick;
         Ok(flock)
     }
@@ -99,8 +127,21 @@ impl Flock {
         Ok(Self {
             config,
             boids,
+            weights: FlockWeights::default(),
             tick: 0,
         })
+    }
+    /// Change the rule weights. Each must be finite and between 0 and 1000.
+    pub fn set_weights(&mut self, weights: FlockWeights) -> Result<(), &'static str> {
+        let values = [weights.cohesion, weights.alignment, weights.separation];
+        if values.iter().any(|w| !(0.0..=1000.0).contains(w)) {
+            return Err("invalid flock weights");
+        }
+        self.weights = weights;
+        Ok(())
+    }
+    pub fn weights(&self) -> FlockWeights {
+        self.weights
     }
     pub fn snapshot(&self) -> &[Boid] {
         &self.boids
@@ -161,6 +202,7 @@ impl Model for Flock {
     type Output = FlockStats;
     fn step(&mut self) {
         let c = self.config;
+        let w = self.weights;
         let bins = self.index();
         let mut next = Vec::with_capacity(self.boids.len());
         for (id, &b) in self.boids.iter().enumerate() {
@@ -182,13 +224,13 @@ impl Model for Flock {
             }
             let n = neighbors.len().max(1) as f64;
             let mut velocity_x = b.vx
-                + 0.01 * dx / n
-                + 0.05 * (vx / n - b.vx) * f64::from(!neighbors.is_empty())
-                + 0.1 * sx;
+                + w.cohesion * dx / n
+                + w.alignment * (vx / n - b.vx) * f64::from(!neighbors.is_empty())
+                + w.separation * sx;
             let mut velocity_y = b.vy
-                + 0.01 * dy / n
-                + 0.05 * (vy / n - b.vy) * f64::from(!neighbors.is_empty())
-                + 0.1 * sy;
+                + w.cohesion * dy / n
+                + w.alignment * (vy / n - b.vy) * f64::from(!neighbors.is_empty())
+                + w.separation * sy;
             let magnitude = velocity_x.hypot(velocity_y);
             if magnitude > c.speed {
                 velocity_x *= c.speed / magnitude;

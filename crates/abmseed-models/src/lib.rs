@@ -148,7 +148,7 @@ mod tests {
 }
 
 mod flocking;
-pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats};
+pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats, FlockWeights};
 
 mod experiment;
 pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
@@ -177,3 +177,9 @@ pub use automaton::{CellStats, CellularAutomaton};
 mod unbounded_ant;
 pub use abmseed::{BoundaryCondition, Cycle, Direction, Field2D, SparseGrid, Trajectory};
 pub use unbounded_ant::{UnboundedAnt, UnboundedAntStats};
+
+mod traffic;
+pub use traffic::{Traffic, TrafficStats};
+
+mod foraging;
+pub use foraging::{AntForaging, FoodSource, Forager, ForagingStats};

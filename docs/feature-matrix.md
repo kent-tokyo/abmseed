@@ -13,6 +13,7 @@ available in more than one place gives identical results for the same seed.
 | Langton's ant on the unbounded plane | `abmseed-models` | `UnboundedAnt` | same class |
 | Two-state cellular automata (Life and other `B/S` rules) | `abmseed-models` | `CellularAutomaton` | same class |
 | Headings, boundary conditions, sparse grid, scalar field, trajectory and cycle detection | `abmseed` | — | — |
+| Ant foraging with pheromone, Nagel-Schreckenberg traffic | `abmseed-models` | `AntForaging`, `Traffic` | same classes |
 | Exchange economy, posted-price market | `abmseed-models` | `Exchange`, `exchange`, `exchange_batch`, `Market`, `market` | `Exchange`, `exchange`, `Market`, `market` |
 | Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |

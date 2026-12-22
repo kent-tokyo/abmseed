@@ -180,6 +180,40 @@ fn ants(&self) -> Vec<(i64, i64, u8)> {
     self.0.ants()
 }});
 
+/// Nagel-Schreckenberg traffic on a ring road.
+#[pyclass(module = "abmseed")]
+pub(super) struct Traffic(m::Traffic);
+stepping!(Traffic {
+#[new]
+fn new(length: u32, cars: u32, max_speed: u32, slowdown: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Traffic::new(length, cars, max_speed, slowdown, seed))?))
+}
+fn positions(&self) -> Vec<u32> {
+    self.0.positions().to_vec()
+}
+fn speeds(&self) -> Vec<u32> {
+    self.0.speeds().to_vec()
+}});
+
+/// Ants carrying food to a nest along pheromone trails.
+#[pyclass(module = "abmseed")]
+pub(super) struct AntForaging(m::AntForaging);
+stepping!(AntForaging {
+#[new]
+fn new(width: u32, height: u32, ants: u32, evaporation: f64, diffusion: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::AntForaging::new(width, height, ants, evaporation, diffusion, seed))?))
+}
+fn food(&self) -> Vec<u32> {
+    self.0.food().to_vec()
+}
+fn pheromone(&self) -> Vec<f64> {
+    self.0.pheromone().to_vec()
+}
+/// (x, y, carrying) of every ant in ID order.
+fn ants(&self) -> Vec<(u32, u32, bool)> {
+    self.0.ants().iter().map(|a| (a.x, a.y, a.carrying)).collect()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
@@ -188,5 +222,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<LangtonsAnt>()?;
     module.add_class::<CellularAutomaton>()?;
     module.add_class::<UnboundedAnt>()?;
+    module.add_class::<Traffic>()?;
+    module.add_class::<AntForaging>()?;
     Ok(())
 }

@@ -271,3 +271,70 @@ impl UnboundedAnt {
             .collect()
     }
 }
+
+/// Nagel-Schreckenberg traffic on a ring road.
+#[wasm_bindgen]
+pub struct Traffic(m::Traffic);
+stepping!(Traffic);
+#[wasm_bindgen]
+impl Traffic {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        length: u32,
+        cars: u32,
+        max_speed: u32,
+        slowdown: u8,
+        seed: u64,
+    ) -> Result<Traffic, String> {
+        crate::fits(length.into())?;
+        Ok(Self(m::Traffic::new(
+            length, cars, max_speed, slowdown, seed,
+        )?))
+    }
+    pub fn positions(&self) -> Vec<u32> {
+        self.0.positions().to_vec()
+    }
+    pub fn speeds(&self) -> Vec<u32> {
+        self.0.speeds().to_vec()
+    }
+}
+
+/// Ants carrying food to a nest along pheromone trails.
+#[wasm_bindgen]
+pub struct AntForaging(m::AntForaging);
+stepping!(AntForaging);
+#[wasm_bindgen]
+impl AntForaging {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        ants: u32,
+        evaporation: f64,
+        diffusion: f64,
+        seed: u64,
+    ) -> Result<AntForaging, String> {
+        Ok(Self(m::AntForaging::new(
+            width,
+            height,
+            ants,
+            evaporation,
+            diffusion,
+            seed,
+        )?))
+    }
+    pub fn food(&self) -> Vec<u32> {
+        self.0.food().to_vec()
+    }
+    pub fn pheromone(&self) -> Vec<f64> {
+        self.0.pheromone().to_vec()
+    }
+    /// Flat (x, y, carrying) triples in ID order.
+    pub fn ants(&self) -> Vec<u32> {
+        self.0
+            .ants()
+            .iter()
+            .flat_map(|a| [a.x, a.y, u32::from(a.carrying)])
+            .collect()
+    }
+}

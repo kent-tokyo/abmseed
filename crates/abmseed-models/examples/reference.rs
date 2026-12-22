@@ -35,8 +35,8 @@ fn main() {
 /// Small runs of the analytically tractable models, shared by Python and Wasm checks.
 fn analytic() -> serde_json::Value {
     use abmseed_models::{
-        Ant, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation, RandomWalk,
-        UnboundedAnt, Voter,
+        Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
+        RandomWalk, Traffic, UnboundedAnt, Voter,
     };
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
@@ -47,7 +47,11 @@ fn analytic() -> serde_json::Value {
     let mut life =
         CellularAutomaton::random(12, 9, "B3/S23", 40, BoundaryCondition::Reflective, 17).unwrap();
     let mut unbounded = UnboundedAnt::new("RL", &[(0, 0, 0), (3, -2, 1)]).unwrap();
+    let mut traffic = Traffic::new(60, 18, 5, 25, 17).unwrap();
+    let mut colony = AntForaging::new(24, 20, 30, 0.02, 0.1, 17).unwrap();
     json!({
+        "traffic":{"stats":traffic.run(100),"positions":traffic.positions(),"speeds":traffic.speeds()},
+        "foraging":{"stats":colony.run(200),"food":colony.food(),"pheromone":colony.pheromone()},
         "life":{"stats":life.run(20),"snapshot":life.snapshot()},
         "unbounded_ant":{"stats":unbounded.run(300),"ants":unbounded.ants(),
             "cells":unbounded.cells().iter().collect::<Vec<_>>()},

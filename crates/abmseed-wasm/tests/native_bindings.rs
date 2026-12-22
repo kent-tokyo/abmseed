@@ -496,3 +496,29 @@ fn automaton_and_unbounded_ant_wrappers_match_core() {
     assert!(w::UnboundedAnt::new(None, Some(vec![1])).is_err());
     assert!(w::UnboundedAnt::new(None, Some(vec![0, 0, 260])).is_err());
 }
+
+#[test]
+fn traffic_and_foraging_wrappers_match_core() {
+    let mut road = w::Traffic::new(50, 10, 5, 20, 3).unwrap();
+    let mut core = m::Traffic::new(50, 10, 5, 20, 3).unwrap();
+    assert_eq!(road.step(20), m::json(&core.run(20)));
+    assert_eq!(road.observe(), m::json(&core.observe()));
+    assert_eq!(road.positions(), core.positions());
+    assert_eq!(road.speeds(), core.speeds());
+    assert_eq!(json(&road.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Traffic::new(5, 6, 5, 20, 3).is_err());
+
+    let mut colony = w::AntForaging::new(20, 20, 10, 0.1, 0.1, 3).unwrap();
+    let mut core = m::AntForaging::new(20, 20, 10, 0.1, 0.1, 3).unwrap();
+    assert_eq!(colony.step(20), m::json(&core.run(20)));
+    assert_eq!(colony.observe(), m::json(&core.observe()));
+    assert_eq!(colony.food(), core.food());
+    assert_eq!(colony.pheromone(), core.pheromone());
+    assert_eq!(colony.ants().len(), 30);
+    assert_eq!(json(&colony.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::AntForaging::new(2, 2, 10, 0.1, 0.1, 3).is_err());
+
+    let mut flock = w::Flock::new(10., 10., 2., 1., 1., 0.1, vec![1., 1., 0.5, 0.]).unwrap();
+    flock.set_weights(0.0, 0.0, 0.0).unwrap();
+    assert!(flock.set_weights(-1.0, 0.0, 0.0).is_err());
+}

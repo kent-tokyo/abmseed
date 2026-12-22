@@ -330,6 +330,15 @@ unbounded = a.UnboundedAnt("RL", [(0, 0, 0), (3, -2, 1)])
 assert unbounded.step(300) == analytic["unbounded_ant"]["stats"]
 assert [list(t) for t in unbounded.ants()] == analytic["unbounded_ant"]["ants"]
 assert [list(t) for t in unbounded.cells()] == analytic["unbounded_ant"]["cells"]
+traffic = a.Traffic(60, 18, 5, 25, 17)
+assert traffic.step(100) == analytic["traffic"]["stats"]
+assert traffic.positions() == analytic["traffic"]["positions"]
+assert traffic.speeds() == analytic["traffic"]["speeds"]
+colony = a.AntForaging(24, 20, 30, 0.02, 0.1, 17)
+assert colony.step(200) == analytic["foraging"]["stats"]
+assert colony.food() == analytic["foraging"]["food"]
+assert colony.pheromone() == analytic["foraging"]["pheromone"]
+assert len(colony.ants()) == 30
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()

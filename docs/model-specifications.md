@@ -249,6 +249,31 @@ $$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
 
 `Field2D` の拡散は各セルが値の $1 - r$ を残し、$r/4$ を上下左右へ渡す。`absorbing` 以外の境界では総量が保存し、蒸発は全体を $1 - e$ 倍する。`Trajectory::cycle` は記録した移動の末尾が3回以上くり返す最短の周期を返す。記録した範囲の性質であり、その後も続くことの証明ではない。
 
+## Traffic 交通流（Nagel–Schreckenberg）
+
+**前提**　長さ $L$ の環状1車線、車 $N \le L$ 台、最高速度 $v_{\max}$、減速確率 $p$（整数パーセント）。初期位置は系列115で重ならないように選び、速度は0。
+
+**更新（同期）**　各車は前の車との空きセル数 $g$ に対し $v \leftarrow \min(v + 1, v_{\max}, g)$、次に $v > 0$ なら確率 $p$（系列15）で $v - 1$、そして $x \leftarrow (x + v) \bmod L$。
+
+| 性質 | 試験（`traffic_foraging.rs`） |
+| --- | --- |
+| 2,000件の生成ケースで、道路の占有配列から空きを数える参照遷移と一致し、車は重ならない | `traffic_matches_cell_by_cell_reference` |
+| $p = 0$ の定常流量は $\min(\rho v_{\max}, 1 - \rho)$ | `deterministic_traffic_reaches_the_theoretical_flow` |
+
+## AntForaging アリの採餌
+
+**前提**　閉じた格子の中央に巣、周囲に餌。アリは位置、8方向の向き、餌を持つかどうかを持つ。
+
+**更新（逐次）**　ID 順に1匹ずつ動く。餌を持つアリは今のセルにフェロモンを1置き、巣に最も近い隣へ進む。探索中のアリは前方・左前・右前のうちフェロモンが最大のセルへ進む（同じ値なら系列116で選び、10%の確率（系列16）で3方向から無作為に選ぶ）。餌のセルに着くと1単位を持って反転し、巣に着くと置いて反転する。全員が動いた後、フェロモンを蒸発させてから4近傍へ拡散する（境界は鏡映）。
+
+| 性質 | 試験（`traffic_foraging.rs`） |
+| --- | --- |
+| 残りの餌 + 運搬中 + 納品数が常に初期の餌の量に等しい。同じ seed で同じ軌跡 | `foraging_conserves_food_and_delivers_it` |
+
+## Flock の係数
+
+結合・整列・分離の係数は `set_weights` で変えられる。既定値は 0.01、0.05、0.1 で、上の更新式と同じ結果になる（`flock_weights_default_to_the_previous_behavior`）。
+
 ## 形式証明
 
 Exchange の総資産保存と非負性、Schelling の整数判定と有理数の定義の同値性・人口保存・移動先の一意性、Market の在庫保存は Lean 4 で証明した（`sorry` なし、標準公理のみ）。定理と Rust 実装・試験の対応、モデル化の方針、証明していない範囲は [formal/README.md](../formal/README.md) にまとめた。

@@ -340,6 +340,14 @@ impl Flock {
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         Ok(Self(value(m::Flock::from_checkpoint(checkpoint))?))
     }
+    /// Change the cohesion, alignment and separation weights.
+    fn set_weights(&mut self, cohesion: f64, alignment: f64, separation: f64) -> PyResult<()> {
+        value(self.0.set_weights(m::FlockWeights {
+            cohesion,
+            alignment,
+            separation,
+        }))
+    }
     fn neighbors(&self, id: usize) -> PyResult<Vec<usize>> {
         self.0
             .neighbors(id)
