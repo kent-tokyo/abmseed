@@ -8,40 +8,14 @@ import csv
 import hashlib
 import io
 import math
-import re
 import struct
 
 from .digest import canonical, verify, wrap
+from .input_checks import bounded_number as _number, canonical_seed as _seed, integer as _integer
 
 _MAX_STEPS = 100_000
 _MAX_BATCH_STEPS = 500_000
 _U64 = 2**64 - 1
-
-
-def _integer(value, low, high, label):
-    if type(value) is not int or not low <= value <= high:
-        raise ValueError(f'invalid {label}')
-    return value
-
-
-def _number(value, low, high, label):
-    if type(value) not in (int, float):
-        raise ValueError(f'invalid {label}')
-    try:
-        number = float(value)
-    except OverflowError:
-        raise ValueError(f'invalid {label}') from None
-    if not math.isfinite(number) or not low <= number <= high:
-        raise ValueError(f'invalid {label}')
-    return number
-
-
-def _seed(value):
-    if type(value) is int:
-        return str(_integer(value, 0, _U64, 'seed'))
-    if not isinstance(value, str) or not re.fullmatch(r'0|[1-9][0-9]{0,19}', value):
-        raise ValueError('invalid seed')
-    return str(_integer(int(value), 0, _U64, 'seed'))
 
 
 def model(population, payoff, intensity=1, mutation=0):

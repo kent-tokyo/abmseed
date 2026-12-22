@@ -10,18 +10,13 @@ import math
 import re
 
 from .digest import canonical, verify, wrap
+from .input_checks import canonical_seed as _seed, integer as _integer
 
 _U64 = 2**64 - 1
 _LIMIT = 1e100
 _MAX_SEEDS = 5000
 _MAX_LOOKS = 1000
 _MAX_ADVANCE = 1000
-
-
-def _integer(value, minimum, maximum, label):
-    if type(value) is not int or not minimum <= value <= maximum:
-        raise ValueError(f'invalid {label}')
-    return value
 
 
 def _number(value, label):
@@ -34,14 +29,6 @@ def _number(value, label):
     if not math.isfinite(x) or abs(x) > _LIMIT or (type(value) is int and int(x) != value):
         raise ValueError(f'invalid {label}')
     return x
-
-
-def _seed(value):
-    if type(value) is int:
-        return str(_integer(value, 0, _U64, 'seed'))
-    if not isinstance(value, str) or not re.fullmatch(r'0|[1-9][0-9]{0,19}', value):
-        raise ValueError('invalid seed')
-    return str(_integer(int(value), 0, _U64, 'seed'))
 
 
 def _looks(plan):
