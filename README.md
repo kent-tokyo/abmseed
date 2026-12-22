@@ -146,6 +146,8 @@ Seeds are `BigInt` values and grids are `Uint8Array` values. The WebAssembly bui
 
 See [the JavaScript majority-grid example](examples/web/majority_grid.mjs) for a custom model on a periodic grid.
 
+`target/demo/gallery/` is the Model Gallery: Langton's ant, Boids, Schelling, ant foraging, traffic jams and the Game of Life with adjustable parameters. It is published at <https://kent-tokyo.github.io/abmseed/gallery/>.
+
 ## Verification and project status
 
 ```sh

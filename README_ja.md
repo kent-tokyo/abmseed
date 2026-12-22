@@ -130,6 +130,8 @@ seedはBigInt、盤面はUint8Arrayです。初版のWasmは単一スレッド�
 
 JavaScriptで周期格子を使う独自モデルの例は `examples/web/majority_grid.mjs` にあります。
 
+`target/demo/gallery/` は Model Gallery です。ラングトンのアリ、Boids、分居モデル、アリの採餌、交通渋滞、ライフゲームを、条件を変えながら試せます。<https://kent-tokyo.github.io/abmseed/gallery/> で公開しています。
+
 ## 検証と現状
 
 ```sh
