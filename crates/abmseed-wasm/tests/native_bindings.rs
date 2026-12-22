@@ -456,3 +456,98 @@ fn analytic_wrappers_match_core() {
     assert_eq!(percolation.labels(), m::json(&core.labels()));
     assert!(w::Percolation::new(0, 5, 6).is_err());
 }
+
+#[test]
+fn langton_wrapper_matches_core() {
+    let mut ant = w::LangtonsAnt::new(16, 16, "RL", None).unwrap();
+    let mut core = m::LangtonsAnt::new(16, 16, "RL").unwrap();
+    assert_eq!(ant.step(50), m::json(&core.run(50)));
+    assert_eq!(ant.observe(), m::json(&core.observe()));
+    assert_eq!(ant.snapshot(), core.snapshot());
+    assert_eq!(json(&ant.step_series(3)).as_array().unwrap().len(), 3);
+    let pair = w::LangtonsAnt::new(8, 8, "RLN", Some(vec![1, 2, 3, 4, 5, 0])).unwrap();
+    assert_eq!(pair.ants(), [1, 2, 3, 4, 5, 0]);
+    assert!(w::LangtonsAnt::new(8, 8, "RL", Some(vec![1, 2])).is_err());
+    assert!(w::LangtonsAnt::new(8, 8, "RL", Some(vec![1, 2, 260])).is_err());
+    assert!(w::LangtonsAnt::new(4096, 4096, "RL", None).is_err());
+}
+
+#[test]
+fn automaton_and_unbounded_ant_wrappers_match_core() {
+    let mut life = w::CellularAutomaton::random(8, 8, 40, 3, None, None).unwrap();
+    let mut core =
+        m::CellularAutomaton::random(8, 8, "B3/S23", 40, m::BoundaryCondition::Periodic, 3)
+            .unwrap();
+    assert_eq!(life.step(4), m::json(&core.run(4)));
+    assert_eq!(life.observe(), m::json(&core.observe()));
+    assert_eq!(life.snapshot(), core.snapshot());
+    assert_eq!(json(&life.step_series(2)).as_array().unwrap().len(), 2);
+    let walls = Some("absorbing".into());
+    assert!(w::CellularAutomaton::new(3, 3, vec![0; 9], Some("B36/S23".into()), walls).is_ok());
+    assert!(w::CellularAutomaton::new(3, 3, vec![0; 9], None, Some("open".into())).is_err());
+
+    let mut ant = w::UnboundedAnt::new(None, None).unwrap();
+    let mut core = m::UnboundedAnt::new("RL", &[(0, 0, 0)]).unwrap();
+    assert_eq!(ant.step(30), m::json(&core.run(30)));
+    assert_eq!(ant.observe(), m::json(&core.observe()));
+    assert_eq!(json(&ant.step_series(1)).as_array().unwrap().len(), 1);
+    assert_eq!(ant.ants().len(), 3);
+    assert_eq!(ant.cells().len() % 3, 0);
+    assert!(w::UnboundedAnt::new(None, Some(vec![1])).is_err());
+    assert!(w::UnboundedAnt::new(None, Some(vec![0, 0, 260])).is_err());
+}
+
+#[test]
+fn traffic_and_foraging_wrappers_match_core() {
+    let mut road = w::Traffic::new(50, 10, 5, 20, 3).unwrap();
+    let mut core = m::Traffic::new(50, 10, 5, 20, 3).unwrap();
+    assert_eq!(road.step(20), m::json(&core.run(20)));
+    assert_eq!(road.observe(), m::json(&core.observe()));
+    assert_eq!(road.positions(), core.positions());
+    assert_eq!(road.speeds(), core.speeds());
+    assert_eq!(json(&road.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Traffic::new(5, 6, 5, 20, 3).is_err());
+
+    let mut colony = w::AntForaging::new(20, 20, 10, 0.1, 0.1, 3).unwrap();
+    let mut core = m::AntForaging::new(20, 20, 10, 0.1, 0.1, 3).unwrap();
+    assert_eq!(colony.step(20), m::json(&core.run(20)));
+    assert_eq!(colony.observe(), m::json(&core.observe()));
+    assert_eq!(colony.food(), core.food());
+    assert_eq!(colony.pheromone(), core.pheromone());
+    assert_eq!(colony.ants().len(), 30);
+    assert_eq!(json(&colony.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::AntForaging::new(2, 2, 10, 0.1, 0.1, 3).is_err());
+
+    let mut flock = w::Flock::new(10., 10., 2., 1., 1., 0.1, vec![1., 1., 0.5, 0.]).unwrap();
+    flock.set_weights(0.0, 0.0, 0.0).unwrap();
+    assert!(flock.set_weights(-1.0, 0.0, 0.0).is_err());
+}
+
+#[test]
+fn economy_and_game_wrappers_match_core() {
+    let mut town = w::Sugarscape::new(12, 12, 30, 10, 80, 3).unwrap();
+    let mut core = m::Sugarscape::new(12, 12, 30, 10, 80, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.sugar(), core.sugar());
+    assert_eq!(town.agents().len(), core.agents().len() * 2);
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Sugarscape::new(2, 2, 1, 0, 0, 0).is_err());
+
+    let mut game = w::MinorityGame::new(11, 2, 2, 3).unwrap();
+    let mut core = m::MinorityGame::new(11, 2, 2, 3).unwrap();
+    assert_eq!(game.step(10), m::json(&core.run(10)));
+    assert_eq!(game.observe(), m::json(&core.observe()));
+    assert_eq!(game.wins(), core.wins());
+    assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::MinorityGame::new(10, 2, 2, 3).is_err());
+
+    let payoffs = vec![-2, 2, 0, 1];
+    let mut game = w::EvolutionaryGame::new(100, 50, payoffs, 0.01, 3).unwrap();
+    let mut core = m::EvolutionaryGame::new(100, 50, [-2, 2, 0, 1], 0.01, 3).unwrap();
+    assert_eq!(game.step(10), m::json(&core.run(10)));
+    assert_eq!(game.observe(), m::json(&core.observe()));
+    assert_eq!(game.snapshot(), core.snapshot());
+    assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::EvolutionaryGame::new(100, 50, vec![1], 0.0, 3).is_err());
+}

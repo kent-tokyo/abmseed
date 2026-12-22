@@ -70,6 +70,34 @@ def verify_housing(browser_type, url, *, offline=False):
         assert not external, external
 
 
+def verify_gallery(browser_type, url):
+    with browser_type.launch() as browser:
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        clock = page.locator("#clock")
+        buttons = page.locator("#models button")
+        expect(buttons).to_have_count(9)
+        for index in range(9):
+            buttons.nth(index).click()
+            expect(clock).to_have_text("0")
+            expect(page.locator("#stats")).not_to_be_empty()
+            page.get_by_role("button", name="1ステップ").click()
+            expect(clock).to_have_text("1")
+            page.get_by_role("button", name="再生").click()
+            page.wait_for_function("Number(document.querySelector('#clock').textContent) > 1")
+            page.get_by_role("button", name="一時停止").click()
+            page.get_by_role("button", name="初期化").click()
+            expect(clock).to_have_text("0")
+            expect(page.locator("#error")).to_be_empty()
+        buttons.first.click()
+        page.locator("#p-rule").fill("RX")
+        page.locator("#p-rule").dispatch_event("change")
+        expect(page.locator("#error")).not_to_be_empty()
+        assert not errors, errors
+
+
 if __name__ == "__main__":
     directory = Path("target/demo").resolve(strict=True)
     with ThreadingHTTPServer(
@@ -90,6 +118,7 @@ if __name__ == "__main__":
                         verify_demo(engine, url)
                         verify_demo(engine, bundle.as_uri(), offline=True)
                         verify_housing(engine, url + "housing/")
+                        verify_gallery(engine, url + "gallery/")
                         verify_housing(engine, housing.as_uri(), offline=True)
         finally:
             server.shutdown()

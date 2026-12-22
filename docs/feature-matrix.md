@@ -9,6 +9,12 @@ available in more than one place gives identical results for the same seed.
 | Deterministic random draws (`draw`, `sample`, batches) | `abmseed-core` | `random_draw`, `random_draws`, `random_sample`, `random_samples` | same names |
 | Schelling, Flock, Crowd | `abmseed-models` | `Schelling`, `Flock`, `Crowd` | same classes |
 | Voter, Ising, RandomWalk, Percolation | `abmseed-models` | `Voter`, `Ising`, `RandomWalk`, `Percolation` | same classes |
+| Langton's ant (multiple ants, `RL`-style rules) | `abmseed-models` | `LangtonsAnt` | same class |
+| Langton's ant on the unbounded plane | `abmseed-models` | `UnboundedAnt` | same class |
+| Two-state cellular automata (Life and other `B/S` rules) | `abmseed-models` | `CellularAutomaton` | same class |
+| Headings, boundary conditions, sparse grid, scalar field, trajectory and cycle detection | `abmseed` | — | — |
+| Ant foraging with pheromone, Nagel-Schreckenberg traffic | `abmseed-models` | `AntForaging`, `Traffic` | same classes |
+| Sugarscape with tax, Minority Game, evolutionary two-strategy game | `abmseed-models` | `Sugarscape`, `MinorityGame`, `EvolutionaryGame` | same classes |
 | Exchange economy, posted-price market | `abmseed-models` | `Exchange`, `exchange`, `exchange_batch`, `Market`, `market` | `Exchange`, `exchange`, `Market`, `market` |
 | Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |

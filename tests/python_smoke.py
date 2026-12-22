@@ -317,7 +317,39 @@ assert len(percolation.step_series(25)) == 25
 assert percolation.observe() == analytic["percolation"]["stats"]
 assert list(percolation.snapshot()) == analytic["percolation"]["snapshot"]
 assert percolation.labels() == analytic["percolation"]["labels"]
-for bad in (lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
+langton = a.LangtonsAnt(12, 9, "RLLR", [(3, 4, 0), (7, 2, 1)])
+assert langton.step(200) == analytic["langton"]["stats"]
+assert list(langton.snapshot()) == analytic["langton"]["snapshot"]
+assert [list(t) for t in langton.ants()] == [[t["x"], t["y"], t["heading"]] for t in analytic["langton"]["ants"]]
+assert a.LangtonsAnt(5, 5).ants() == [(2, 2, 0)]
+life = a.CellularAutomaton.random(12, 9, 40, 17, boundary="reflective")
+assert life.step(20) == analytic["life"]["stats"]
+assert list(life.snapshot()) == analytic["life"]["snapshot"]
+assert a.CellularAutomaton(3, 3, [0] * 9).step(1)["live"] == 0
+unbounded = a.UnboundedAnt("RL", [(0, 0, 0), (3, -2, 1)])
+assert unbounded.step(300) == analytic["unbounded_ant"]["stats"]
+assert [list(t) for t in unbounded.ants()] == analytic["unbounded_ant"]["ants"]
+assert [list(t) for t in unbounded.cells()] == analytic["unbounded_ant"]["cells"]
+traffic = a.Traffic(60, 18, 5, 25, 17)
+assert traffic.step(100) == analytic["traffic"]["stats"]
+assert traffic.positions() == analytic["traffic"]["positions"]
+assert traffic.speeds() == analytic["traffic"]["speeds"]
+colony = a.AntForaging(24, 20, 30, 0.02, 0.1, 17)
+assert colony.step(200) == analytic["foraging"]["stats"]
+assert colony.food() == analytic["foraging"]["food"]
+assert colony.pheromone() == analytic["foraging"]["pheromone"]
+assert len(colony.ants()) == 30
+town = a.Sugarscape(16, 14, 60, 10, 80, 17)
+assert town.step(50) == analytic["sugarscape"]["stats"]
+assert town.sugar() == analytic["sugarscape"]["sugar"]
+assert [list(t) for t in town.agents()] == analytic["sugarscape"]["agents"]
+minority = a.MinorityGame(31, 3, 2, 17)
+assert minority.step(80) == analytic["minority"]["stats"]
+assert minority.wins() == analytic["minority"]["wins"]
+evolution = a.EvolutionaryGame(200, 100, [-2, 2, 0, 1], 0.01, 17)
+assert evolution.step(60) == analytic["evolution"]["stats"]
+assert list(evolution.snapshot()) == analytic["evolution"]["snapshot"]
+for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()
     except ValueError:

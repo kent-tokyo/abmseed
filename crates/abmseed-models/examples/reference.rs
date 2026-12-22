@@ -34,12 +34,36 @@ fn main() {
 
 /// Small runs of the analytically tractable models, shared by Python and Wasm checks.
 fn analytic() -> serde_json::Value {
-    use abmseed_models::{Ising, Percolation, RandomWalk, Voter};
+    use abmseed_models::{
+        Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
+        RandomWalk, Traffic, UnboundedAnt, Voter,
+    };
+    use abmseed_models::{EvolutionaryGame, MinorityGame, Sugarscape};
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
     let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
     let mut percolation = Percolation::new(8, 6, 17).unwrap();
+    let ants = [(3, 4, 0), (7, 2, 1)].map(|(x, y, heading)| Ant { x, y, heading });
+    let mut langton = LangtonsAnt::with_ants(12, 9, "RLLR", ants.into()).unwrap();
+    let mut life =
+        CellularAutomaton::random(12, 9, "B3/S23", 40, BoundaryCondition::Reflective, 17).unwrap();
+    let mut unbounded = UnboundedAnt::new("RL", &[(0, 0, 0), (3, -2, 1)]).unwrap();
+    let mut traffic = Traffic::new(60, 18, 5, 25, 17).unwrap();
+    let mut colony = AntForaging::new(24, 20, 30, 0.02, 0.1, 17).unwrap();
+    let mut town = Sugarscape::new(16, 14, 60, 10, 80, 17).unwrap();
+    let mut minority = MinorityGame::new(31, 3, 2, 17).unwrap();
+    let mut evolution = EvolutionaryGame::new(200, 100, [-2, 2, 0, 1], 0.01, 17).unwrap();
     json!({
+        "sugarscape":{"stats":town.run(50),"sugar":town.sugar(),
+            "agents":town.agents().iter().map(|a| (a.cell, a.wealth)).collect::<Vec<_>>()},
+        "minority":{"stats":minority.run(80),"wins":minority.wins()},
+        "evolution":{"stats":evolution.run(60),"snapshot":evolution.snapshot()},
+        "traffic":{"stats":traffic.run(100),"positions":traffic.positions(),"speeds":traffic.speeds()},
+        "foraging":{"stats":colony.run(200),"food":colony.food(),"pheromone":colony.pheromone()},
+        "life":{"stats":life.run(20),"snapshot":life.snapshot()},
+        "unbounded_ant":{"stats":unbounded.run(300),"ants":unbounded.ants(),
+            "cells":unbounded.cells().iter().collect::<Vec<_>>()},
+        "langton":{"stats":langton.run(200),"snapshot":langton.snapshot(),"ants":langton.ants()},
         "random_walk":{"stats":walk.run(100),"positions":walk.positions()},
         "voter":{"stats":voter.run(30),"snapshot":voter.snapshot()},
         "ising":{"stats":ising.run(50),"snapshot":ising.snapshot()},

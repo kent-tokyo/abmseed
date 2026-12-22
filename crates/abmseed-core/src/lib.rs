@@ -2,8 +2,10 @@
 #![forbid(unsafe_code)]
 use std::collections::BTreeMap;
 mod graph;
+mod lattice;
 mod traversal;
 pub use graph::Graph;
+pub use lattice::{BoundaryCondition, Cycle, Direction, Field2D, SparseGrid, Trajectory};
 mod directed_graph;
 pub use directed_graph::DirectedGraph;
 mod space;

@@ -110,10 +110,162 @@ fn labels(&self) -> Vec<Option<u32>> {
     self.0.labels()
 }});
 
+/// Langton's ant on a periodic grid. Ants are (x, y, heading) tuples.
+#[pyclass(module = "abmseed")]
+pub(super) struct LangtonsAnt(m::LangtonsAnt);
+stepping!(LangtonsAnt {
+#[new]
+#[pyo3(signature = (width, height, rule="RL", ants=None))]
+fn new(width: u32, height: u32, rule: &str, ants: Option<Vec<(u32, u32, u8)>>) -> PyResult<Self> {
+    let model = match ants {
+        None => m::LangtonsAnt::new(width, height, rule),
+        Some(ants) => m::LangtonsAnt::with_ants(
+            width,
+            height,
+            rule,
+            ants.into_iter()
+                .map(|(x, y, heading)| m::Ant { x, y, heading })
+                .collect(),
+        ),
+    };
+    Ok(Self(value(model)?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}
+/// Current (x, y, heading) of every ant in ID order.
+fn ants(&self) -> Vec<(u32, u32, u8)> {
+    self.0.ants().iter().map(|a| (a.x, a.y, a.heading)).collect()
+}});
+
+fn boundary(name: &str) -> PyResult<m::BoundaryCondition> {
+    value(m::BoundaryCondition::from_name(name))
+}
+
+/// Two-state cellular automaton with a rule such as "B3/S23".
+#[pyclass(module = "abmseed")]
+pub(super) struct CellularAutomaton(m::CellularAutomaton);
+stepping!(CellularAutomaton {
+#[new]
+#[pyo3(signature = (width, height, cells, rule="B3/S23", boundary="periodic"))]
+fn new(width: u32, height: u32, cells: Vec<u8>, rule: &str, boundary: &str) -> PyResult<Self> {
+    let boundary = self::boundary(boundary)?;
+    Ok(Self(value(m::CellularAutomaton::new(width, height, rule, cells, boundary))?))
+}
+#[staticmethod]
+#[pyo3(signature = (width, height, density, seed, rule="B3/S23", boundary="periodic"))]
+fn random(width: u32, height: u32, density: u8, seed: u64, rule: &str, boundary: &str) -> PyResult<Self> {
+    let boundary = self::boundary(boundary)?;
+    Ok(Self(value(m::CellularAutomaton::random(width, height, rule, density, boundary, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
+/// Langton's ant on the unbounded plane.
+#[pyclass(module = "abmseed")]
+pub(super) struct UnboundedAnt(m::UnboundedAnt);
+stepping!(UnboundedAnt {
+#[new]
+#[pyo3(signature = (rule="RL", ants=None))]
+fn new(rule: &str, ants: Option<Vec<(i64, i64, u8)>>) -> PyResult<Self> {
+    let ants = ants.unwrap_or_else(|| vec![(0, 0, 0)]);
+    Ok(Self(value(m::UnboundedAnt::new(rule, &ants))?))
+}
+/// Colored cells as (x, y, color) in (x, y) order.
+fn cells(&self) -> Vec<(i64, i64, u8)> {
+    self.0.cells().iter().collect()
+}
+fn ants(&self) -> Vec<(i64, i64, u8)> {
+    self.0.ants()
+}});
+
+/// Nagel-Schreckenberg traffic on a ring road.
+#[pyclass(module = "abmseed")]
+pub(super) struct Traffic(m::Traffic);
+stepping!(Traffic {
+#[new]
+fn new(length: u32, cars: u32, max_speed: u32, slowdown: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Traffic::new(length, cars, max_speed, slowdown, seed))?))
+}
+fn positions(&self) -> Vec<u32> {
+    self.0.positions().to_vec()
+}
+fn speeds(&self) -> Vec<u32> {
+    self.0.speeds().to_vec()
+}});
+
+/// Ants carrying food to a nest along pheromone trails.
+#[pyclass(module = "abmseed")]
+pub(super) struct AntForaging(m::AntForaging);
+stepping!(AntForaging {
+#[new]
+fn new(width: u32, height: u32, ants: u32, evaporation: f64, diffusion: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::AntForaging::new(width, height, ants, evaporation, diffusion, seed))?))
+}
+fn food(&self) -> Vec<u32> {
+    self.0.food().to_vec()
+}
+fn pheromone(&self) -> Vec<f64> {
+    self.0.pheromone().to_vec()
+}
+/// (x, y, carrying) of every ant in ID order.
+fn ants(&self) -> Vec<(u32, u32, bool)> {
+    self.0.ants().iter().map(|a| (a.x, a.y, a.carrying)).collect()
+}});
+
+/// Sugarscape with a wealth tax and redistribution.
+#[pyclass(module = "abmseed")]
+pub(super) struct Sugarscape(m::Sugarscape);
+stepping!(Sugarscape {
+#[new]
+fn new(width: u32, height: u32, agents: u32, tax: u8, redistribution: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Sugarscape::new(width, height, agents, tax, redistribution, seed))?))
+}
+fn sugar(&self) -> Vec<u32> {
+    self.0.sugar().to_vec()
+}
+/// (cell, wealth) of every living agent.
+fn agents(&self) -> Vec<(u32, u64)> {
+    self.0.agents().iter().map(|a| (a.cell, a.wealth)).collect()
+}});
+
+/// The Minority Game.
+#[pyclass(module = "abmseed")]
+pub(super) struct MinorityGame(m::MinorityGame);
+stepping!(MinorityGame {
+#[new]
+fn new(agents: u32, memory: u32, strategies: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::MinorityGame::new(agents, memory, strategies, seed))?))
+}
+fn wins(&self) -> Vec<u64> {
+    self.0.wins().to_vec()
+}});
+
+/// Imitation with mutation in a symmetric two-strategy game.
+#[pyclass(module = "abmseed")]
+pub(super) struct EvolutionaryGame(m::EvolutionaryGame);
+stepping!(EvolutionaryGame {
+#[new]
+fn new(population: u32, initial: u32, payoffs: [i32; 4], mutation: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::EvolutionaryGame::new(population, initial, payoffs, mutation, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
     module.add_class::<Ising>()?;
     module.add_class::<Percolation>()?;
+    module.add_class::<LangtonsAnt>()?;
+    module.add_class::<CellularAutomaton>()?;
+    module.add_class::<UnboundedAnt>()?;
+    module.add_class::<Traffic>()?;
+    module.add_class::<AntForaging>()?;
+    module.add_class::<Sugarscape>()?;
+    module.add_class::<MinorityGame>()?;
+    module.add_class::<EvolutionaryGame>()?;
     Ok(())
 }

@@ -148,7 +148,7 @@ mod tests {
 }
 
 mod flocking;
-pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats};
+pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats, FlockWeights};
 
 mod experiment;
 pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
@@ -167,3 +167,28 @@ pub use ising::{Ising, IsingStats, heat_bath_up, unit_interval};
 
 mod percolation;
 pub use percolation::{Percolation, PercolationStats};
+
+mod langton;
+pub use langton::{Ant, AntStats, LangtonsAnt};
+
+mod automaton;
+pub use automaton::{CellStats, CellularAutomaton};
+
+mod unbounded_ant;
+pub use abmseed::{BoundaryCondition, Cycle, Direction, Field2D, SparseGrid, Trajectory};
+pub use unbounded_ant::{UnboundedAnt, UnboundedAntStats};
+
+mod traffic;
+pub use traffic::{Traffic, TrafficStats};
+
+mod foraging;
+pub use foraging::{AntForaging, FoodSource, Forager, ForagingStats};
+
+mod sugarscape;
+pub use sugarscape::{Citizen, SugarStats, Sugarscape};
+
+mod minority;
+pub use minority::{MinorityGame, MinorityStats};
+
+mod evolution;
+pub use evolution::{EvolutionStats, EvolutionaryGame};

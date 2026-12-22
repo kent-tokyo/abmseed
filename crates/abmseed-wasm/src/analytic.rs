@@ -130,3 +130,295 @@ impl Percolation {
         m::json(&self.0.labels())
     }
 }
+
+/// Langton's ant on a periodic grid. Ants are flat (x, y, heading) triples.
+#[wasm_bindgen]
+pub struct LangtonsAnt(m::LangtonsAnt);
+stepping!(LangtonsAnt);
+#[wasm_bindgen]
+impl LangtonsAnt {
+    /// One ant in the middle of a blank grid unless `ants` is given.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        rule: &str,
+        ants: Option<Vec<u32>>,
+    ) -> Result<LangtonsAnt, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        let Some(flat) = ants else {
+            return Ok(Self(m::LangtonsAnt::new(width, height, rule)?));
+        };
+        let (triples, rest) = flat.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("ants require x,y,heading triples".into());
+        }
+        let ants = triples
+            .iter()
+            .map(|&[x, y, heading]| {
+                let heading = u8::try_from(heading).map_err(|_| "invalid ant")?;
+                Ok::<_, &str>(m::Ant { x, y, heading })
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self(m::LangtonsAnt::with_ants(width, height, rule, ants)?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+    /// Current x, y and heading of every ant in ID order.
+    pub fn ants(&self) -> Vec<u32> {
+        self.0
+            .ants()
+            .iter()
+            .flat_map(|a| [a.x, a.y, u32::from(a.heading)])
+            .collect()
+    }
+}
+
+/// Two-state cellular automaton with a rule such as "B3/S23".
+#[wasm_bindgen]
+pub struct CellularAutomaton(m::CellularAutomaton);
+stepping!(CellularAutomaton);
+#[wasm_bindgen]
+impl CellularAutomaton {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        cells: Vec<u8>,
+        rule: Option<String>,
+        boundary: Option<String>,
+    ) -> Result<CellularAutomaton, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        Ok(Self(m::CellularAutomaton::new(
+            width,
+            height,
+            rule.as_deref().unwrap_or("B3/S23"),
+            cells,
+            boundary_named(boundary)?,
+        )?))
+    }
+    /// Each cell is alive with probability `density` percent.
+    pub fn random(
+        width: u32,
+        height: u32,
+        density: u8,
+        seed: u64,
+        rule: Option<String>,
+        boundary: Option<String>,
+    ) -> Result<CellularAutomaton, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        Ok(Self(m::CellularAutomaton::random(
+            width,
+            height,
+            rule.as_deref().unwrap_or("B3/S23"),
+            density,
+            boundary_named(boundary)?,
+            seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+fn boundary_named(name: Option<String>) -> Result<m::BoundaryCondition, String> {
+    Ok(m::BoundaryCondition::from_name(
+        name.as_deref().unwrap_or("periodic"),
+    )?)
+}
+
+/// Langton's ant on the unbounded plane.
+#[wasm_bindgen]
+pub struct UnboundedAnt(m::UnboundedAnt);
+stepping!(UnboundedAnt);
+#[wasm_bindgen]
+impl UnboundedAnt {
+    /// `ants` are flat (x, y, heading) triples; one ant at the origin by default.
+    #[wasm_bindgen(constructor)]
+    pub fn new(rule: Option<String>, ants: Option<Vec<i32>>) -> Result<UnboundedAnt, String> {
+        let flat = ants.unwrap_or_else(|| vec![0, 0, 0]);
+        let (triples, rest) = flat.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("ants require x,y,heading triples".into());
+        }
+        let ants = triples
+            .iter()
+            .map(|&[x, y, heading]| {
+                let heading = u8::try_from(heading).map_err(|_| "invalid ant")?;
+                Ok::<_, &str>((i64::from(x), i64::from(y), heading))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self(m::UnboundedAnt::new(
+            rule.as_deref().unwrap_or("RL"),
+            &ants,
+        )?))
+    }
+    /// Colored cells as flat (x, y, color) triples in (x, y) order.
+    pub fn cells(&self) -> Vec<i64> {
+        self.0
+            .cells()
+            .iter()
+            .flat_map(|(x, y, c)| [x, y, i64::from(c)])
+            .collect()
+    }
+    /// Flat (x, y, heading) triples in ID order.
+    pub fn ants(&self) -> Vec<i64> {
+        self.0
+            .ants()
+            .into_iter()
+            .flat_map(|(x, y, h)| [x, y, i64::from(h)])
+            .collect()
+    }
+}
+
+/// Nagel-Schreckenberg traffic on a ring road.
+#[wasm_bindgen]
+pub struct Traffic(m::Traffic);
+stepping!(Traffic);
+#[wasm_bindgen]
+impl Traffic {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        length: u32,
+        cars: u32,
+        max_speed: u32,
+        slowdown: u8,
+        seed: u64,
+    ) -> Result<Traffic, String> {
+        crate::fits(length.into())?;
+        Ok(Self(m::Traffic::new(
+            length, cars, max_speed, slowdown, seed,
+        )?))
+    }
+    pub fn positions(&self) -> Vec<u32> {
+        self.0.positions().to_vec()
+    }
+    pub fn speeds(&self) -> Vec<u32> {
+        self.0.speeds().to_vec()
+    }
+}
+
+/// Ants carrying food to a nest along pheromone trails.
+#[wasm_bindgen]
+pub struct AntForaging(m::AntForaging);
+stepping!(AntForaging);
+#[wasm_bindgen]
+impl AntForaging {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        ants: u32,
+        evaporation: f64,
+        diffusion: f64,
+        seed: u64,
+    ) -> Result<AntForaging, String> {
+        Ok(Self(m::AntForaging::new(
+            width,
+            height,
+            ants,
+            evaporation,
+            diffusion,
+            seed,
+        )?))
+    }
+    pub fn food(&self) -> Vec<u32> {
+        self.0.food().to_vec()
+    }
+    pub fn pheromone(&self) -> Vec<f64> {
+        self.0.pheromone().to_vec()
+    }
+    /// Flat (x, y, carrying) triples in ID order.
+    pub fn ants(&self) -> Vec<u32> {
+        self.0
+            .ants()
+            .iter()
+            .flat_map(|a| [a.x, a.y, u32::from(a.carrying)])
+            .collect()
+    }
+}
+
+/// Sugarscape with a wealth tax and redistribution.
+#[wasm_bindgen]
+pub struct Sugarscape(m::Sugarscape);
+stepping!(Sugarscape);
+#[wasm_bindgen]
+impl Sugarscape {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        agents: u32,
+        tax: u8,
+        redistribution: u8,
+        seed: u64,
+    ) -> Result<Sugarscape, String> {
+        Ok(Self(m::Sugarscape::new(
+            width,
+            height,
+            agents,
+            tax,
+            redistribution,
+            seed,
+        )?))
+    }
+    pub fn sugar(&self) -> Vec<u32> {
+        self.0.sugar().to_vec()
+    }
+    /// Flat (cell, wealth) pairs of the living agents.
+    pub fn agents(&self) -> Vec<u64> {
+        self.0
+            .agents()
+            .iter()
+            .flat_map(|a| [u64::from(a.cell), a.wealth])
+            .collect()
+    }
+}
+
+/// The Minority Game.
+#[wasm_bindgen]
+pub struct MinorityGame(m::MinorityGame);
+stepping!(MinorityGame);
+#[wasm_bindgen]
+impl MinorityGame {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        agents: u32,
+        memory: u32,
+        strategies: u32,
+        seed: u64,
+    ) -> Result<MinorityGame, String> {
+        Ok(Self(m::MinorityGame::new(
+            agents, memory, strategies, seed,
+        )?))
+    }
+    pub fn wins(&self) -> Vec<u64> {
+        self.0.wins().to_vec()
+    }
+}
+
+/// Imitation with mutation in a symmetric two-strategy game.
+#[wasm_bindgen]
+pub struct EvolutionaryGame(m::EvolutionaryGame);
+stepping!(EvolutionaryGame);
+#[wasm_bindgen]
+impl EvolutionaryGame {
+    /// `payoffs` are the four values [a, b, c, d] of the matrix, row by row.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        population: u32,
+        initial: u32,
+        payoffs: Vec<i32>,
+        mutation: f64,
+        seed: u64,
+    ) -> Result<EvolutionaryGame, String> {
+        let payoffs = payoffs.try_into().map_err(|_| "expected four payoffs")?;
+        Ok(Self(m::EvolutionaryGame::new(
+            population, initial, payoffs, mutation, seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}

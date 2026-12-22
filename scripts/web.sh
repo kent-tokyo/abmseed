@@ -12,6 +12,8 @@ wasm-bindgen --target web --out-dir target/demo/housing --out-name housing \
   target/wasm32-unknown-unknown/release/abmseed_housing_wasm.wasm
 cp crates/abmseed-wasm/package.json LICENSE-MIT LICENSE-APACHE target/web/
 cp crates/abmseed-wasm/index.html target/demo/
+mkdir -p target/demo/gallery
+cp crates/abmseed-wasm/gallery.html target/demo/gallery/index.html
 cp crates/abmseed-housing-wasm/index.html target/demo/housing/
 
 # Use the same generated ES module inline so that file:// needs no server.
