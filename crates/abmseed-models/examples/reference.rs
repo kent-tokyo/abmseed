@@ -38,6 +38,7 @@ fn analytic() -> serde_json::Value {
         Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
         RandomWalk, Traffic, UnboundedAnt, Voter,
     };
+    use abmseed_models::{EvolutionaryGame, MinorityGame, Sugarscape};
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
     let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
@@ -49,7 +50,14 @@ fn analytic() -> serde_json::Value {
     let mut unbounded = UnboundedAnt::new("RL", &[(0, 0, 0), (3, -2, 1)]).unwrap();
     let mut traffic = Traffic::new(60, 18, 5, 25, 17).unwrap();
     let mut colony = AntForaging::new(24, 20, 30, 0.02, 0.1, 17).unwrap();
+    let mut town = Sugarscape::new(16, 14, 60, 10, 80, 17).unwrap();
+    let mut minority = MinorityGame::new(31, 3, 2, 17).unwrap();
+    let mut evolution = EvolutionaryGame::new(200, 100, [-2, 2, 0, 1], 0.01, 17).unwrap();
     json!({
+        "sugarscape":{"stats":town.run(50),"sugar":town.sugar(),
+            "agents":town.agents().iter().map(|a| (a.cell, a.wealth)).collect::<Vec<_>>()},
+        "minority":{"stats":minority.run(80),"wins":minority.wins()},
+        "evolution":{"stats":evolution.run(60),"snapshot":evolution.snapshot()},
         "traffic":{"stats":traffic.run(100),"positions":traffic.positions(),"speeds":traffic.speeds()},
         "foraging":{"stats":colony.run(200),"food":colony.food(),"pheromone":colony.pheromone()},
         "life":{"stats":life.run(20),"snapshot":life.snapshot()},

@@ -522,3 +522,32 @@ fn traffic_and_foraging_wrappers_match_core() {
     flock.set_weights(0.0, 0.0, 0.0).unwrap();
     assert!(flock.set_weights(-1.0, 0.0, 0.0).is_err());
 }
+
+#[test]
+fn economy_and_game_wrappers_match_core() {
+    let mut town = w::Sugarscape::new(12, 12, 30, 10, 80, 3).unwrap();
+    let mut core = m::Sugarscape::new(12, 12, 30, 10, 80, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.sugar(), core.sugar());
+    assert_eq!(town.agents().len(), core.agents().len() * 2);
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Sugarscape::new(2, 2, 1, 0, 0, 0).is_err());
+
+    let mut game = w::MinorityGame::new(11, 2, 2, 3).unwrap();
+    let mut core = m::MinorityGame::new(11, 2, 2, 3).unwrap();
+    assert_eq!(game.step(10), m::json(&core.run(10)));
+    assert_eq!(game.observe(), m::json(&core.observe()));
+    assert_eq!(game.wins(), core.wins());
+    assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::MinorityGame::new(10, 2, 2, 3).is_err());
+
+    let payoffs = vec![-2, 2, 0, 1];
+    let mut game = w::EvolutionaryGame::new(100, 50, payoffs, 0.01, 3).unwrap();
+    let mut core = m::EvolutionaryGame::new(100, 50, [-2, 2, 0, 1], 0.01, 3).unwrap();
+    assert_eq!(game.step(10), m::json(&core.run(10)));
+    assert_eq!(game.observe(), m::json(&core.observe()));
+    assert_eq!(game.snapshot(), core.snapshot());
+    assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::EvolutionaryGame::new(100, 50, vec![1], 0.0, 3).is_err());
+}

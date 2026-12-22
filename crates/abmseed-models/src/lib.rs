@@ -183,3 +183,12 @@ pub use traffic::{Traffic, TrafficStats};
 
 mod foraging;
 pub use foraging::{AntForaging, FoodSource, Forager, ForagingStats};
+
+mod sugarscape;
+pub use sugarscape::{Citizen, SugarStats, Sugarscape};
+
+mod minority;
+pub use minority::{MinorityGame, MinorityStats};
+
+mod evolution;
+pub use evolution::{EvolutionStats, EvolutionaryGame};

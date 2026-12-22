@@ -33,7 +33,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
 <script type="module">
-import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton} from "../abmseed.js";
+import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame} from "../abmseed.js";
 await init();
 
 const $ = (id) => document.getElementById(id);
@@ -208,6 +208,99 @@ const MODELS = {
     stats: (s) => `生きているマス ${s.live}、誕生 ${s.births}、死亡 ${s.deaths}`,
   },
 };
+
+// Draw one line per series of values in 0..1, newest at the right.
+function chart(series) {
+  context.fillStyle = "#f4f1e7";
+  context.fillRect(0, 0, 480, 480);
+  context.strokeStyle = "#bfcac5";
+  context.lineWidth = 1;
+  context.beginPath();
+  for (const y of [120, 240, 360]) {
+    context.moveTo(0, y);
+    context.lineTo(480, y);
+  }
+  context.stroke();
+  series.forEach(([values, color]) => {
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.beginPath();
+    values.forEach((v, i) => context.lineTo(i * 2, 470 - 460 * v));
+    context.stroke();
+  });
+}
+
+Object.assign(MODELS, {
+  wealth: {
+    title: "富の分布（Sugarscape）",
+    description: "砂糖の山をめぐって住民が移動します。濃い点ほど富が多い住民です。毎ステップ税を集め、一部を全員へ均等に配ります。",
+    params: [
+      range("tax", "税率（富に対して毎ステップ）", 0, 30, 0, 1, "%"),
+      range("redistribution", "再分配率（税収のうち配る割合）", 0, 100, 100, 5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 10, 1),
+    ],
+    create: (p) => new Sugarscape(50, 50, 400, p.tax, p.redistribution, 9n),
+    draw(model) {
+      const sugar = model.sugar(), agents = model.agents();
+      grid(50, 50, (i) => blank.map((c, k) => c + (orange[k] - c) * sugar[i] / 4));
+      let richest = 1;
+      for (let i = 1; i < agents.length; i += 2) richest = Math.max(richest, Number(agents[i]));
+      for (let i = 0; i < agents.length; i += 2) {
+        const cell = Number(agents[i]), t = Math.sqrt(Number(agents[i + 1]) / richest);
+        context.fillStyle = `rgb(${[180, 200, 195].map((c, k) => Math.round(c + (dark[k] - c) * t))})`;
+        context.fillRect((cell % 50) * 9.6 + 1, Math.floor(cell / 50) * 9.6 + 1, 7.6, 7.6);
+      }
+    },
+    stats: (s) => `人口 ${s.population}、ジニ係数 ${s.gini.toFixed(3)}、富の合計 ${s.total_wealth}`,
+  },
+  minority: {
+    title: "少数派ゲーム",
+    description: "全員が同時に2つの側の一方を選び、少ない側が勝ちます。線は側1を選んだ人の割合です。",
+    params: [
+      range("agents", "人数（奇数）", 11, 501, 101, 2),
+      range("memory", "記憶する回数", 1, 10, 3),
+      range("strategies", "一人が持つ戦略の数", 1, 6, 2),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      this.agents = p.agents;
+      return new MinorityGame(p.agents, p.memory, p.strategies, 4n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).attendance / this.agents);
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `参加者 ${s.attendance} 人、ばらつき（分散÷人数） ${s.volatility.toFixed(3)}（コイン投げは 0.25）`,
+  },
+  evolution: {
+    title: "進化ゲーム",
+    description: "相手を1人選び、相手の戦略の利得が高ければ確率的に真似ます。線は戦略Aの割合です。初期値はタカ（A）・ハト（B）ゲームで、理論上の均衡は33%です。",
+    params: [
+      range("a", "利得: A が A と出会う", -10, 10, -2),
+      range("b", "利得: A が B と出会う", -10, 10, 2),
+      range("c", "利得: B が A と出会う", -10, 10, 0),
+      range("d", "利得: B が B と出会う", -10, 10, 1),
+      range("mutation", "突然変異率", 0, 10, 0, 0.5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      return new EvolutionaryGame(2000, 1600, new Int32Array([p.a, p.b, p.c, p.d]), p.mutation / 100, 6n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).share);
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `戦略Aの割合 ${(100 * s.share).toFixed(1)}%、平均利得 ${s.mean_payoff.toFixed(3)}`,
+  },
+});
 
 let current, model, running = false;
 const values = () => Object.fromEntries(current.params.map((p) => {

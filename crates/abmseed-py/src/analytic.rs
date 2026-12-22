@@ -214,6 +214,46 @@ fn ants(&self) -> Vec<(u32, u32, bool)> {
     self.0.ants().iter().map(|a| (a.x, a.y, a.carrying)).collect()
 }});
 
+/// Sugarscape with a wealth tax and redistribution.
+#[pyclass(module = "abmseed")]
+pub(super) struct Sugarscape(m::Sugarscape);
+stepping!(Sugarscape {
+#[new]
+fn new(width: u32, height: u32, agents: u32, tax: u8, redistribution: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Sugarscape::new(width, height, agents, tax, redistribution, seed))?))
+}
+fn sugar(&self) -> Vec<u32> {
+    self.0.sugar().to_vec()
+}
+/// (cell, wealth) of every living agent.
+fn agents(&self) -> Vec<(u32, u64)> {
+    self.0.agents().iter().map(|a| (a.cell, a.wealth)).collect()
+}});
+
+/// The Minority Game.
+#[pyclass(module = "abmseed")]
+pub(super) struct MinorityGame(m::MinorityGame);
+stepping!(MinorityGame {
+#[new]
+fn new(agents: u32, memory: u32, strategies: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::MinorityGame::new(agents, memory, strategies, seed))?))
+}
+fn wins(&self) -> Vec<u64> {
+    self.0.wins().to_vec()
+}});
+
+/// Imitation with mutation in a symmetric two-strategy game.
+#[pyclass(module = "abmseed")]
+pub(super) struct EvolutionaryGame(m::EvolutionaryGame);
+stepping!(EvolutionaryGame {
+#[new]
+fn new(population: u32, initial: u32, payoffs: [i32; 4], mutation: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::EvolutionaryGame::new(population, initial, payoffs, mutation, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
@@ -224,5 +264,8 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<UnboundedAnt>()?;
     module.add_class::<Traffic>()?;
     module.add_class::<AntForaging>()?;
+    module.add_class::<Sugarscape>()?;
+    module.add_class::<MinorityGame>()?;
+    module.add_class::<EvolutionaryGame>()?;
     Ok(())
 }

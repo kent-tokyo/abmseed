@@ -338,3 +338,87 @@ impl AntForaging {
             .collect()
     }
 }
+
+/// Sugarscape with a wealth tax and redistribution.
+#[wasm_bindgen]
+pub struct Sugarscape(m::Sugarscape);
+stepping!(Sugarscape);
+#[wasm_bindgen]
+impl Sugarscape {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        agents: u32,
+        tax: u8,
+        redistribution: u8,
+        seed: u64,
+    ) -> Result<Sugarscape, String> {
+        Ok(Self(m::Sugarscape::new(
+            width,
+            height,
+            agents,
+            tax,
+            redistribution,
+            seed,
+        )?))
+    }
+    pub fn sugar(&self) -> Vec<u32> {
+        self.0.sugar().to_vec()
+    }
+    /// Flat (cell, wealth) pairs of the living agents.
+    pub fn agents(&self) -> Vec<u64> {
+        self.0
+            .agents()
+            .iter()
+            .flat_map(|a| [u64::from(a.cell), a.wealth])
+            .collect()
+    }
+}
+
+/// The Minority Game.
+#[wasm_bindgen]
+pub struct MinorityGame(m::MinorityGame);
+stepping!(MinorityGame);
+#[wasm_bindgen]
+impl MinorityGame {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        agents: u32,
+        memory: u32,
+        strategies: u32,
+        seed: u64,
+    ) -> Result<MinorityGame, String> {
+        Ok(Self(m::MinorityGame::new(
+            agents, memory, strategies, seed,
+        )?))
+    }
+    pub fn wins(&self) -> Vec<u64> {
+        self.0.wins().to_vec()
+    }
+}
+
+/// Imitation with mutation in a symmetric two-strategy game.
+#[wasm_bindgen]
+pub struct EvolutionaryGame(m::EvolutionaryGame);
+stepping!(EvolutionaryGame);
+#[wasm_bindgen]
+impl EvolutionaryGame {
+    /// `payoffs` are the four values [a, b, c, d] of the matrix, row by row.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        population: u32,
+        initial: u32,
+        payoffs: Vec<i32>,
+        mutation: f64,
+        seed: u64,
+    ) -> Result<EvolutionaryGame, String> {
+        let payoffs = payoffs.try_into().map_err(|_| "expected four payoffs")?;
+        Ok(Self(m::EvolutionaryGame::new(
+            population, initial, payoffs, mutation, seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}

@@ -288,6 +288,6 @@ pub use crowd::Crowd;
 
 mod analytic;
 pub use analytic::{
-    AntForaging, CellularAutomaton, Ising, LangtonsAnt, Percolation, RandomWalk, Traffic,
-    UnboundedAnt, Voter,
+    AntForaging, CellularAutomaton, EvolutionaryGame, Ising, LangtonsAnt, MinorityGame,
+    Percolation, RandomWalk, Sugarscape, Traffic, UnboundedAnt, Voter,
 };

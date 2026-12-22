@@ -339,6 +339,16 @@ assert colony.step(200) == analytic["foraging"]["stats"]
 assert colony.food() == analytic["foraging"]["food"]
 assert colony.pheromone() == analytic["foraging"]["pheromone"]
 assert len(colony.ants()) == 30
+town = a.Sugarscape(16, 14, 60, 10, 80, 17)
+assert town.step(50) == analytic["sugarscape"]["stats"]
+assert town.sugar() == analytic["sugarscape"]["sugar"]
+assert [list(t) for t in town.agents()] == analytic["sugarscape"]["agents"]
+minority = a.MinorityGame(31, 3, 2, 17)
+assert minority.step(80) == analytic["minority"]["stats"]
+assert minority.wins() == analytic["minority"]["wins"]
+evolution = a.EvolutionaryGame(200, 100, [-2, 2, 0, 1], 0.01, 17)
+assert evolution.step(60) == analytic["evolution"]["stats"]
+assert list(evolution.snapshot()) == analytic["evolution"]["snapshot"]
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()
