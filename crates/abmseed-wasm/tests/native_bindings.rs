@@ -456,3 +456,18 @@ fn analytic_wrappers_match_core() {
     assert_eq!(percolation.labels(), m::json(&core.labels()));
     assert!(w::Percolation::new(0, 5, 6).is_err());
 }
+
+#[test]
+fn langton_wrapper_matches_core() {
+    let mut ant = w::LangtonsAnt::new(16, 16, "RL", None).unwrap();
+    let mut core = m::LangtonsAnt::new(16, 16, "RL").unwrap();
+    assert_eq!(ant.step(50), m::json(&core.run(50)));
+    assert_eq!(ant.observe(), m::json(&core.observe()));
+    assert_eq!(ant.snapshot(), core.snapshot());
+    assert_eq!(json(&ant.step_series(3)).as_array().unwrap().len(), 3);
+    let pair = w::LangtonsAnt::new(8, 8, "RLN", Some(vec![1, 2, 3, 4, 5, 0])).unwrap();
+    assert_eq!(pair.ants(), [1, 2, 3, 4, 5, 0]);
+    assert!(w::LangtonsAnt::new(8, 8, "RL", Some(vec![1, 2])).is_err());
+    assert!(w::LangtonsAnt::new(8, 8, "RL", Some(vec![1, 2, 260])).is_err());
+    assert!(w::LangtonsAnt::new(4096, 4096, "RL", None).is_err());
+}

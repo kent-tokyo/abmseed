@@ -9,6 +9,7 @@ available in more than one place gives identical results for the same seed.
 | Deterministic random draws (`draw`, `sample`, batches) | `abmseed-core` | `random_draw`, `random_draws`, `random_sample`, `random_samples` | same names |
 | Schelling, Flock, Crowd | `abmseed-models` | `Schelling`, `Flock`, `Crowd` | same classes |
 | Voter, Ising, RandomWalk, Percolation | `abmseed-models` | `Voter`, `Ising`, `RandomWalk`, `Percolation` | same classes |
+| Langton's ant (multiple ants, `RL`-style rules) | `abmseed-models` | `LangtonsAnt` | same class |
 | Exchange economy, posted-price market | `abmseed-models` | `Exchange`, `exchange`, `exchange_batch`, `Market`, `market` | `Exchange`, `exchange`, `Market`, `market` |
 | Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |

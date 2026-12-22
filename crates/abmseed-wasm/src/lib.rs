@@ -274,4 +274,4 @@ mod crowd;
 pub use crowd::Crowd;
 
 mod analytic;
-pub use analytic::{Ising, Percolation, RandomWalk, Voter};
+pub use analytic::{Ising, LangtonsAnt, Percolation, RandomWalk, Voter};

@@ -167,3 +167,6 @@ pub use ising::{Ising, IsingStats, heat_bath_up, unit_interval};
 
 mod percolation;
 pub use percolation::{Percolation, PercolationStats};
+
+mod langton;
+pub use langton::{Ant, AntStats, LangtonsAnt};

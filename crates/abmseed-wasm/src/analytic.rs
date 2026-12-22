@@ -130,3 +130,47 @@ impl Percolation {
         m::json(&self.0.labels())
     }
 }
+
+/// Langton's ant on a periodic grid. Ants are flat (x, y, heading) triples.
+#[wasm_bindgen]
+pub struct LangtonsAnt(m::LangtonsAnt);
+stepping!(LangtonsAnt);
+#[wasm_bindgen]
+impl LangtonsAnt {
+    /// One ant in the middle of a blank grid unless `ants` is given.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        rule: &str,
+        ants: Option<Vec<u32>>,
+    ) -> Result<LangtonsAnt, String> {
+        crate::fits(u64::from(width) * u64::from(height))?;
+        let Some(flat) = ants else {
+            return Ok(Self(m::LangtonsAnt::new(width, height, rule)?));
+        };
+        let (triples, rest) = flat.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("ants require x,y,heading triples".into());
+        }
+        let ants = triples
+            .iter()
+            .map(|&[x, y, heading]| {
+                let heading = u8::try_from(heading).map_err(|_| "invalid ant")?;
+                Ok::<_, &str>(m::Ant { x, y, heading })
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self(m::LangtonsAnt::with_ants(width, height, rule, ants)?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+    /// Current x, y and heading of every ant in ID order.
+    pub fn ants(&self) -> Vec<u32> {
+        self.0
+            .ants()
+            .iter()
+            .flat_map(|a| [a.x, a.y, u32::from(a.heading)])
+            .collect()
+    }
+}

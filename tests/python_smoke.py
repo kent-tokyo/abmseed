@@ -317,7 +317,12 @@ assert len(percolation.step_series(25)) == 25
 assert percolation.observe() == analytic["percolation"]["stats"]
 assert list(percolation.snapshot()) == analytic["percolation"]["snapshot"]
 assert percolation.labels() == analytic["percolation"]["labels"]
-for bad in (lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
+langton = a.LangtonsAnt(12, 9, "RLLR", [(3, 4, 0), (7, 2, 1)])
+assert langton.step(200) == analytic["langton"]["stats"]
+assert list(langton.snapshot()) == analytic["langton"]["snapshot"]
+assert [list(t) for t in langton.ants()] == [[t["x"], t["y"], t["heading"]] for t in analytic["langton"]["ants"]]
+assert a.LangtonsAnt(5, 5).ants() == [(2, 2, 0)]
+for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()
     except ValueError:

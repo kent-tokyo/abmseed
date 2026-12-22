@@ -110,10 +110,39 @@ fn labels(&self) -> Vec<Option<u32>> {
     self.0.labels()
 }});
 
+/// Langton's ant on a periodic grid. Ants are (x, y, heading) tuples.
+#[pyclass(module = "abmseed")]
+pub(super) struct LangtonsAnt(m::LangtonsAnt);
+stepping!(LangtonsAnt {
+#[new]
+#[pyo3(signature = (width, height, rule="RL", ants=None))]
+fn new(width: u32, height: u32, rule: &str, ants: Option<Vec<(u32, u32, u8)>>) -> PyResult<Self> {
+    let model = match ants {
+        None => m::LangtonsAnt::new(width, height, rule),
+        Some(ants) => m::LangtonsAnt::with_ants(
+            width,
+            height,
+            rule,
+            ants.into_iter()
+                .map(|(x, y, heading)| m::Ant { x, y, heading })
+                .collect(),
+        ),
+    };
+    Ok(Self(value(model)?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}
+/// Current (x, y, heading) of every ant in ID order.
+fn ants(&self) -> Vec<(u32, u32, u8)> {
+    self.0.ants().iter().map(|a| (a.x, a.y, a.heading)).collect()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
     module.add_class::<Ising>()?;
     module.add_class::<Percolation>()?;
+    module.add_class::<LangtonsAnt>()?;
     Ok(())
 }
