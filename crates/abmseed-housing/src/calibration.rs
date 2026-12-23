@@ -138,8 +138,22 @@ pub struct Periods {
 
 impl Periods {
     pub fn total_months(&self) -> u64 {
-        self.burn_in + self.months * self.count
+        self.months
+            .saturating_mul(self.count)
+            .saturating_add(self.burn_in)
     }
+}
+
+/// Longest run accepted from untrusted input. Every month keeps an
+/// observation, so an unbounded horizon exhausts memory.
+pub const MAX_MONTHS: u64 = 100_000;
+
+/// Reject a run longer than [`MAX_MONTHS`].
+pub fn check_horizon(months: u64) -> Result<(), &'static str> {
+    if months > MAX_MONTHS {
+        return Err("at most 100000 months");
+    }
+    Ok(())
 }
 
 /// Per-period series of one run. Flows (sales, new listings) are summed
@@ -213,6 +227,8 @@ pub fn simulate(
     seeds: &[u64],
     periods: Periods,
 ) -> Result<Simulated, String> {
+    check_horizon(periods.total_months())?;
+    check_horizon(periods.count)?;
     let runs = abmseed::sweep(seeds, |seed| -> Result<Simulated, String> {
         let mut model = HousingMarket::new(config.clone(), scenario.clone(), seed)?;
         model.run(periods.total_months())?;

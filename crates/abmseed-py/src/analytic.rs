@@ -18,6 +18,7 @@ macro_rules! stepping {
                 py: Python<'py>,
                 steps: u32,
             ) -> PyResult<Bound<'py, PyAny>> {
+                crate::check_series(steps)?;
                 decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
             }
             fn observe<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {

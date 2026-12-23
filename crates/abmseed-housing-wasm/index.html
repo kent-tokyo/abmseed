@@ -150,17 +150,34 @@ function housingApp(api) {
     chart("chart_inventory", report, regional("inventory"), {zero: true});
     chart("chart_sales", report, regional("sales", smooth), {zero: true});
   }
+  // Build rows from DOM nodes, so report text is never parsed as HTML.
+  const node = (tag, text = "", cls = "") => {
+    const e = document.createElement(tag);
+    e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const key = (label, color, cls = "") => {
+    const item = node("span"), mark = node("i", "", cls);
+    mark.style.borderColor = color;
+    item.append(mark, label);
+    return item;
+  };
   function render() {
-    $("legend").innerHTML = report.regions.map((r, i) =>
-      `<span><i style="border-color:${colors[i]}"></i>${names[r] || r}</span>`).join("") +
-      `<span><i class="dash" style="border-color:#466363"></i>変化なし</span>`;
-    $("summary").innerHTML = report.summary.map(s => {
-      const cls = v => v < -0.05 ? "neg" : v > 0.05 ? "pos" : "";
-      return `<tr><td>${names[s.region] || s.region}</td>` +
-        `<td class="${cls(s.index_change_pct)}">${signed(s.index_change_pct, 1)}% <small>[${signed(s.index_change_min_pct, 1)}, ${signed(s.index_change_max_pct, 1)}]</small></td>` +
-        `<td>${s.sales_change_pct == null ? "—" : signed(s.sales_change_pct, 1) + "%"}</td>` +
-        `<td>${signed(s.inventory_change, 1)}</td><td>${signed(s.investor_exits_change, 1)}</td></tr>`;
-    }).join("");
+    $("legend").replaceChildren(
+      ...report.regions.map((r, i) => key(names[r] || r, colors[i])),
+      key("変化なし", "#466363", "dash"));
+    $("summary").replaceChildren(...report.summary.map(s => {
+      const index = node("td", `${signed(s.index_change_pct, 1)}% `,
+        s.index_change_pct < -0.05 ? "neg" : s.index_change_pct > 0.05 ? "pos" : "");
+      index.append(node("small",
+        `[${signed(s.index_change_min_pct, 1)}, ${signed(s.index_change_max_pct, 1)}]`));
+      const row = node("tr");
+      row.append(node("td", names[s.region] || s.region), index,
+        node("td", s.sales_change_pct == null ? "—" : signed(s.sales_change_pct, 1) + "%"),
+        node("td", signed(s.inventory_change, 1)), node("td", signed(s.investor_exits_change, 1)));
+      return row;
+    }));
     draw();
   }
   function run() {

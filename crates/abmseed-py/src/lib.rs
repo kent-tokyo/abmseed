@@ -12,6 +12,26 @@ fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
 }
 
+/// Largest list the bindings will build from one call. Larger requests would
+/// exhaust memory and abort the interpreter instead of raising.
+const MAX_SERIES: u32 = 10_000_000;
+
+fn within(ok: bool, message: &'static str) -> PyResult<()> {
+    ok.then_some(())
+        .ok_or_else(|| PyValueError::new_err(message))
+}
+
+fn check_series(observations: u32) -> PyResult<()> {
+    within(
+        observations <= MAX_SERIES,
+        "at most 10000000 observations per call",
+    )
+}
+
+fn check_resamples(resamples: u32) -> PyResult<()> {
+    within(resamples <= MAX_SERIES, "at most 10000000 resamples")
+}
+
 /// Verify a small deterministic simulation after installation.
 #[pyfunction]
 fn self_check(py: Python<'_>) -> PyResult<()> {
@@ -82,6 +102,7 @@ fn bootstrap_mean(
     confidence: f64,
     resamples: u32,
 ) -> PyResult<Bound<'_, PyAny>> {
+    check_resamples(resamples)?;
     let result = py
         .detach(|| m::bootstrap_mean_interval(&values, seed, confidence, resamples))
         .ok_or_else(|| {
