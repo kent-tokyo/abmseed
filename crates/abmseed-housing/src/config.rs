@@ -3,6 +3,16 @@ use abmseed_market::population::IntDistribution;
 use abmseed_market::{MarketConfig, Price, PriceRule};
 use serde::{Deserialize, Serialize};
 
+/// Size limits, so that a configuration from untrusted input cannot exhaust
+/// memory.
+const MAX_REGIONS: usize = 1_000;
+const MAX_INITIAL_OWNERS: u64 = 10_000_000;
+/// Most households or investors arriving in one region in one month.
+pub(crate) const MAX_ARRIVALS: u32 = 1_000_000;
+/// Listings of new builds are keyed by a 16-bit index.
+const MAX_BUILDS: u32 = u16::MAX as u32;
+const MAX_ANNUAL_RATE_BPS: u64 = 100_000;
+
 /// One region, such as a city centre or a suburb.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegionConfig {
@@ -132,6 +142,24 @@ impl HousingConfig {
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.regions.is_empty() {
             return Err("at least one region is required");
+        }
+        if self.regions.len() > MAX_REGIONS
+            || self
+                .regions
+                .iter()
+                .map(|r| u64::from(r.initial_owners))
+                .sum::<u64>()
+                > MAX_INITIAL_OWNERS
+            || self.regions.iter().any(|r| {
+                r.households_per_tick > MAX_ARRIVALS
+                    || r.investors_per_tick > MAX_ARRIVALS
+                    || r.new_builds_per_tick > MAX_BUILDS
+            })
+        {
+            return Err("too many regions, owners, arrivals, or new builds");
+        }
+        if self.base_annual_rate_bps > MAX_ANNUAL_RATE_BPS {
+            return Err("annual rate must not exceed 100000 basis points");
         }
         self.market.validate()?;
         for d in [&self.income, &self.savings, &self.investor_premium_ppm] {

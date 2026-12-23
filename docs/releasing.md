@@ -25,6 +25,8 @@ All three registries use Trusted Publishing, so the repository stores no long-li
 | crates.io | `abmseed-core`, `abmseed`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, `abmseed-housing` | `release.yml` | (none) |
 | npm | `abmseed-wasm` | `release.yml` | (none) |
 
-npm only allows Trusted Publishing for a package that already exists. Until the first version is on npm, the Release workflow uses the `NPM_TOKEN` repository secret instead; delete the secret once Trusted Publishing is set up.
+npm only allows Trusted Publishing for a package that already exists. `abmseed-wasm` is already published, so the workflow reads no npm token; delete an `NPM_TOKEN` repository secret if one is still set.
+
+Workflows pin every third-party action to a commit SHA, with the version in a comment. Dependabot proposes updates monthly.
 
 crates.io likewise only accepts Trusted Publishing for a crate that already exists. Publish a new crate's first version with `cargo publish -p <crate>` from the release tag using an owner's API token, add the Trusted Publisher (`kent-tokyo/abmseed`, `release.yml`) in the crate's settings, then re-run the failed `crates` job. CI runs `cargo package` for every published crate, so packaging problems show up before the tag.

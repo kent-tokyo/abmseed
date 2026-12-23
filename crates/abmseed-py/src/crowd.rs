@@ -27,6 +27,7 @@ impl Crowd {
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
+        crate::check_series(steps)?;
         decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
     }
 
@@ -37,6 +38,7 @@ impl Crowd {
         steps: u32,
         interval: u32,
     ) -> PyResult<Bound<'py, PyAny>> {
+        crate::check_series(steps / interval.max(1))?;
         decoded(
             py,
             value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,

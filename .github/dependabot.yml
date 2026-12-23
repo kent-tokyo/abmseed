@@ -1,0 +1,18 @@
+version: 2
+# Grouped monthly updates keep the SHA-pinned actions current without filling
+# the CI queue.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      cargo:
+        patterns: ["*"]

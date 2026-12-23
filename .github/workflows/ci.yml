@@ -25,30 +25,43 @@ jobs:
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
       - run: python scripts/check-package-versions.py
       - run: python scripts/check-license-copies.py
       - run: python tests/test_license_copies.py
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - name: Install cargo-audit
+        if: runner.os == 'Linux'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit
+      - name: Audit Rust dependencies for known vulnerabilities
+        if: runner.os == 'Linux'
+        run: |
+          cargo audit --file Cargo.lock
+          cargo audit --file examples/external_model/Cargo.lock
       - run: cargo fmt --all -- --check
       - run: cargo test --locked
       - run: cargo test --workspace --all-features --locked
       - run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
       - name: Retain property-test failure evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: property-failures-${{ matrix.os }}
           if-no-files-found: ignore
@@ -84,6 +97,7 @@ jobs:
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/research_smoke.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_calibration.py
+          "$RUNNER_TEMP/abmseed-python/bin/python" tests/python_limits.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/random_bindings/python_vectors.py
           "$RUNNER_TEMP/abmseed-python/bin/python" tests/statistics_bindings/python_vectors.py
       - name: Check plotting helpers and their documentation
@@ -131,7 +145,7 @@ jobs:
           cp tests/npm_package_smoke.mjs "$consumer/verify.mjs"
           ABMSEED_REFERENCE="$PWD/target/reference.json" ABMSEED_LICENSE_DIR="$PWD" node "$consumer/verify.mjs"
       - name: Retain build outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: abmseed-${{ matrix.os }}
           if-no-files-found: error
@@ -150,9 +164,13 @@ jobs:
   scheduler:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: comparison
           save-if: ${{ github.ref == 'refs/heads/main' }}

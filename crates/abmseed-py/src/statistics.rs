@@ -58,6 +58,7 @@ pub(super) fn paired_bootstrap(
     confidence: f64,
     resamples: u32,
 ) -> PyResult<Bound<'_, PyAny>> {
+    crate::check_resamples(resamples)?;
     let result = py
         .detach(|| m::paired_bootstrap_interval(&baseline, &treatment, seed, confidence, resamples))
         .ok_or_else(|| {

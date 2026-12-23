@@ -1,4 +1,5 @@
 //! The monthly step of the sample housing market.
+use crate::config::MAX_ARRIVALS;
 use crate::{ANNUAL_RATE, DEMAND, HousingConfig, INCOME, Observation, RegionObservation};
 use abmseed_core::{draw, sample};
 use abmseed_market::finance::{CreditPolicy, Loan, capitalized_value};
@@ -84,7 +85,7 @@ fn with_expectation(value: Price, expectation_bps: i64) -> Price {
 }
 
 fn monthly_ppm(annual_bps: u64) -> u32 {
-    u32::try_from(annual_bps * 100 / 12)
+    u32::try_from(annual_bps.saturating_mul(100) / 12)
         .unwrap_or(u32::MAX)
         .min(1_000_000)
 }
@@ -92,11 +93,11 @@ fn monthly_ppm(annual_bps: u64) -> u32 {
 /// Integer part of `count * bps / 10000`, plus one with the probability of
 /// the fractional part.
 fn stochastic_count(count: u32, bps: u64, seed: u64, tick: u64, id: u32) -> u32 {
-    let scaled = u64::from(count) * bps;
+    let scaled = u64::from(count).saturating_mul(bps);
     let whole = scaled / UNCHANGED;
     let fraction = scaled % UNCHANGED;
     let extra = u64::from(sample(seed, tick, id, S_ROUND, 10_000)) < fraction;
-    (whole + u64::from(extra)) as u32
+    (whole + u64::from(extra)).min(u64::from(MAX_ARRIVALS)) as u32
 }
 
 impl HousingMarket {
@@ -243,8 +244,8 @@ impl HousingMarket {
         // 2. Expectations from the recent index trend.
         for region in &mut self.regions {
             let len = region.history.len() as u64;
-            let past =
-                region.history[len.saturating_sub(1 + self.config.expectation_lookback) as usize];
+            let past = region.history
+                [len.saturating_sub(self.config.expectation_lookback.saturating_add(1)) as usize];
             let growth =
                 (i128::from(region.index) - i128::from(past)) * 10_000 / i128::from(past.max(1));
             let weighted = growth * i128::from(self.config.expectation_weight_bps) / 10_000;
@@ -259,16 +260,16 @@ impl HousingMarket {
             for id in waiting {
                 let s = self.searchers[id as usize];
                 if !matches!(s.kind, Kind::Household { .. }) {
-                    if s.arrived_at + self.config.patience <= tick {
+                    if s.arrived_at.saturating_add(self.config.patience) <= tick {
                         self.regions[r].market.remove_buyer(id);
                     }
                     continue;
                 }
-                if s.arrived_at + self.config.patience <= tick {
+                if s.arrived_at.saturating_add(self.config.patience) <= tick {
                     self.regions[r].market.remove_buyer(id);
                     obs[r].departures += 1;
                 } else if !s.switched
-                    && s.arrived_at + self.config.switch_after <= tick
+                    && s.arrived_at.saturating_add(self.config.switch_after) <= tick
                     && cheapest != r
                     && self.regions[cheapest].index < self.regions[r].index
                 {

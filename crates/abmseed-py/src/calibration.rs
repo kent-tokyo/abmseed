@@ -43,6 +43,7 @@ fn in_pool<T: Send>(
     match threads {
         None => Ok(py.detach(f)),
         Some(0) => Err(PyValueError::new_err("threads must be at least 1")),
+        Some(n) if n > MAX_THREADS => Err(PyValueError::new_err("threads must be at most 1024")),
         Some(n) => {
             let pool = rayon::ThreadPoolBuilder::new()
                 .num_threads(n)
@@ -125,16 +126,45 @@ impl Callback {
     }
 }
 
+/// Limits that keep one call from exhausting memory, which would abort the
+/// interpreter instead of raising.
+const MAX_POINTS: usize = 10_000_000;
+const MAX_BOOTSTRAP_DRAWS: usize = 50_000_000;
+const MAX_RESAMPLES: usize = 1_000_000;
+const MAX_THREADS: usize = 1024;
+
+fn check_points(n: usize, per_point: usize) -> PyResult<()> {
+    crate::within(
+        n.checked_mul(per_point.max(1))
+            .is_some_and(|total| total <= MAX_POINTS),
+        "design is too large (at most 10000000 points or values)",
+    )
+}
+
+fn check_resamples(resamples: usize, n: usize) -> PyResult<()> {
+    crate::within(
+        resamples <= MAX_RESAMPLES
+            && resamples
+                .checked_mul(n)
+                .is_some_and(|draws| draws <= MAX_BOOTSTRAP_DRAWS),
+        "too many bootstrap resamples (resamples * n at most 50000000)",
+    )
+}
+
 #[pyfunction]
 fn _latin_hypercube(parameters: Space, n: usize, seed: u64) -> PyResult<Vec<Vec<f64>>> {
-    Ok(space(parameters)?.latin_hypercube(n, seed))
+    let space = space(parameters)?;
+    check_points(n, space.len())?;
+    Ok(space.latin_hypercube(n, seed))
 }
 
 type Design = (Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<Vec<Vec<f64>>>);
 
 #[pyfunction]
 fn _sobol_design(parameters: Space, n: usize, seed: u64) -> PyResult<Design> {
-    let d = value(c::SobolDesign::new(&space(parameters)?, n, seed))?;
+    let space = space(parameters)?;
+    check_points(n, space.len() + 2)?;
+    let d = value(c::SobolDesign::new(&space, n, seed))?;
     Ok((d.a, d.b, d.ab))
 }
 
@@ -167,6 +197,7 @@ fn _sobol_from_outputs(
     seed: u64,
 ) -> PyResult<Vec<SobolRow>> {
     let space = space(parameters)?;
+    check_resamples(resamples, f_a.len())?;
     let indices =
         value(py.detach(|| c::sobol_from_outputs(&space, &f_a, &f_b, &f_ab, resamples, seed)))?;
     Ok(sobol_rows(indices))
@@ -184,6 +215,8 @@ fn _sobol(
     threads: Option<usize>,
 ) -> PyResult<Vec<SobolRow>> {
     let space = space(parameters)?;
+    check_points(n, space.len() + 2)?;
+    check_resamples(resamples, n)?;
     let callback = Callback::new(model);
     let result = in_pool(py, threads, || {
         c::sobol(&space, n, resamples, seed, |v| callback.outputs(v, None))
@@ -205,6 +238,7 @@ fn _morris(
     threads: Option<usize>,
 ) -> PyResult<Vec<MorrisRow>> {
     let space = space(parameters)?;
+    check_points(trajectories, space.len() + 1)?;
     let callback = Callback::new(model);
     let result = in_pool(py, threads, || {
         c::morris(&space, trajectories, levels, seed, |v| {
@@ -232,6 +266,8 @@ fn _abc_smc(
 ) -> PyResult<String> {
     let space = space(parameters)?;
     let options: c::AbcOptions = serde_json::from_str(options).map_err(json_error)?;
+    check_points(options.particles, space.len() + observed.len())?;
+    crate::within(options.generations <= 10_000, "at most 10000 generations")?;
     let callback = Callback::new(model);
     let result = in_pool(py, threads, || {
         c::abc_smc(&space, &observed, &scale, &options, |v, seed| {
@@ -253,6 +289,11 @@ fn _calibrate(
 ) -> PyResult<String> {
     let space = space(parameters)?;
     let options: c::CalibrationOptions = serde_json::from_str(options).map_err(json_error)?;
+    check_points(options.initial_points, space.len())?;
+    crate::within(
+        options.refinement_rounds <= 10_000,
+        "at most 10000 refinement rounds",
+    )?;
     let callback = Callback::new(objective);
     let result = in_pool(py, threads, || {
         c::calibrate(&space, options, |v| {
@@ -324,6 +365,9 @@ impl HousingMarket {
     }
     /// Advance `months` months; returns their observations as JSON.
     fn run(&mut self, py: Python<'_>, months: u64) -> PyResult<String> {
+        value(h::calibration::check_horizon(
+            self.0.tick().saturating_add(months),
+        ))?;
         let start = self.0.observations().len();
         let model = &mut self.0;
         value(py.detach(|| model.run(months)))?;
