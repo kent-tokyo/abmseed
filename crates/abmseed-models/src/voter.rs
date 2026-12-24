@@ -1,5 +1,6 @@
 //! Synchronous voter model on a periodic grid with the Moore neighborhood.
-use abmseed::{Grid, Model, sample};
+use crate::rows::{around, columns, sum_rows_mut};
+use abmseed::{Grid, Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream used to choose the neighbor each agent copies.
@@ -82,33 +83,38 @@ impl Voter {
 impl Model for Voter {
     type Output = VoterStats;
     fn step(&mut self) {
-        let mut next = std::mem::take(&mut self.next);
-        let copy = |(cell, out): (usize, &mut u8)| {
-            let neighbors = self.grid.neighbors(cell as u32).unwrap();
-            *out = self.opinions[neighbors[self.choice(cell as u32) as usize] as usize];
-        };
-        #[cfg(feature = "parallel")]
-        if next.len() >= crate::PARALLEL_MIN {
-            use rayon::prelude::*;
-            next.par_iter_mut().enumerate().for_each(copy);
-        } else {
-            next.iter_mut().enumerate().for_each(copy);
-        }
-        #[cfg(not(feature = "parallel"))]
-        next.iter_mut().enumerate().for_each(copy);
-        self.next = std::mem::replace(&mut self.opinions, next);
+        let width = self.grid.width() as usize;
+        let random = RandomStream::new(self.seed, self.tick, STREAM);
+        let opinions = &self.opinions;
+        sum_rows_mut(&mut self.next, width, true, |y, out| {
+            let rows = around(opinions, width, y);
+            for (x, out) in out.iter_mut().enumerate() {
+                let k = random.sample((y * width + x) as u32, 8) as usize;
+                // Row and column of each neighbor, in `Grid::neighbors` order.
+                let row = [0, 0, 0, 1, 1, 2, 2, 2][k];
+                let column = [0, 1, 2, 0, 2, 0, 1, 2][k];
+                *out = rows[row][columns(x, width)[column]];
+            }
+            (0, 0)
+        });
+        std::mem::swap(&mut self.next, &mut self.opinions);
         self.tick += 1;
     }
     fn observe(&self) -> VoterStats {
+        let width = self.grid.width() as usize;
         let ones = self.opinions.iter().map(|&x| u32::from(x)).sum::<u32>();
         let mut discordant = 0;
-        for cell in 0..self.grid.area() {
-            let neighbors = self.grid.neighbors(cell).unwrap();
-            // The last four Moore neighbors (right, and the row below) cover
-            // every undirected pair exactly once on grids of width and height >= 3.
-            for &other in &neighbors[4..] {
-                discordant +=
-                    u32::from(self.opinions[cell as usize] != self.opinions[other as usize]);
+        for y in 0..self.grid.height() as usize {
+            let [_, row, below] = around(&self.opinions, width, y);
+            for x in 0..width {
+                let [left, _, right] = columns(x, width);
+                // Right and the three cells below cover every undirected pair
+                // exactly once on grids of width and height >= 3.
+                let own = row[x];
+                discordant += u32::from(own != row[right])
+                    + u32::from(own != below[left])
+                    + u32::from(own != below[x])
+                    + u32::from(own != below[right]);
             }
         }
         let n = self.opinions.len() as u32;

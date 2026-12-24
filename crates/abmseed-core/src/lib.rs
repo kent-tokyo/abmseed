@@ -12,34 +12,66 @@ mod space;
 pub use space::PeriodicSpace2D;
 
 /// SplitMix64 finalizer. The random stream is part of the replay format.
+#[inline]
 fn mix(mut z: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
     z ^ (z >> 31)
 }
 
+/// One random stream at one tick, for drawing many IDs in a loop.
+///
+/// `RandomStream::new(seed, tick, stream).draw(id)` equals
+/// `draw(seed, tick, id, stream)`, and likewise for `sample`; the part of the
+/// computation that does not depend on the ID is done once.
+#[derive(Clone, Copy, Debug)]
+pub struct RandomStream {
+    key: u64,
+}
+
+impl RandomStream {
+    #[inline]
+    pub fn new(seed: u64, tick: u64, stream: u32) -> Self {
+        let key = mix(mix(seed ^ 0x9e3779b97f4a7c15) ^ tick);
+        Self {
+            key: key ^ (u64::from(stream) << 32),
+        }
+    }
+    #[inline]
+    pub fn draw(self, id: u32) -> u64 {
+        mix(self.key ^ u64::from(id))
+    }
+    /// Uniform integer in 0..bound by rejection; bound must be positive.
+    #[inline]
+    pub fn sample(self, id: u32, bound: u32) -> u32 {
+        assert!(bound > 0);
+        let mut x = self.draw(id);
+        loop {
+            let m = u64::from(x as u32) * u64::from(bound);
+            if (m as u32) >= bound || (m as u32) >= bound.wrapping_neg() % bound {
+                return (m >> 32) as u32;
+            }
+            x = mix(x.wrapping_add(0x9e3779b97f4a7c15));
+        }
+    }
+}
+
 /// Stateless random access by seed, tick, object ID and purpose.
+#[inline]
 pub fn draw(seed: u64, tick: u64, id: u32, stream: u32) -> u64 {
-    let key = mix(seed ^ 0x9e3779b97f4a7c15);
-    mix(mix(key ^ tick) ^ (u64::from(stream) << 32 | u64::from(id)))
+    RandomStream::new(seed, tick, stream).draw(id)
 }
 
 /// Uniform integer in 0..bound by rejection; bound must be positive.
+#[inline]
 pub fn sample(seed: u64, tick: u64, id: u32, stream: u32, bound: u32) -> u32 {
-    assert!(bound > 0);
-    let mut x = draw(seed, tick, id, stream);
-    loop {
-        let m = u64::from(x as u32) * u64::from(bound);
-        if (m as u32) >= bound || (m as u32) >= bound.wrapping_neg() % bound {
-            return (m >> 32) as u32;
-        }
-        x = mix(x.wrapping_add(0x9e3779b97f4a7c15));
-    }
+    RandomStream::new(seed, tick, stream).sample(id, bound)
 }
 
 /// Draw one reproducible value for each ID, preserving order and duplicates.
 pub fn draw_many(seed: u64, tick: u64, ids: &[u32], stream: u32) -> Vec<u64> {
-    ids.iter().map(|&id| draw(seed, tick, id, stream)).collect()
+    let random = RandomStream::new(seed, tick, stream);
+    ids.iter().map(|&id| random.draw(id)).collect()
 }
 
 /// Sample a value after validating the bound.
@@ -67,10 +99,8 @@ pub fn sample_many(
     if bound == 0 {
         return Err("bound must be positive");
     }
-    Ok(ids
-        .iter()
-        .map(|&id| sample(seed, tick, id, stream, bound))
-        .collect())
+    let random = RandomStream::new(seed, tick, stream);
+    Ok(ids.iter().map(|&id| random.sample(id, bound)).collect())
 }
 
 /// Row-major periodic grid. Dimensions below three would repeat neighbors.
@@ -87,6 +117,7 @@ impl Grid {
         }
         Ok(Self { width, height })
     }
+    #[inline]
     pub fn area(self) -> u32 {
         self.width * self.height
     }
@@ -104,13 +135,16 @@ impl Grid {
         }
         Some((cell % self.width, cell / self.width))
     }
+    #[inline]
     pub fn width(self) -> u32 {
         self.width
     }
+    #[inline]
     pub fn height(self) -> u32 {
         self.height
     }
     /// Returns None for an invalid cell.
+    #[inline]
     pub fn neighbors(self, cell: u32) -> Option<[u32; 8]> {
         if cell >= self.area() {
             return None;

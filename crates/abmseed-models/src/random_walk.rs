@@ -1,5 +1,5 @@
 //! Independent simple symmetric random walks on the integer lattice Z^d.
-use abmseed::{Model, sample};
+use abmseed::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream used to choose each walker's step.
@@ -57,9 +57,10 @@ impl Model for RandomWalk {
     type Output = WalkStats;
     fn step(&mut self) {
         let d = self.dimensions as usize;
-        let (seed, tick, dims) = (self.seed, self.tick, self.dimensions);
+        let random = RandomStream::new(self.seed, self.tick, STREAM);
+        let dims = self.dimensions;
         let walk = |(walker, position): (usize, &mut [i64])| {
-            let k = sample(seed, tick, walker as u32, STREAM, 2 * dims) as usize;
+            let k = random.sample(walker as u32, 2 * dims) as usize;
             position[k / 2] += if k.is_multiple_of(2) { 1 } else { -1 };
         };
         #[cfg(feature = "parallel")]

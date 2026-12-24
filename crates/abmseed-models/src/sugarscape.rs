@@ -112,10 +112,11 @@ impl Sugarscape {
 
     /// The free cell with the most sugar within `vision` in the four
     /// directions, preferring nearer cells and breaking ties at random.
-    fn best_cell(&self, id: u32, agent: Citizen) -> u32 {
+    fn best_cell(&self, id: u32, agent: Citizen, best: &mut Vec<u32>) -> u32 {
         let (w, h) = (self.grid.width(), self.grid.height());
         let (x, y) = (agent.cell % w, agent.cell / w);
-        let mut best = vec![agent.cell];
+        best.clear();
+        best.push(agent.cell);
         let mut score = (self.sugar[agent.cell as usize], u32::MAX);
         for distance in 1..=agent.vision {
             let candidates = [
@@ -164,9 +165,10 @@ impl Model for Sugarscape {
         let mut order: Vec<usize> = (0..self.agents.len()).collect();
         order.sort_by_cached_key(|&id| (draw(self.seed, self.tick, id as u32, ORDER_STREAM), id));
         let mut starved = vec![false; self.agents.len()];
+        let mut best = Vec::new();
         for id in order {
             let mut agent = self.agents[id];
-            let cell = self.best_cell(id as u32, agent);
+            let cell = self.best_cell(id as u32, agent, &mut best);
             self.occupied[agent.cell as usize] = false;
             agent.cell = cell;
             agent.wealth += u64::from(std::mem::take(&mut self.sugar[cell as usize]));

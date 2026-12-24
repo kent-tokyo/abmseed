@@ -1,6 +1,6 @@
 //! Imitation dynamics with mutation for a symmetric two-strategy game in a
 //! well-mixed population.
-use abmseed::{Model, draw, sample};
+use abmseed::{Model, RandomStream};
 use serde::Serialize;
 
 /// Random streams: model to imitate, imitation decision and mutation.
@@ -84,20 +84,33 @@ impl Model for EvolutionaryGame {
                 - self.payoffs.iter().min().copied().unwrap_or(0),
         );
         let n = self.strategies.len() as u32;
-        for id in 0..n {
-            let own = self.strategies[id as usize];
-            let k = sample(self.seed, self.tick, id, PEER_STREAM, n - 1);
-            let other = self.strategies[(k + u32::from(k >= id)) as usize];
+        let random = |stream| RandomStream::new(self.seed, self.tick, stream);
+        let [peer, imitate, mutate] = [PEER_STREAM, IMITATE_STREAM, MUTATE_STREAM].map(random);
+        let (strategies, mutation) = (&self.strategies, self.mutation);
+        let choose = |(id, out): (usize, &mut u8)| {
+            let id = id as u32;
+            let own = strategies[id as usize];
+            let k = peer.sample(id, n - 1);
+            let other = strategies[(k + u32::from(k >= id)) as usize];
             let gain = fitness[usize::from(other)] - fitness[usize::from(own)];
             let mut chosen = own;
-            if gain > 0.0 && unit(draw(self.seed, self.tick, id, IMITATE_STREAM)) < gain / span {
+            if gain > 0.0 && unit(imitate.draw(id)) < gain / span {
                 chosen = other;
             }
-            if unit(draw(self.seed, self.tick, id, MUTATE_STREAM)) < self.mutation {
+            if unit(mutate.draw(id)) < mutation {
                 chosen ^= 1;
             }
-            self.next[id as usize] = chosen;
+            *out = chosen;
+        };
+        #[cfg(feature = "parallel")]
+        if self.next.len() >= crate::PARALLEL_MIN {
+            use rayon::prelude::*;
+            self.next.par_iter_mut().enumerate().for_each(choose);
+        } else {
+            self.next.iter_mut().enumerate().for_each(choose);
         }
+        #[cfg(not(feature = "parallel"))]
+        self.next.iter_mut().enumerate().for_each(choose);
         std::mem::swap(&mut self.strategies, &mut self.next);
         self.tick += 1;
     }

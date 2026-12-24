@@ -131,6 +131,8 @@ pub struct Field2D {
     height: u32,
     boundary: BoundaryCondition,
     values: Vec<f64>,
+    /// Buffer reused by `diffuse` (empty until first used).
+    scratch: Vec<f64>,
 }
 
 impl Field2D {
@@ -142,6 +144,7 @@ impl Field2D {
             height,
             boundary,
             values: vec![0.0; area as usize],
+            scratch: Vec::new(),
         })
     }
     pub fn width(&self) -> u32 {
@@ -174,22 +177,55 @@ impl Field2D {
     pub fn diffuse(&mut self, rate: f64) -> Result<(), &'static str> {
         check_rate(rate)?;
         let (w, h) = (self.width, self.height);
-        let mut next = vec![0.0; self.values.len()];
+        let mut next = std::mem::take(&mut self.scratch);
+        next.clear();
+        next.resize(self.values.len(), 0.0);
+        let values = &self.values[..];
+        let (keep, stride) = (1.0 - rate, w as usize);
+        let share = |value: f64| value * rate / 4.0;
+        let edge = |x: u32, y: u32| x == 0 || y == 0 || x == w - 1 || y == h - 1;
+        // Inner cells only receive from themselves and their four neighbors.
+        // The terms are added in the order of the source cells, so the sums are
+        // bit-identical to scattering every cell in row-major order.
+        for y in 1..h.saturating_sub(1) {
+            let row = y as usize * stride;
+            for i in row + 1..row + stride.saturating_sub(1) {
+                next[i] = 0.0
+                    + share(values[i - stride])
+                    + share(values[i - 1])
+                    + values[i] * keep
+                    + share(values[i + 1])
+                    + share(values[i + stride]);
+            }
+        }
+        // Edge cells depend on the boundary: scatter into them from the two
+        // outermost rings, which hold every cell that can reach an edge.
         for y in 0..h {
-            for x in 0..w {
-                let value = self.values[(y * w + x) as usize];
-                next[(y * w + x) as usize] += value * (1.0 - rate);
+            let inner_row = y >= 2 && y + 2 < h;
+            let skip = if inner_row {
+                2..w.saturating_sub(2)
+            } else {
+                0..0
+            };
+            let columns = (0..skip.start.min(w)).chain(skip.end.max(skip.start)..w);
+            for x in columns {
+                let value = values[(y * w + x) as usize];
+                if edge(x, y) {
+                    next[(y * w + x) as usize] += value * keep;
+                }
                 for direction in Direction::ALL {
                     let (dx, dy) = direction.offset();
                     let nx = self.boundary.resolve(i64::from(x) + dx, w);
                     let ny = self.boundary.resolve(i64::from(y) + dy, h);
-                    if let (Some(nx), Some(ny)) = (nx, ny) {
-                        next[(ny * w + nx) as usize] += value * rate / 4.0;
+                    if let (Some(nx), Some(ny)) = (nx, ny)
+                        && edge(nx, ny)
+                    {
+                        next[(ny * w + nx) as usize] += share(value);
                     }
                 }
             }
         }
-        self.values = next;
+        self.scratch = std::mem::replace(&mut self.values, next);
         Ok(())
     }
     /// Multiply every value by `1 - rate`.

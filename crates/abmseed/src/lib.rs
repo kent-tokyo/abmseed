@@ -2,7 +2,8 @@
 #![forbid(unsafe_code)]
 pub use abmseed_core::{
     BoundaryCondition, Cycle, DirectedGraph, Direction, Field2D, Graph, Grid, PeriodicSpace2D,
-    Schedule, SparseGrid, Ticket, Trajectory, draw, draw_many, sample, sample_checked, sample_many,
+    RandomStream, Schedule, SparseGrid, Ticket, Trajectory, draw, draw_many, sample,
+    sample_checked, sample_many,
 };
 mod online_statistics;
 mod parameter_grid;

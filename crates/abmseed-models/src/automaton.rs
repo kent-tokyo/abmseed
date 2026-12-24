@@ -1,5 +1,6 @@
 //! Synchronous outer-totalistic cellular automata such as Conway's Life.
 use crate::MAX_CELLS;
+use crate::rows::{around, columns, sum_rows_mut};
 use abmseed::{BoundaryCondition, Grid, Model, sample};
 use serde::Serialize;
 
@@ -102,20 +103,9 @@ impl CellularAutomaton {
         &self.cells
     }
 
-    fn live_neighbors(&self, cell: u32) -> u32 {
+    /// Live neighbors of a cell, resolving outside coordinates by the boundary.
+    fn live_at_boundary(&self, x: u32, y: u32) -> u8 {
         let (w, h) = (self.grid.width(), self.grid.height());
-        let (x, y) = (cell % w, cell / w);
-        // Interior and periodic cells use the precomputed periodic neighbors.
-        let interior = x > 0 && y > 0 && x + 1 < w && y + 1 < h;
-        if interior || self.boundary == BoundaryCondition::Periodic {
-            return self
-                .grid
-                .neighbors(cell)
-                .expect("cell is on the grid")
-                .iter()
-                .map(|&n| u32::from(self.cells[n as usize]))
-                .sum();
-        }
         let mut count = 0;
         for dy in -1..=1 {
             for dx in -1..=1 {
@@ -124,7 +114,7 @@ impl CellularAutomaton {
                 if (dx, dy) != (0, 0)
                     && let (Some(nx), Some(ny)) = (nx, ny)
                 {
-                    count += u32::from(self.cells[(ny * w + nx) as usize]);
+                    count += self.cells[(ny * w + nx) as usize];
                 }
             }
         }
@@ -136,18 +126,55 @@ impl Model for CellularAutomaton {
     type Output = CellStats;
     fn step(&mut self) {
         let mut next = std::mem::take(&mut self.next);
-        let (mut births, mut deaths) = (0, 0);
-        for (cell, out) in next.iter_mut().enumerate() {
-            let alive = self.cells[cell];
-            let rule = if alive == 1 {
-                self.survival
-            } else {
-                self.birth
+        let (w, h) = (self.grid.width() as usize, self.grid.height() as usize);
+        let periodic = self.boundary == BoundaryCondition::Periodic;
+        let (births, deaths) = sum_rows_mut(&mut next, w, true, |y, out| {
+            let [above, row, below] = around(&self.cells, w, y);
+            let (mut births, mut deaths) = (0, 0);
+            let mut set = |out: &mut u8, alive: u8, live: u8| {
+                let rule = if alive == 1 {
+                    self.survival
+                } else {
+                    self.birth
+                };
+                *out = u8::from(rule & (1 << live) != 0);
+                births += u32::from(*out > alive);
+                deaths += u32::from(*out < alive);
             };
-            *out = u8::from(rule & (1 << self.live_neighbors(cell as u32)) != 0);
-            births += u32::from(*out > alive);
-            deaths += u32::from(*out < alive);
-        }
+            // Cells whose eight neighbors are the periodic ones.
+            let wraps = periodic || (y > 0 && y + 1 < h);
+            if wraps {
+                let inner = out[1..w - 1]
+                    .iter_mut()
+                    .zip(above.windows(3))
+                    .zip(row.windows(3))
+                    .zip(below.windows(3));
+                for (((out, a), r), b) in inner {
+                    let live = a[0] + a[1] + a[2] + r[0] + r[2] + b[0] + b[1] + b[2];
+                    set(out, r[1], live);
+                }
+            }
+            let edges = [0, w - 1];
+            let rest = if wraps { &edges[..] } else { &[] };
+            let all = if wraps { 0..0 } else { 0..w };
+            for x in rest.iter().copied().chain(all) {
+                let live = if periodic {
+                    let [left, _, right] = columns(x, w);
+                    above[left]
+                        + above[x]
+                        + above[right]
+                        + row[left]
+                        + row[right]
+                        + below[left]
+                        + below[x]
+                        + below[right]
+                } else {
+                    self.live_at_boundary(x as u32, y as u32)
+                };
+                set(&mut out[x], row[x], live);
+            }
+            (births, deaths)
+        });
         self.next = std::mem::replace(&mut self.cells, next);
         (self.births, self.deaths) = (births, deaths);
         self.tick += 1;

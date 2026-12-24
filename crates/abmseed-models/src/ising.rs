@@ -1,5 +1,5 @@
 //! Two-dimensional Ising model with heat-bath (Glauber) dynamics.
-use abmseed::{Model, draw};
+use abmseed::{Model, RandomStream, draw};
 use serde::Serialize;
 
 /// Random stream for spin updates.
@@ -131,13 +131,18 @@ impl Ising {
             (y + 1) % h * w + x,
         ]
     }
-    fn neighbor_sum(&self, cell: u32) -> i32 {
-        self.neighbors(cell)
-            .iter()
-            .map(|&j| i32::from(self.spins[j as usize]))
-            .sum()
-    }
     fn update(&mut self, parity: u32) {
+        let (w, h) = (self.width as usize, self.height as usize);
+        let random = RandomStream::new(self.seed, self.tick, STREAM);
+        let up = self.up;
+        let flip = |cell: usize, sum: i32| {
+            let p = up[(sum / 2 + 2) as usize];
+            if unit_interval(random.draw(cell as u32)) < p {
+                1
+            } else {
+                -1
+            }
+        };
         #[cfg(feature = "parallel")]
         if self.spins.len() >= crate::PARALLEL_MIN {
             // Sites of one colour only read sites of the other colour, so each row
@@ -145,31 +150,34 @@ impl Ising {
             use rayon::prelude::*;
             let mut next = std::mem::take(&mut self.next);
             next.resize(self.spins.len(), 0);
-            let w = self.width as usize;
-            next.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
-                for (x, out) in row.iter_mut().enumerate() {
-                    let cell = (y * w + x) as u32;
-                    *out = if (x + y) % 2 == parity as usize {
-                        let p = self.up[(self.neighbor_sum(cell) / 2 + 2) as usize];
-                        let u = unit_interval(draw(self.seed, self.tick, cell, STREAM));
-                        if u < p { 1 } else { -1 }
-                    } else {
-                        self.spins[cell as usize]
-                    };
+            let spins = &self.spins;
+            next.par_chunks_mut(w).enumerate().for_each(|(y, out)| {
+                let [above, row, below] = crate::rows::around(spins, w, y);
+                out.copy_from_slice(row);
+                for x in ((parity as usize + y) % 2..w).step_by(2) {
+                    let [left, _, right] = crate::rows::columns(x, w);
+                    let sum = i32::from(above[x])
+                        + i32::from(row[left])
+                        + i32::from(row[right])
+                        + i32::from(below[x]);
+                    out[x] = flip(y * w + x, sum);
                 }
             });
             self.next = std::mem::replace(&mut self.spins, next);
             return;
         }
-        let w = self.width;
-        for y in 0..self.height {
-            let mut x = (parity + y) % 2;
-            while x < w {
-                let cell = y * w + x;
-                let p = self.up[(self.neighbor_sum(cell) / 2 + 2) as usize];
-                let u = unit_interval(draw(self.seed, self.tick, cell, STREAM));
-                self.spins[cell as usize] = if u < p { 1 } else { -1 };
-                x += 2;
+        let spins = &mut self.spins[..];
+        for y in 0..h {
+            let row = y * w;
+            let above = if y == 0 { h - 1 } else { y - 1 } * w;
+            let below = if y + 1 == h { 0 } else { y + 1 } * w;
+            for x in ((parity as usize + y) % 2..w).step_by(2) {
+                let [left, _, right] = crate::rows::columns(x, w);
+                let sum = i32::from(spins[above + x])
+                    + i32::from(spins[row + left])
+                    + i32::from(spins[row + right])
+                    + i32::from(spins[below + x]);
+                spins[row + x] = flip(row + x, sum);
             }
         }
     }
@@ -188,11 +196,15 @@ impl Model for Ising {
         let n = self.spins.len() as f64;
         let mut bonds = 0i64;
         let mut magnetization = 0i64;
-        for cell in 0..self.spins.len() as u32 {
-            let s = i64::from(self.spins[cell as usize]);
-            let [_, _, right, down] = self.neighbors(cell);
-            bonds += s * i64::from(self.spins[right as usize] + self.spins[down as usize]);
-            magnetization += s;
+        let w = self.width as usize;
+        for y in 0..self.height as usize {
+            let [_, row, below] = crate::rows::around(&self.spins, w, y);
+            for x in 0..w {
+                let [_, _, right] = crate::rows::columns(x, w);
+                let s = i64::from(row[x]);
+                bonds += s * i64::from(row[right] + below[x]);
+                magnetization += s;
+            }
         }
         let energy = -(bonds as f64) - self.field * magnetization as f64;
         IsingStats {
