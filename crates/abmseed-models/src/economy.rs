@@ -1,4 +1,4 @@
-use abmseed::{Model, Schedule, Ticket, sample};
+use abmseed::{Model, RandomStream, Schedule, Ticket, sample};
 use serde::{Deserialize, Serialize};
 
 pub struct Exchange {
@@ -79,11 +79,12 @@ impl Model for Exchange {
     type Output = Wealth;
     fn step(&mut self) {
         let n = self.balance.len() as u32;
-        let (seed, tick, minimum) = (self.seed, self.tick, self.minimum);
+        let random = RandomStream::new(self.seed, self.tick, 4);
+        let minimum = self.minimum;
         // Recipient of agent `id`, or None when it cannot send.
         let recipient = |(id, &b): (usize, &u64)| {
             (b >= minimum).then(|| {
-                let k = sample(seed, tick, id as u32, 4, n - 1);
+                let k = random.sample(id as u32, n - 1);
                 k + u32::from(k >= id as u32)
             })
         };

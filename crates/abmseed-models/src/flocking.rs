@@ -1,7 +1,38 @@
 //! A synchronous, two-dimensional periodic flocking model.
 use abmseed::Model;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+
+/// Boids grouped into square cells at least as wide as the interaction radius.
+struct Bins {
+    nx: i32,
+    ny: i32,
+    /// Boid IDs ordered by cell, then ID.
+    ids: Vec<usize>,
+    /// Cell of each entry of `ids`.
+    keys: Vec<u64>,
+    /// First entry of each cell, when there are few enough cells to list.
+    starts: Option<Vec<usize>>,
+}
+impl Bins {
+    /// Rounding can put a boid in column `nx` or row `ny`, so both have room.
+    fn key(&self, x: i32, y: i32) -> u64 {
+        x as u64 * (self.ny as u64 + 1) + y as u64
+    }
+    fn cell(&self, x: i32, y: i32) -> &[usize] {
+        let key = self.key(x, y);
+        let range = match &self.starts {
+            Some(starts) => starts[key as usize]..starts[key as usize + 1],
+            None => {
+                self.keys.partition_point(|&k| k < key)..self.keys.partition_point(|&k| k <= key)
+            }
+        };
+        &self.ids[range]
+    }
+}
+
+/// Smallest population whose step uses several threads.
+#[cfg(feature = "parallel")]
+const PARALLEL_BOIDS: usize = 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Boid {
@@ -147,44 +178,83 @@ impl Flock {
         &self.boids
     }
     fn delta(a: f64, b: f64, size: f64) -> f64 {
-        (b - a + size / 2.0).rem_euclid(size) - size / 2.0
+        let shifted = b - a + size / 2.0;
+        // `rem_euclid` divides; skip it when the value is already in range.
+        let wrapped = if shifted >= 0.0 && shifted < size {
+            shifted
+        } else {
+            shifted.rem_euclid(size)
+        };
+        wrapped - size / 2.0
     }
     /// Return stable, ID-sorted neighbors within the interaction radius.
     pub fn neighbors(&self, id: usize) -> Option<Vec<usize>> {
-        let index = self.index();
-        (id < self.boids.len()).then(|| self.neighbors_indexed(id, &index))
+        (id < self.boids.len()).then(|| {
+            let mut found = Vec::new();
+            self.neighbors_indexed(id, &self.index(), &mut found);
+            found
+        })
     }
-    fn index(&self) -> BTreeMap<(i32, i32), Vec<usize>> {
+    fn position_cell(&self, b: Boid, nx: i32, ny: i32) -> (i32, i32) {
         let c = self.config;
-        let nx = (c.width / c.radius).floor() as i32;
-        let ny = (c.height / c.radius).floor() as i32;
-        let mut bins = BTreeMap::<_, Vec<_>>::new();
-        for (id, b) in self.boids.iter().enumerate() {
-            let x = ((b.x / c.width) * nx as f64).floor() as i32;
-            let y = ((b.y / c.height) * ny as f64).floor() as i32;
-            bins.entry((x, y)).or_default().push(id);
+        (
+            ((b.x / c.width) * nx as f64).floor() as i32,
+            ((b.y / c.height) * ny as f64).floor() as i32,
+        )
+    }
+    fn index(&self) -> Bins {
+        let c = self.config;
+        let mut bins = Bins {
+            nx: (c.width / c.radius).floor() as i32,
+            ny: (c.height / c.radius).floor() as i32,
+            ids: Vec::new(),
+            keys: Vec::new(),
+            starts: None,
+        };
+        let mut entries: Vec<(u64, usize)> = self
+            .boids
+            .iter()
+            .enumerate()
+            .map(|(id, &b)| {
+                let (x, y) = self.position_cell(b, bins.nx, bins.ny);
+                (bins.key(x, y), id)
+            })
+            .collect();
+        entries.sort_unstable();
+        (bins.keys, bins.ids) = entries.into_iter().unzip();
+        let cells = (bins.nx as u64 + 1).saturating_mul(bins.ny as u64 + 1);
+        if cells <= 4 * self.boids.len() as u64 + 1024 {
+            let mut starts = vec![0; cells as usize + 1];
+            for &key in &bins.keys {
+                starts[key as usize + 1] += 1;
+            }
+            for i in 1..starts.len() {
+                starts[i] += starts[i - 1];
+            }
+            bins.starts = Some(starts);
         }
         bins
     }
-    fn neighbors_indexed(&self, id: usize, bins: &BTreeMap<(i32, i32), Vec<usize>>) -> Vec<usize> {
+    /// Replace `found` with the neighbors of `id`, in ID order.
+    fn neighbors_indexed(&self, id: usize, bins: &Bins, found: &mut Vec<usize>) {
         let c = self.config;
-        let nx = (c.width / c.radius).floor() as i32;
-        let ny = (c.height / c.radius).floor() as i32;
         let b = self.boids[id];
-        let x = ((b.x / c.width) * nx as f64).floor() as i32;
-        let y = ((b.y / c.height) * ny as f64).floor() as i32;
-        let mut keys = Vec::new();
-        for dx in -1i32..=1 {
-            for dy in -1i32..=1 {
-                keys.push(((x + dx).rem_euclid(nx), (y + dy).rem_euclid(ny)));
-            }
-        }
-        keys.sort_unstable();
-        keys.dedup();
-        let mut found = Vec::new();
-        for key in keys {
-            if let Some(entries) = bins.get(&key) {
-                for &j in entries {
+        let (x, y) = self.position_cell(b, bins.nx, bins.ny);
+        // With fewer than three cells along an axis, offsets repeat a cell.
+        let around = |at: i32, n: i32| {
+            let cells = [-1, 0, 1].map(|d| (at + d).rem_euclid(n));
+            let repeated = [false, cells[1] == cells[0], cells[2] == cells[0]];
+            cells
+                .into_iter()
+                .zip(repeated)
+                .enumerate()
+                .filter(move |&(i, (cell, seen))| !seen && !(i == 2 && cell == cells[1]))
+                .map(|(_, (cell, _))| cell)
+        };
+        found.clear();
+        for cx in around(x, bins.nx) {
+            for cy in around(y, bins.ny) {
+                for &j in bins.cell(cx, cy) {
                     let other = self.boids[j];
                     let dx = Self::delta(b.x, other.x, c.width);
                     let dy = Self::delta(b.y, other.y, c.height);
@@ -195,54 +265,70 @@ impl Flock {
             }
         }
         found.sort_unstable();
-        found
+    }
+    /// The boid `id` after one step, from the current state.
+    fn advance(&self, id: usize, bins: &Bins, neighbors: &mut Vec<usize>) -> Boid {
+        let c = self.config;
+        let w = self.weights;
+        let b = self.boids[id];
+        self.neighbors_indexed(id, bins, neighbors);
+        let (mut dx, mut dy, mut vx, mut vy, mut sx, mut sy) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for &j in neighbors.iter() {
+            let other = self.boids[j];
+            let x = Self::delta(b.x, other.x, c.width);
+            let y = Self::delta(b.y, other.y, c.height);
+            dx += x;
+            dy += y;
+            vx += other.vx;
+            vy += other.vy;
+            let d2 = x * x + y * y;
+            if d2 > 0.0 && d2 < c.separation * c.separation {
+                sx -= x / d2.max(1e-200);
+                sy -= y / d2.max(1e-200);
+            }
+        }
+        let n = neighbors.len().max(1) as f64;
+        let mut velocity_x = b.vx
+            + w.cohesion * dx / n
+            + w.alignment * (vx / n - b.vx) * f64::from(!neighbors.is_empty())
+            + w.separation * sx;
+        let mut velocity_y = b.vy
+            + w.cohesion * dy / n
+            + w.alignment * (vy / n - b.vy) * f64::from(!neighbors.is_empty())
+            + w.separation * sy;
+        let magnitude = velocity_x.hypot(velocity_y);
+        if magnitude > c.speed {
+            velocity_x *= c.speed / magnitude;
+            velocity_y *= c.speed / magnitude;
+        }
+        Boid {
+            x: (b.x + velocity_x * c.dt).rem_euclid(c.width),
+            y: (b.y + velocity_y * c.dt).rem_euclid(c.height),
+            vx: velocity_x,
+            vy: velocity_y,
+        }
     }
 }
+
 impl Model for Flock {
     type Output = FlockStats;
     fn step(&mut self) {
-        let c = self.config;
-        let w = self.weights;
         let bins = self.index();
-        let mut next = Vec::with_capacity(self.boids.len());
-        for (id, &b) in self.boids.iter().enumerate() {
-            let neighbors = self.neighbors_indexed(id, &bins);
-            let (mut dx, mut dy, mut vx, mut vy, mut sx, mut sy) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-            for &j in &neighbors {
-                let other = self.boids[j];
-                let x = Self::delta(b.x, other.x, c.width);
-                let y = Self::delta(b.y, other.y, c.height);
-                dx += x;
-                dy += y;
-                vx += other.vx;
-                vy += other.vy;
-                let d2 = x * x + y * y;
-                if d2 > 0.0 && d2 < c.separation * c.separation {
-                    sx -= x / d2.max(1e-200);
-                    sy -= y / d2.max(1e-200);
-                }
-            }
-            let n = neighbors.len().max(1) as f64;
-            let mut velocity_x = b.vx
-                + w.cohesion * dx / n
-                + w.alignment * (vx / n - b.vx) * f64::from(!neighbors.is_empty())
-                + w.separation * sx;
-            let mut velocity_y = b.vy
-                + w.cohesion * dy / n
-                + w.alignment * (vy / n - b.vy) * f64::from(!neighbors.is_empty())
-                + w.separation * sy;
-            let magnitude = velocity_x.hypot(velocity_y);
-            if magnitude > c.speed {
-                velocity_x *= c.speed / magnitude;
-                velocity_y *= c.speed / magnitude;
-            }
-            next.push(Boid {
-                x: (b.x + velocity_x * c.dt).rem_euclid(c.width),
-                y: (b.y + velocity_y * c.dt).rem_euclid(c.height),
-                vx: velocity_x,
-                vy: velocity_y,
-            });
-        }
+        let advance = |scratch: &mut Vec<usize>, id| self.advance(id, &bins, scratch);
+        let ids = 0..self.boids.len();
+        #[cfg(feature = "parallel")]
+        let next = if self.boids.len() >= PARALLEL_BOIDS {
+            use rayon::prelude::*;
+            ids.into_par_iter().map_init(Vec::new, advance).collect()
+        } else {
+            let mut scratch = Vec::new();
+            ids.map(|id| advance(&mut scratch, id)).collect()
+        };
+        #[cfg(not(feature = "parallel"))]
+        let next = {
+            let mut scratch = Vec::new();
+            ids.map(|id| advance(&mut scratch, id)).collect()
+        };
         self.boids = next;
         self.tick += 1;
     }

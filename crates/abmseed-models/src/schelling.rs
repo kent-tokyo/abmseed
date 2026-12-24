@@ -54,6 +54,8 @@ pub struct Schelling {
     vacant: Vec<u32>,
     proposals: Vec<u32>,
     winners: Vec<u32>,
+    /// `[group 1, occupied]` neighbor counts per cell, rebuilt every step.
+    around: Vec<[u8; 2]>,
     moves: u32,
     #[cfg(feature = "parallel")]
     parallel: bool,
@@ -157,6 +159,7 @@ impl Schelling {
             tick: 0,
             moves: 0,
             vacant,
+            around: Vec::new(),
             proposals: vec![NONE; positions.len()],
             winners: vec![NONE; cells.len()],
             positions,
@@ -190,11 +193,57 @@ impl Schelling {
         }
         (same, occupied)
     }
+    /// Count every cell's neighbors row by row. The loop vectorizes and reads
+    /// memory in order, unlike looking up neighbors agent by agent.
+    fn count_neighbors(&self, around: &mut Vec<[u8; 2]>) {
+        let width = self.grid.width() as usize;
+        around.resize(self.cells.len(), [0; 2]);
+        #[cfg(feature = "parallel")]
+        let parallel = self.parallel;
+        #[cfg(not(feature = "parallel"))]
+        let parallel = false;
+        let count = |y: usize, out: &mut [[u8; 2]]| {
+            let [above, row, below] = crate::rows::around(&self.cells, width, y);
+            let one = |value: u8| u8::from(value == 1);
+            let any = |value: u8| u8::from(value != 0);
+            let tally = |f: fn(u8) -> u8, a: [u8; 3], r: [u8; 2], b: [u8; 3]| {
+                f(a[0]) + f(a[1]) + f(a[2]) + f(r[0]) + f(r[1]) + f(b[0]) + f(b[1]) + f(b[2])
+            };
+            let inner = out[1..width - 1]
+                .iter_mut()
+                .zip(above.windows(3))
+                .zip(row.windows(3))
+                .zip(below.windows(3));
+            for (((out, a), r), b) in inner {
+                let (a, r, b) = ([a[0], a[1], a[2]], [r[0], r[2]], [b[0], b[1], b[2]]);
+                *out = [tally(one, a, r, b), tally(any, a, r, b)];
+            }
+            for x in [0, width - 1] {
+                let [left, _, right] = crate::rows::columns(x, width);
+                let a = [above[left], above[x], above[right]];
+                let r = [row[left], row[right]];
+                let b = [below[left], below[x], below[right]];
+                out[x] = [tally(one, a, r, b), tally(any, a, r, b)];
+            }
+            (0, 0)
+        };
+        crate::rows::sum_rows_mut(around, width, parallel, count);
+    }
+    /// `(same, occupied)` for the agent at `pos`, from `count_neighbors`.
+    fn tallied(&self, around: &[[u8; 2]], pos: u32) -> (u32, u32) {
+        let [ones, occupied] = around[pos as usize];
+        let same = if self.cells[pos as usize] == 1 {
+            ones
+        } else {
+            occupied - ones
+        };
+        (u32::from(same), u32::from(occupied))
+    }
     fn unhappy(&self, same: u32, occupied: u32) -> bool {
         100 * same < u32::from(self.threshold) * occupied
     }
     fn propose(&self, id: usize) -> u32 {
-        let (s, n) = self.counts(self.positions[id]);
+        let (s, n) = self.tallied(&self.around, self.positions[id]);
         if !self.unhappy(s, n) || self.vacant.is_empty() {
             return NONE;
         }
@@ -227,6 +276,9 @@ impl Schelling {
         self.tick += 1;
     }
     fn prepare(&mut self) {
+        let mut around = std::mem::take(&mut self.around);
+        self.count_neighbors(&mut around);
+        self.around = around;
         self.vacant.clear();
         #[cfg(feature = "parallel")]
         if self.parallel && self.cells.len() >= 65_536 {
@@ -348,8 +400,10 @@ impl Model for Schelling {
     }
     fn observe(&self) -> Stats {
         let (mut sum, mut count, mut unhappy) = (0.0, 0u32, 0u32);
+        let mut around = Vec::new();
+        self.count_neighbors(&mut around);
         for &pos in &self.positions {
-            let (s, n) = self.counts(pos);
+            let (s, n) = self.tallied(&around, pos);
             unhappy += u32::from(self.unhappy(s, n));
             if n > 0 {
                 sum += s as f64 / n as f64;

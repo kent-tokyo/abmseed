@@ -13,6 +13,8 @@
 
 Ising の並列版は半掃引ごとに行単位で計算する。同じ色のサイトは反対の色のサイトだけを読むので、直列の掃引と同じ結果になる。このため格子と同じ大きさの作業領域を1つ追加で使う。Exchange は受取人の抽選だけを並列にし、集計は直列で行う。
 
+その後の1ステップの高速化（2026年12月24日）は [performance.md](performance.md) にある。下表はそれ以前の計測値である。
+
 ## 計測
 
 `scripts/scale-benchmark.sh 4 > docs/scale.jsonl` で計測した（生データ: [scale.jsonl](scale.jsonl)）。各モデルを別プロセスで作り、10ステップ（8192² は3ステップ）の平均を1ステップの時間とした。スレッド数は `RAYON_NUM_THREADS` で固定した。ピークRSSは `/proc/self/status` の `VmHWM`。
@@ -42,7 +44,7 @@ Ising の並列版は半掃引ごとに行単位で計算する。同じ色の�
 | Schelling | 4096² = 16,777,216 | 1,382.9 ms | 587.7 ms | 2.4倍 | 212 MiB |
 | Schelling | 8192² = 67,108,864 | 2,904.1 ms | 1,400.6 ms | 2.1倍 | 867 MiB |
 
-- 1セルあたりのメモリは Voter・Ising が約2バイト（現状態と次状態）、Schelling が約13バイト、Random Walk（2次元）が16バイト、Exchange が約20バイト。8192² の最大構成でも Exchange の 1.3 GiB に収まる
+- 1セルあたりのメモリは Voter・Ising が約2バイト（現状態と次状態）、Schelling が約15バイト、Random Walk（2次元）が16バイト、Exchange が約20バイト。8192² の最大構成でも Exchange の 1.3 GiB に収まる
 - 格子モデルと Random Walk は4スレッドで3〜5倍速くなった。Exchange は集計が直列のため1.2〜1.5倍に留まる。Schelling は空きセルの抽選と衝突解決が直列のため約2倍
 - 8192² の Voter の作成（初期意見の Fisher-Yates 並べ替え）は約3秒かかる。並べ替えは直列のまま
 

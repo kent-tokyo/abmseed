@@ -11,6 +11,7 @@ pub const WASM_MAX_CELLS: u32 = 1 << 22;
 /// random draw is keyed by seed, tick and id, never by thread or order.
 #[cfg(feature = "parallel")]
 pub(crate) const PARALLEL_MIN: usize = 65_536;
+mod rows;
 mod schelling;
 pub use abmseed::DirectedGraph;
 pub use abmseed::Graph;

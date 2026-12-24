@@ -77,6 +77,65 @@ fn segment_distance(from: Point, to: Point, point: Point) -> f64 {
     (point[0] - (from[0] + fraction * dx)).hypot(point[1] - (from[1] + fraction * dy))
 }
 
+/// Active pedestrians grouped into cells, to find those near a movement.
+struct Nearby {
+    size: f64,
+    columns: usize,
+    rows: usize,
+    cells: Vec<Vec<usize>>,
+}
+
+impl Nearby {
+    fn new(area: Point, reach: f64, states: &[PedestrianState]) -> Self {
+        // Cells no smaller than `reach`, and no more of them than needed.
+        let wanted = (area[0] * area[1] / (4 * states.len() + 64) as f64).sqrt();
+        let size = reach.max(wanted);
+        let limit = 4 * states.len() + 64;
+        let columns = ((area[0] / size) as usize + 1).min(limit);
+        let rows = ((area[1] / size) as usize + 1).min(limit / columns + 1);
+        let mut nearby = Self {
+            size,
+            columns,
+            rows,
+            cells: vec![Vec::new(); columns * rows],
+        };
+        for (id, state) in states.iter().enumerate() {
+            if state.exit_tick.is_none() {
+                let cell = nearby.cell(state.position);
+                nearby.cells[cell].push(id);
+            }
+        }
+        nearby
+    }
+    /// Monotone in each coordinate, so a box of points maps to a box of cells.
+    fn column(&self, x: f64) -> usize {
+        ((x / self.size).max(0.0) as usize).min(self.columns - 1)
+    }
+    fn row(&self, y: f64) -> usize {
+        ((y / self.size).max(0.0) as usize).min(self.rows - 1)
+    }
+    fn cell(&self, p: Point) -> usize {
+        self.row(p[1]) * self.columns + self.column(p[0])
+    }
+    fn remove(&mut self, id: usize, at: Point) {
+        let cell = self.cell(at);
+        let index = self.cells[cell].iter().position(|&other| other == id);
+        self.cells[cell].swap_remove(index.expect("active pedestrians are listed"));
+    }
+    /// Whether `test` holds for anyone within `margin` of the segment's box.
+    fn any(&self, from: Point, to: Point, margin: f64, test: impl Fn(usize) -> bool) -> bool {
+        let columns =
+            self.column(from[0].min(to[0]) - margin)..=self.column(from[0].max(to[0]) + margin);
+        (self.row(from[1].min(to[1]) - margin)..=self.row(from[1].max(to[1]) + margin)).any(|row| {
+            columns.clone().any(|column| {
+                self.cells[row * self.columns + column]
+                    .iter()
+                    .any(|&id| test(id))
+            })
+        })
+    }
+}
+
 impl Crowd {
     pub fn new(mut config: CrowdConfig, people: Vec<Pedestrian>) -> Result<Self, &'static str> {
         let valid = |v: f64| (1e-9..=1e9).contains(&v);
@@ -160,6 +219,11 @@ impl Model for Crowd {
     fn step(&mut self) {
         let count = self.states.len();
         self.blocked = 0;
+        let config = &self.config;
+        // A little more than the collision distance, against rounding.
+        let margin = 2.0 * config.radius * (1.0 + 1e-9) + 1e-9 * config.size[0].max(config.size[1]);
+        let reach = margin + config.speed * config.dt;
+        let mut nearby = Nearby::new(config.size, reach, &self.states);
         for offset in 0..count {
             // Rotate the first mover so identical input order does not always win.
             let id = (offset + (self.tick % count as u64) as usize) % count;
@@ -180,15 +244,16 @@ impl Model for Crowd {
                 let fraction = advance / distance;
                 [from[0] + dx * fraction, from[1] + dy * fraction]
             };
-            let blocked = self.states.iter().enumerate().any(|(other, p)| {
+            let blocked = nearby.any(from, to, margin, |other| {
                 other != id
-                    && p.exit_tick.is_none()
-                    && segment_distance(from, to, p.position) < 2.0 * self.config.radius
+                    && segment_distance(from, to, self.states[other].position)
+                        < 2.0 * self.config.radius
             });
             if blocked {
                 self.blocked += 1;
                 continue;
             }
+            nearby.remove(id, from);
             let state = &mut self.states[id];
             state.position = to;
             if reached {
@@ -196,6 +261,10 @@ impl Model for Crowd {
                 if state.next_waypoint == self.routes[id].len() {
                     state.exit_tick = Some(self.tick + 1);
                 }
+            }
+            if state.exit_tick.is_none() {
+                let cell = nearby.cell(to);
+                nearby.cells[cell].push(id);
             }
         }
         self.tick += 1;

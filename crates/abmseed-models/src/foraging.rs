@@ -182,22 +182,31 @@ impl AntForaging {
                 .map_or(ant.heading, |(h, _)| h);
             self.target(ant, ant.heading).unwrap_or((ant.x, ant.y))
         } else {
-            let ahead: Vec<(u8, (u32, u32), f64)> = [7, 0, 1]
-                .into_iter()
-                .filter_map(|turn| {
-                    let heading = (ant.heading + turn) % 8;
-                    let (x, y) = self.target(ant, heading)?;
-                    Some((heading, (x, y), self.pheromone.get(x, y)?))
-                })
-                .collect();
-            if ahead.is_empty() {
+            let mut ahead = [(0_u8, (0_u32, 0_u32), 0.0_f64); 3];
+            let mut open = 0;
+            for turn in [7, 0, 1] {
+                let heading = (ant.heading + turn) % 8;
+                if let Some((x, y)) = self.target(ant, heading)
+                    && let Some(level) = self.pheromone.get(x, y)
+                {
+                    ahead[open] = (heading, (x, y), level);
+                    open += 1;
+                }
+            }
+            if open == 0 {
                 ant.heading = (ant.heading + 4) % 8;
                 return ant;
             }
+            let ahead = &ahead[..open];
             let explore = sample(self.seed, self.tick, id, STREAM, 100) < EXPLORE;
             let best = ahead.iter().fold(0.0_f64, |m, a| m.max(a.2));
-            let choices: Vec<_> = ahead.iter().filter(|a| explore || a.2 >= best).collect();
-            let pick = sample(self.seed, self.tick, id, STREAM + 100, choices.len() as u32);
+            let mut choices = [ahead[0]; 3];
+            let mut count = 0;
+            for &a in ahead.iter().filter(|a| explore || a.2 >= best) {
+                choices[count] = a;
+                count += 1;
+            }
+            let pick = sample(self.seed, self.tick, id, STREAM + 100, count as u32);
             ant.heading = choices[pick as usize].0;
             choices[pick as usize].1
         };

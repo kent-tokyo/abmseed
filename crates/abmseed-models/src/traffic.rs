@@ -1,6 +1,6 @@
 //! Nagel-Schreckenberg traffic on a single-lane ring road.
 use crate::MAX_CELLS;
-use abmseed::{Model, sample};
+use abmseed::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream for the dawdling decision.
@@ -79,6 +79,7 @@ impl Model for Traffic {
     fn step(&mut self) {
         let n = self.positions.len();
         let first = self.positions[0];
+        let random = RandomStream::new(self.seed, self.tick, STREAM);
         for i in 0..n {
             // Positions are updated in place, so the last car must see the
             // position that the first car had at the start of the step.
@@ -93,9 +94,7 @@ impl Model for Traffic {
                 (ahead + self.length - self.positions[i] - 1) % self.length
             };
             let mut speed = (self.speeds[i] + 1).min(self.max_speed).min(gap);
-            if speed > 0
-                && sample(self.seed, self.tick, i as u32, STREAM, 100) < u32::from(self.slowdown)
-            {
+            if speed > 0 && random.sample(i as u32, 100) < u32::from(self.slowdown) {
                 speed -= 1;
             }
             self.speeds[i] = speed;

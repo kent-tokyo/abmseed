@@ -1,5 +1,5 @@
 //! The Minority Game of Challet and Zhang.
-use abmseed::{Model, sample};
+use abmseed::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random streams: tie breaks and initial strategy tables.
@@ -78,19 +78,18 @@ impl Model for MinorityGame {
         let size = 1_usize << self.memory;
         let per_agent = self.strategies as usize;
         let history = self.history as usize;
+        let random = RandomStream::new(self.seed, self.tick, STREAM);
         let choices: Vec<u8> = (0..self.agents as usize)
             .map(|agent| {
                 let scores = &self.scores[agent * per_agent..][..per_agent];
                 let top = scores.iter().copied().max().unwrap_or(0);
-                let tied: Vec<usize> = (0..per_agent).filter(|&s| scores[s] == top).collect();
-                let pick = sample(
-                    self.seed,
-                    self.tick,
-                    agent as u32,
-                    STREAM,
-                    tied.len() as u32,
-                );
-                self.tables[(agent * per_agent + tied[pick as usize]) * size + history]
+                let tied = scores.iter().filter(|&&s| s == top).count() as u32;
+                let pick = random.sample(agent as u32, tied) as usize;
+                let strategy = (0..per_agent)
+                    .filter(|&s| scores[s] == top)
+                    .nth(pick)
+                    .expect("pick is below the number of tied strategies");
+                self.tables[(agent * per_agent + strategy) * size + history]
             })
             .collect();
         let attendance = choices.iter().map(|&c| u32::from(c)).sum::<u32>();
