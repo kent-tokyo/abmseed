@@ -158,6 +158,7 @@ fn _latin_hypercube(parameters: Space, n: usize, seed: u64) -> PyResult<Vec<Vec<
 type Design = (Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<Vec<Vec<f64>>>);
 
 #[pyfunction]
+#[pyo3(signature = (parameters, n, seed, quasi=false))]
 fn _sobol_design(parameters: Space, n: usize, seed: u64, quasi: bool) -> PyResult<Design> {
     let space = space(parameters)?;
     check_points(n, space.len() + 2)?;
