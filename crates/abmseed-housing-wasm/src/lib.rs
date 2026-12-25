@@ -187,7 +187,7 @@ fn average(runs: &[Vec<Observation>], regions: usize, months: usize, base: f64) 
             let weighted = sum(&|o| o.mean_time_on_market.unwrap_or(0.0) * f64::from(o.sales));
             series
                 .time_on_market
-                .push((sales > 0.0).then(|| weighted / sales));
+                .push((sales > 0.0).then_some(weighted / sales));
             series
                 .investor_exits
                 .push(sum(&|o| f64::from(o.investor_exits)) / n);

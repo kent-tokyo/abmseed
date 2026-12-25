@@ -415,7 +415,7 @@ impl Model for Schelling {
             moves: self.moves,
             unhappy_count: unhappy,
             population: self.positions.len() as u32,
-            same_neighbor_share: (count > 0).then(|| sum / count as f64),
+            same_neighbor_share: (count > 0).then_some(sum / count as f64),
         }
     }
 }
