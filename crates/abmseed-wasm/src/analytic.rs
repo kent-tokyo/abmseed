@@ -46,7 +46,7 @@ stepping!(Voter);
 impl Voter {
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32, density: u8, seed: u64) -> Result<Voter, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::Voter::new(width, height, density, seed)?))
     }
     pub fn from_opinions(
@@ -55,7 +55,7 @@ impl Voter {
         opinions: Vec<u8>,
         seed: u64,
     ) -> Result<Voter, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::Voter::from_opinions(
             width, height, opinions, seed,
         )?))
@@ -79,7 +79,7 @@ impl Ising {
         field: f64,
         seed: u64,
     ) -> Result<Ising, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::Ising::new(
             width,
             height,
@@ -96,7 +96,7 @@ impl Ising {
         field: f64,
         seed: u64,
     ) -> Result<Ising, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::Ising::from_spins(
             width,
             height,
@@ -119,7 +119,7 @@ stepping!(Percolation);
 impl Percolation {
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32, seed: u64) -> Result<Percolation, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::Percolation::new(width, height, seed)?))
     }
     pub fn snapshot(&self) -> Vec<u8> {
@@ -145,7 +145,7 @@ impl LangtonsAnt {
         rule: &str,
         ants: Option<Vec<u32>>,
     ) -> Result<LangtonsAnt, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         let Some(flat) = ants else {
             return Ok(Self(m::LangtonsAnt::new(width, height, rule)?));
         };
@@ -189,7 +189,7 @@ impl CellularAutomaton {
         rule: Option<String>,
         boundary: Option<String>,
     ) -> Result<CellularAutomaton, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::CellularAutomaton::new(
             width,
             height,
@@ -207,7 +207,7 @@ impl CellularAutomaton {
         rule: Option<String>,
         boundary: Option<String>,
     ) -> Result<CellularAutomaton, String> {
-        crate::fits(u64::from(width) * u64::from(height))?;
+        crate::fits_grid(width, height)?;
         Ok(Self(m::CellularAutomaton::random(
             width,
             height,

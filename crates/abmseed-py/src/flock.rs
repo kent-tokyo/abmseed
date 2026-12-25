@@ -1,6 +1,5 @@
 //! Flocking boids.
 use super::{decoded, m, value};
-use m::Model;
 use pyo3::{exceptions::PyValueError, prelude::*};
 
 #[pyclass(module = "abmseed")]
@@ -32,12 +31,11 @@ impl Flock {
         Ok(Self(value(m::Flock::new(config, boids))?))
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+        super::step(py, &mut self.0, steps)
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        crate::check_series(steps)?;
-        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
+        super::step_series(py, &mut self.0, steps)
     }
 
     /// Return [relative step, statistics] at each observation interval.
@@ -47,11 +45,7 @@ impl Flock {
         steps: u32,
         interval: u32,
     ) -> PyResult<Bound<'py, PyAny>> {
-        crate::check_series(steps / interval.max(1))?;
-        decoded(
-            py,
-            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
-        )
+        super::step_sampled(py, &mut self.0, steps, interval)
     }
     fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, m::json(&self.0.snapshot()))
@@ -63,13 +57,7 @@ impl Flock {
     /// Restore a checkpoint created by the same engine version.
     #[staticmethod]
     fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let json: String = checkpoint
-            .py()
-            .import("json")?
-            .call_method1("dumps", (checkpoint,))?
-            .extract()?;
-        let checkpoint: m::FlockCheckpoint = serde_json::from_str(&json)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let checkpoint: m::FlockCheckpoint = super::from_python(checkpoint)?;
         Ok(Self(value(m::Flock::from_checkpoint(checkpoint))?))
     }
     /// Change the cohesion, alignment and separation weights.

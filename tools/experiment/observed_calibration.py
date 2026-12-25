@@ -16,18 +16,14 @@ import sys
 
 import abmseed
 from .digest import canonical, load_json, verify, wrap
+from .input_checks import finite_float
 
 _METRICS = {"same_neighbor_share", "unhappy_count", "population", "moves"}
 
 
 def _number(value, name):
-    if type(value) not in (int, float):
-        raise ValueError(f"{name} must be a finite number")
-    try:
-        result = float(value)
-    except OverflowError:
-        raise ValueError(f"{name} must be a finite number") from None
-    if not math.isfinite(result):
+    result = finite_float(value)
+    if result is None:
         raise ValueError(f"{name} must be a finite number")
     return result
 

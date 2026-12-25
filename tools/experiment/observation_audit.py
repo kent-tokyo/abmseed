@@ -4,9 +4,9 @@ Diagnostics are descriptive, not evidence that a dataset is scientifically valid
 """
 import csv
 import io
-import math
 import re
 import statistics
+from .input_checks import finite_float
 
 _NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,63}$')
 _MAX_ROWS = 10_000
@@ -28,15 +28,7 @@ def _name(value):
 
 
 def _number(value):
-    if type(value) not in (int, float):
-        return None
-    try:
-        x = float(value)
-    except OverflowError:
-        return None
-    if not math.isfinite(x) or abs(x) > _MAX_VALUE or (type(value) is int and int(x) != value):
-        return None
-    return x
+    return finite_float(value, _MAX_VALUE, exact=True)
 
 
 def _names(value, key):

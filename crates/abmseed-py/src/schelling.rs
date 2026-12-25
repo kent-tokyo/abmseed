@@ -36,13 +36,7 @@ impl Schelling {
     /// Restore a checkpoint previously returned by checkpoint().
     #[staticmethod]
     fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let json: String = checkpoint
-            .py()
-            .import("json")?
-            .call_method1("dumps", (checkpoint,))?
-            .extract()?;
-        let checkpoint: m::SchellingCheckpoint = serde_json::from_str(&json)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let checkpoint: m::SchellingCheckpoint = super::from_python(checkpoint)?;
         Ok(Self(value(m::Schelling::from_checkpoint(checkpoint))?))
     }
     /// Return a read-only NumPy uint8 array with shape (height, width).
@@ -59,12 +53,11 @@ impl Schelling {
         self.0.agent_positions().to_vec()
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+        super::step(py, &mut self.0, steps)
     }
     /// Return statistics after each completed step.
     fn step_series<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        crate::check_series(steps)?;
-        decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
+        super::step_series(py, &mut self.0, steps)
     }
 
     /// Return [relative step, statistics] at each observation interval.
@@ -74,11 +67,7 @@ impl Schelling {
         steps: u32,
         interval: u32,
     ) -> PyResult<Bound<'py, PyAny>> {
-        crate::check_series(steps / interval.max(1))?;
-        decoded(
-            py,
-            value(py.detach(|| m::sampled_json(&mut self.0, steps, interval)))?,
-        )
+        super::step_sampled(py, &mut self.0, steps, interval)
     }
     fn step_traced<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         decoded(py, py.detach(|| m::json(&self.0.step_traced())))

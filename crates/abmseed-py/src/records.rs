@@ -1,14 +1,5 @@
 use super::{decoded, m, value};
-use pyo3::{exceptions::PyValueError, prelude::*};
-use serde::de::DeserializeOwned;
-
-fn parse_input<T: DeserializeOwned>(py: Python<'_>, value: &Bound<'_, PyAny>) -> PyResult<T> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (value,))?
-        .extract()?;
-    serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))
-}
+use pyo3::prelude::*;
 
 #[pyfunction]
 pub(super) fn create_record(
@@ -32,7 +23,7 @@ pub(super) fn replay_record<'py>(
     py: Python<'py>,
     record: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let record: m::ExperimentRecord = parse_input(py, record)?;
+    let record: m::ExperimentRecord = super::from_python(record)?;
     let result = value(py.detach(|| record.replay()))?;
     decoded(py, m::json(&result))
 }
@@ -45,7 +36,7 @@ pub(super) fn create_envelope<'py>(
     revision: String,
     dirty: bool,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let record: m::ExperimentRecord = parse_input(py, record)?;
+    let record: m::ExperimentRecord = super::from_python(record)?;
     decoded(
         py,
         m::json(&value(m::ExperimentEnvelope::new(record, revision, dirty))?),

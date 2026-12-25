@@ -1,3 +1,4 @@
+use super::parse_json;
 use abmseed_models as m;
 use m::Model;
 use wasm_bindgen::prelude::*;
@@ -30,8 +31,7 @@ impl Exchange {
         m::json(&self.0.checkpoint())
     }
     pub fn from_checkpoint(checkpoint: &str) -> Result<Exchange, String> {
-        let checkpoint: m::ExchangeCheckpoint =
-            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        let checkpoint: m::ExchangeCheckpoint = parse_json(checkpoint)?;
         crate::fits(checkpoint.balances.len() as u64)?;
         Ok(Self(m::Exchange::from_checkpoint(checkpoint)?))
     }

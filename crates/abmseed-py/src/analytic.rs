@@ -10,7 +10,7 @@ macro_rules! stepping {
         impl $name {
             $($extra)*
             fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-                decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+                crate::step(py, &mut self.0, steps)
             }
             /// Return statistics after each completed step.
             fn step_series<'py>(
@@ -18,8 +18,7 @@ macro_rules! stepping {
                 py: Python<'py>,
                 steps: u32,
             ) -> PyResult<Bound<'py, PyAny>> {
-                crate::check_series(steps)?;
-                decoded(py, py.detach(|| m::observed_json(&mut self.0, steps)))
+                crate::step_series(py, &mut self.0, steps)
             }
             fn observe<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
                 decoded(py, m::json(&self.0.observe()))

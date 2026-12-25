@@ -1,6 +1,6 @@
 use super::{decoded, m, value};
 use m::Model;
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::prelude::*;
 
 #[pyfunction]
 pub(super) fn exchange(
@@ -24,7 +24,7 @@ impl Exchange {
         Ok(Self(value(m::Exchange::new(population, minimum, seed))?))
     }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
-        decoded(py, py.detach(|| m::json(&self.0.run(steps))))
+        super::step(py, &mut self.0, steps)
     }
     fn balances(&self) -> Vec<u64> {
         self.0.balances().to_vec()
@@ -34,13 +34,7 @@ impl Exchange {
     }
     #[staticmethod]
     fn from_checkpoint(checkpoint: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let json: String = checkpoint
-            .py()
-            .import("json")?
-            .call_method1("dumps", (checkpoint,))?
-            .extract()?;
-        let checkpoint: m::ExchangeCheckpoint = serde_json::from_str(&json)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let checkpoint: m::ExchangeCheckpoint = super::from_python(checkpoint)?;
         Ok(Self(value(m::Exchange::from_checkpoint(checkpoint))?))
     }
 }

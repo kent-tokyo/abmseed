@@ -10,7 +10,7 @@ import math
 import re
 
 from .digest import canonical, verify, wrap
-from .input_checks import canonical_seed as _seed, integer as _integer
+from .input_checks import canonical_seed as _seed, finite_float, integer as _integer
 
 _U64 = 2**64 - 1
 _LIMIT = 1e100
@@ -20,15 +20,10 @@ _MAX_ADVANCE = 1000
 
 
 def _number(value, label):
-    if type(value) not in (int, float):
+    number = finite_float(value, _LIMIT, exact=True)
+    if number is None:
         raise ValueError(f'invalid {label}')
-    try:
-        x = float(value)
-    except OverflowError:
-        raise ValueError(f'invalid {label}') from None
-    if not math.isfinite(x) or abs(x) > _LIMIT or (type(value) is int and int(x) != value):
-        raise ValueError(f'invalid {label}')
-    return x
+    return number
 
 
 def _looks(plan):
