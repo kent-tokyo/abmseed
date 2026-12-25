@@ -7,6 +7,7 @@ from decimal import Decimal, localcontext
 import math
 
 from . import network_snapshot as ns
+from .input_checks import finite_float
 
 _MAX_POINTS = 1000
 _MAX_EDGES = 100_000
@@ -14,15 +15,10 @@ _LIMIT = 1e100
 
 
 def _number(value, label):
-    if type(value) not in (int, float):
+    number = finite_float(value, _LIMIT, exact=True)
+    if number is None:
         raise ValueError(f'invalid {label}')
-    try:
-        result = float(value)
-    except OverflowError:
-        raise ValueError(f'invalid {label}') from None
-    if not math.isfinite(result) or abs(result) > _LIMIT or (type(value) is int and int(result) != value):
-        raise ValueError(f'invalid {label}')
-    return result
+    return number
 
 
 def _points(points):

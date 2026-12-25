@@ -6,6 +6,7 @@ import statistics
 import sys
 
 from .digest import load_json
+from .input_checks import finite_float
 
 MAX_ROWS = 100_000
 MAX_WINDOW_WORK = 3_000_000
@@ -15,11 +16,8 @@ MAX_VALUE = 1e100
 def _number(value, name):
     if type(value) not in (int, float):
         raise ValueError(f'{name} must be a finite number')
-    try:
-        result = float(value)
-    except OverflowError:
-        raise ValueError(f'{name} outside supported range') from None
-    if not math.isfinite(result) or abs(result) > MAX_VALUE:
+    result = finite_float(value, MAX_VALUE)
+    if result is None:
         raise ValueError(f'{name} outside supported range')
     return result
 

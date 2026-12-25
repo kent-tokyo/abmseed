@@ -5,6 +5,7 @@ with the same Python implementation, version, parameters, and seed.
 """
 import math
 import random
+from .input_checks import finite_float
 
 MAX_SAMPLES = 100_000
 MAX_WORK = 5_000_000
@@ -27,11 +28,8 @@ PARAMETERS = {
 def _number(value, name):
     if type(value) not in (int, float):
         raise ValueError(f'{name} must be a finite number')
-    try:
-        v = float(value)
-    except OverflowError:
-        raise ValueError(f'{name} is outside the supported range') from None
-    if not math.isfinite(v) or abs(v) > MAX_PARAMETER:
+    v = finite_float(value, MAX_PARAMETER)
+    if v is None:
         raise ValueError(f'{name} is outside the supported range')
     return v
 

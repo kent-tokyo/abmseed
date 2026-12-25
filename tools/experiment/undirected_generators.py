@@ -8,6 +8,7 @@ import random
 import re
 
 from . import network_snapshot as ns
+from .input_checks import bounded_number as _number
 
 _MAX_NODES = 5000
 _MAX_EDGES = 100_000
@@ -20,17 +21,6 @@ def _int(value, low, high, name):
         raise ValueError(f'invalid {name}')
     return value
 
-
-def _number(value, low, high, name):
-    if type(value) not in (int, float):
-        raise ValueError(f'invalid {name}')
-    try:
-        number = float(value)
-    except OverflowError:
-        raise ValueError(f'invalid {name}') from None
-    if not math.isfinite(number) or not low <= number <= high:
-        raise ValueError(f'invalid {name}')
-    return number
 
 
 def _rng(seed):

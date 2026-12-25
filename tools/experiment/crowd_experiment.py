@@ -12,16 +12,12 @@ import sys
 import abmseed
 from .csv_output import dict_writer
 from .digest import canonical, load_json, verify, wrap
+from .input_checks import finite_float
 
 
 def _number(value):
-    if type(value) not in (int, float):
-        raise ValueError("coordinates and parameters must be finite numbers")
-    try:
-        number = float(value)
-    except OverflowError:
-        raise ValueError("coordinates and parameters must be finite numbers") from None
-    if not math.isfinite(number):
+    number = finite_float(value)
+    if number is None:
         raise ValueError("coordinates and parameters must be finite numbers")
     return number
 

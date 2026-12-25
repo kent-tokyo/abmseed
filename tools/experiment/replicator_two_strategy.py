@@ -7,21 +7,11 @@ bidirectional flow added to selection, not fitness-weighted reproduction.
 import csv
 import io
 import math
+from .input_checks import bounded_number as _number
 
 _MAX_PAYOFF = 1e6
 _MAX_STEPS = 10_000
 
-
-def _number(value, low, high, label):
-    if type(value) not in (int, float):
-        raise ValueError(f'invalid {label}')
-    try:
-        result = float(value)
-    except OverflowError:
-        raise ValueError(f'invalid {label}') from None
-    if not math.isfinite(result) or not low <= result <= high:
-        raise ValueError(f'invalid {label}')
-    return result
 
 
 def _matrix(matrix):
