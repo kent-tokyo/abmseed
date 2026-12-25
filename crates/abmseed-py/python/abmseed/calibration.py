@@ -97,20 +97,40 @@ def _sobol_rows(rows) -> list[SobolIndex]:
     return [SobolIndex(p, o, f, t, tuple(fi), tuple(ti)) for p, o, f, t, fi, ti in rows]
 
 
+def _quasi(sampling: str) -> bool:
+    if sampling not in ("random", "sobol"):
+        raise ValueError('sampling must be "random" or "sobol"')
+    return sampling == "sobol"
+
+
 def sobol(model: Callable[[list[float]], Any], parameters: Parameters, *, n: int = 1024,
-          resamples: int = 0, seed: int = 0, threads: int | None = None) -> list[SobolIndex]:
+          resamples: int = 0, seed: int = 0, threads: int | None = None,
+          sampling: str = "random", replicates: int = 1) -> list[SobolIndex]:
     """Saltelli/Jansen Sobol indices with ``n * (k + 2)`` model runs.
 
     Matches ``scipy.stats.sobol_indices(method="saltelli_2010")`` on the same
     design. ``resamples`` bootstrap resamples give 95% intervals.
+
+    ``sampling="sobol"`` uses scrambled Sobol points, much more accurate for
+    smooth models (``n`` a power of two, at most 32 parameters). It takes no
+    ``resamples``: ``replicates`` independent scramblings are averaged and give
+    95% t intervals, for ``replicates * n * (k + 2)`` model runs.
     """
-    rows = _native._sobol(_space(parameters), model, n, resamples, seed, threads)
+    if _quasi(sampling):
+        if resamples:
+            raise ValueError('sampling="sobol" takes replicates, not resamples')
+        rows = _native._sobol_quasi(_space(parameters), model, n, replicates, seed, threads)
+    elif replicates != 1:
+        raise ValueError('replicates needs sampling="sobol"')
+    else:
+        rows = _native._sobol(_space(parameters), model, n, resamples, seed, threads)
     return _sobol_rows(rows)
 
 
-def sobol_design(parameters: Parameters, n: int, *, seed: int = 0) -> SobolDesign:
+def sobol_design(parameters: Parameters, n: int, *, seed: int = 0,
+                 sampling: str = "random") -> SobolDesign:
     """The design :func:`sobol` evaluates, for vectorized or external models."""
-    return SobolDesign(*_native._sobol_design(_space(parameters), n, seed))
+    return SobolDesign(*_native._sobol_design(_space(parameters), n, seed, _quasi(sampling)))
 
 
 def _matrix(rows) -> list[list[float]]:
@@ -224,15 +244,19 @@ class CalibrationResult:
 
 def calibrate(objective: Callable[[list[float]], float], parameters: Parameters, *,
               initial_points: int = 32, refinement_rounds: int = 12,
-              initial_step: float = 0.125, seed: int = 0,
+              initial_step: float = 0.125, seed: int = 0, method: str = "pattern_search",
               threads: int | None = None) -> CalibrationResult:
-    """Minimize ``objective`` with a Latin hypercube then compass pattern search.
+    """Minimize ``objective`` with a Latin hypercube then a local search.
+
+    ``method="pattern_search"`` (default) moves one parameter at a time;
+    ``method="evolution"`` (MA-ES) learns correlations between parameters and
+    uses at most the same number of evaluations.
 
     Non-finite losses never win. Average several model seeds inside the
     objective so noise does not dominate.
     """
     options = dict(initial_points=initial_points, refinement_rounds=refinement_rounds,
-                   initial_step=initial_step, design_seed=seed)
+                   initial_step=initial_step, design_seed=seed, method=method)
     raw = json.loads(_native._calibrate(_space(parameters), objective,
                                         json.dumps(options), threads))
     best = raw["best"]

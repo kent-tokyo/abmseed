@@ -70,6 +70,7 @@ fn calibration_recovers_known_parameters() {
         refinement_rounds: 6,
         initial_step: 0.125,
         design_seed: 1,
+        ..Default::default()
     };
     let result = calibrate(&space, options, loss).unwrap();
     assert!(

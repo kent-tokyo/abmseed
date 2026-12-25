@@ -158,10 +158,14 @@ fn _latin_hypercube(parameters: Space, n: usize, seed: u64) -> PyResult<Vec<Vec<
 type Design = (Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<Vec<Vec<f64>>>);
 
 #[pyfunction]
-fn _sobol_design(parameters: Space, n: usize, seed: u64) -> PyResult<Design> {
+fn _sobol_design(parameters: Space, n: usize, seed: u64, quasi: bool) -> PyResult<Design> {
     let space = space(parameters)?;
     check_points(n, space.len() + 2)?;
-    let d = value(c::SobolDesign::new(&space, n, seed))?;
+    let d = value(if quasi {
+        c::SobolDesign::quasi_random(&space, n, seed)
+    } else {
+        c::SobolDesign::new(&space, n, seed)
+    })?;
     Ok((d.a, d.b, d.ab))
 }
 
@@ -247,6 +251,26 @@ fn _morris(
         .into_iter()
         .map(|e| (e.parameter, e.output, e.mu, e.mu_star, e.sigma))
         .collect())
+}
+
+#[pyfunction]
+#[pyo3(signature = (parameters, model, n, replicates, seed, threads=None))]
+fn _sobol_quasi(
+    py: Python<'_>,
+    parameters: Space,
+    model: Py<PyAny>,
+    n: usize,
+    replicates: usize,
+    seed: u64,
+    threads: Option<usize>,
+) -> PyResult<Vec<SobolRow>> {
+    let space = space(parameters)?;
+    check_points(n, replicates.saturating_mul(space.len() + 2))?;
+    let callback = Callback::new(model);
+    let result = in_pool(py, threads, || {
+        c::sobol_quasi(&space, n, replicates, seed, |v| callback.outputs(v, None))
+    })?;
+    Ok(sobol_rows(callback.finish(result)?))
 }
 
 /// Returns the result as JSON (generations of weighted particles).
@@ -347,6 +371,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(_sobol_design, module)?,
         wrap_pyfunction!(_sobol_from_outputs, module)?,
         wrap_pyfunction!(_sobol, module)?,
+        wrap_pyfunction!(_sobol_quasi, module)?,
         wrap_pyfunction!(_morris, module)?,
         wrap_pyfunction!(_abc_smc, module)?,
         wrap_pyfunction!(_abc_adjust, module)?,
