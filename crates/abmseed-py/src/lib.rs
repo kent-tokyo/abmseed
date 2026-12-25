@@ -5,11 +5,66 @@ use pyo3::{
     exceptions::{PyRuntimeError, PyValueError},
     prelude::*,
 };
+use serde::{Serialize, de::DeserializeOwned};
 fn value<T>(r: Result<T, &'static str>) -> PyResult<T> {
     r.map_err(PyValueError::new_err)
 }
 fn decoded(py: Python<'_>, s: String) -> PyResult<Bound<'_, PyAny>> {
     py.import("json")?.call_method1("loads", (s,))
+}
+
+fn to_json(value: &Bound<'_, PyAny>) -> PyResult<String> {
+    value
+        .py()
+        .import("json")?
+        .call_method1("dumps", (value,))?
+        .extract()
+}
+
+fn parse_json<T: DeserializeOwned>(json: &str) -> PyResult<T> {
+    serde_json::from_str(json).map_err(|error| PyValueError::new_err(error.to_string()))
+}
+
+/// Read a JSON-compatible Python object, such as a checkpoint, as `T`.
+fn from_python<T: DeserializeOwned>(value: &Bound<'_, PyAny>) -> PyResult<T> {
+    parse_json(&to_json(value)?)
+}
+
+/// Run `steps` steps without the GIL and return the final statistics.
+fn step<'py, M>(py: Python<'py>, model: &mut M, steps: u32) -> PyResult<Bound<'py, PyAny>>
+where
+    M: Model + Send,
+    M::Output: Serialize,
+{
+    decoded(py, py.detach(|| m::json(&model.run(steps))))
+}
+
+/// Statistics after each completed step.
+fn step_series<'py, M>(py: Python<'py>, model: &mut M, steps: u32) -> PyResult<Bound<'py, PyAny>>
+where
+    M: Model + Send,
+    M::Output: Serialize,
+{
+    check_series(steps)?;
+    decoded(py, py.detach(|| m::observed_json(model, steps)))
+}
+
+/// `[relative step, statistics]` at each observation interval.
+fn step_sampled<'py, M>(
+    py: Python<'py>,
+    model: &mut M,
+    steps: u32,
+    interval: u32,
+) -> PyResult<Bound<'py, PyAny>>
+where
+    M: Model + Send,
+    M::Output: Serialize,
+{
+    check_series(steps / interval.max(1))?;
+    decoded(
+        py,
+        value(py.detach(|| m::sampled_json(model, steps, interval)))?,
+    )
 }
 
 /// Largest list the bindings will build from one call. Larger requests would
@@ -82,6 +137,7 @@ use schelling::Schelling;
 mod calibration;
 mod events;
 mod games;
+mod housing;
 use events::EventQueue;
 
 mod spatial;
@@ -134,12 +190,7 @@ fn replay_envelope<'py>(
     py: Python<'py>,
     envelope: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let json: String = py
-        .import("json")?
-        .call_method1("dumps", (envelope,))?
-        .extract()?;
-    let envelope: m::ExperimentEnvelope =
-        serde_json::from_str(&json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let envelope: m::ExperimentEnvelope = from_python(envelope)?;
     let result = value(py.detach(|| envelope.replay()))?;
     decoded(py, m::json(&result))
 }
@@ -150,6 +201,7 @@ use crowd::Crowd;
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     games::register(module)?;
     calibration::register(module)?;
+    housing::register(module)?;
     analytic::register(module)?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
