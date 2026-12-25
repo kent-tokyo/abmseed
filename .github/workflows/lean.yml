@@ -1,4 +1,4 @@
-name: Lean proofs
+name: Formal checks
 on:
   pull_request:
     paths:
@@ -29,3 +29,5 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build proofs and check axioms
         run: formal/check-axioms.sh
+      - name: Model-check the TLA+ specifications
+        run: formal/check-tla.sh

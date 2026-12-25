@@ -169,13 +169,20 @@ jobs:
       - name: Create or update the GitHub release
         run: |
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            # Keep assets that are already published so checksums stay valid.
+            # Published assets are never replaced, but a rebuild produces
+            # different bytes, so SHA256SUMS is rewritten from what the
+            # release actually holds (formal/tla/Release.tla).
             existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
             for file in dist/*; do
-              if ! grep -Fxq "${file##*/}" <<< "$existing"; then
+              name="${file##*/}"
+              if [ "$name" != SHA256SUMS ] && ! grep -Fxq "$name" <<< "$existing"; then
                 gh release upload "$RELEASE_TAG" "$file"
               fi
             done
+            gh release download "$RELEASE_TAG" --dir attached
+            rm -f attached/SHA256SUMS
+            (cd attached && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+            gh release upload "$RELEASE_TAG" attached/SHA256SUMS --clobber
           else
             gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes \
               --title "abmseed ${{ needs.check.outputs.version }}"
@@ -190,15 +197,10 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - run: |
-          status=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/abmseed/$VERSION/json")
-          if [ "$status" = 200 ]; then
-            echo "abmseed $VERSION is already on PyPI"
-          else
-            gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
-          fi
+      # Always dispatched: a version that exists on PyPI may still be missing
+      # files, and pypi.yml skips the ones already there.
+      - run: gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
 
   crates:
     needs: [check, github-release]

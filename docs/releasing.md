@@ -13,7 +13,7 @@ The [Release workflow](../.github/workflows/release.yml) then:
 - publishes `abmseed-core`, `abmseed`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, and `abmseed-housing` to crates.io (in dependency order) and `abmseed-wasm` to npm, skipping versions that already exist,
 - installs every package from its public registry with [`verify-published.yml`](../.github/workflows/verify-published.yml) and compares results with the tagged Rust source.
 
-`verify-published.yml` also runs weekly against the latest release and can be started by hand for any version. To retry a failed release, re-run the failed jobs, or start the Release workflow by hand with the existing tag.
+`verify-published.yml` also runs weekly against the latest release and can be started by hand for any version. To retry a failed release, re-run the failed jobs, or start the Release workflow by hand with the existing tag. A retry never replaces an asset that is already attached to the GitHub release; it rewrites `SHA256SUMS` from the attached assets and uploads to PyPI only the files that are missing there. [`formal/tla/Release.tla`](../formal/tla/Release.tla) checks these retry rules.
 
 ## One-time registry setup
 

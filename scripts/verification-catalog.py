@@ -24,7 +24,7 @@ RECORDS = ROOT / "docs" / "verification" / "records.json"
 TESTS = ROOT / "crates" / "abmseed-models" / "tests"
 FORMAL = ROOT / "formal" / "Abmseed"
 BEGIN, END = "<!-- records:begin -->", "<!-- records:end -->"
-LEAN_MODULES = ("Exchange", "Schelling", "Market")
+LEAN_MODULES = ("Exchange", "Schelling", "Market", "Voter")
 
 
 def fmt(x: float) -> str:

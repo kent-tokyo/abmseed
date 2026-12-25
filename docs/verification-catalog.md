@@ -25,7 +25,7 @@
 | Flock | ✓ | ✓ | — | — | — | — |
 | Crowd | ✓ | ✓ | — | — | ✓ | — |
 | Random Walk | ✓ | ✓ | ✓ | — | ✓ | ✓ |
-| Voter | ✓ | ✓ | ✓ | — | ✓ | ✓ |
+| Voter | ✓ | ✓ | ✓ | ✓（期待値の保存・吸収） | ✓ | ✓ |
 | Ising | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | Percolation | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 
@@ -65,6 +65,7 @@
 | 性質 | 試験・定理 |
 | --- | --- |
 | 在庫保存、処理件数の内訳 | `properties.rs::market_matches_reference_queue_and_balances_inventory`、`market_reference.rs::event_stream_and_inventory_match_reference`、`Market.inventory_conserved` |
+| 短い操作列（入荷・取消・`run_until`）の全列挙で参照キューと一致 | `market_exhaustive.rs::all_short_operation_sequences_match_reference` |
 | イベント列が参照キューと一致（取消・同時刻入荷を含む） | `properties.rs::market_matches_reference_queue_and_balances_inventory`、`market_reference.rs::event_stream_and_inventory_match_reference` |
 | `run_until` の境界 | `market_reference.rs::run_until_matches_reference_trace_at_cutoffs`、`market_reference.rs::run_until_leaves_run_events_unchanged` |
 
@@ -111,10 +112,10 @@
 | 性質 | 試験・定理 |
 | --- | --- |
 | 参照遷移と一致、一致は吸収 | `analytic_models.rs::voter_matches_reference_transition` |
-| 3×3 全512状態でマルチンゲール性 | `analytic_models.rs::voter_density_is_an_exact_martingale_on_3x3` |
+| 3×3 全512状態でマルチンゲール性 | `analytic_models.rs::voter_density_is_an_exact_martingale_on_3x3`、`Voter.ones_martingale`、`Voter.consensus_absorbing` |
 | 一致確率 $=\rho_0$ | `analytic_models.rs::voter_consensus_probability_equals_initial_density` |
 
-検証していない範囲: 一致までの時間の理論値。形式証明。
+検証していない範囲: 一致までの時間の理論値。近傍の選び方の一様性と、Rust 実装が Lean の定義どおりに動くことの証明。
 
 ### Ising
 
