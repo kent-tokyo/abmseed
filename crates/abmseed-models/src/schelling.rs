@@ -249,6 +249,21 @@ impl Schelling {
         }
         self.vacant[sample(self.seed, self.tick, id as u32, 2, self.vacant.len() as u32) as usize]
     }
+    /// Fill `proposals` with every agent's intended move.
+    fn propose_all(&mut self) {
+        let mut proposals = std::mem::take(&mut self.proposals);
+        let propose = |(id, out): (usize, &mut u32)| *out = self.propose(id);
+        #[cfg(feature = "parallel")]
+        if self.parallel {
+            use rayon::prelude::*;
+            proposals.par_iter_mut().enumerate().for_each(propose);
+        } else {
+            proposals.iter_mut().enumerate().for_each(propose);
+        }
+        #[cfg(not(feature = "parallel"))]
+        proposals.iter_mut().enumerate().for_each(propose);
+        self.proposals = proposals;
+    }
     fn priority(&self, id: u32) -> (u64, std::cmp::Reverse<u32>) {
         (draw(self.seed, self.tick, id, 3), std::cmp::Reverse(id))
     }
@@ -281,7 +296,7 @@ impl Schelling {
         self.around = around;
         self.vacant.clear();
         #[cfg(feature = "parallel")]
-        if self.parallel && self.cells.len() >= 65_536 {
+        if self.parallel && self.cells.len() >= crate::PARALLEL_MIN {
             use rayon::prelude::*;
             let chunks: Vec<Vec<u32>> = self
                 .cells
@@ -309,18 +324,7 @@ impl Schelling {
     }
     fn advance(&mut self, trace: bool) -> Vec<Decision> {
         self.prepare();
-        let mut proposals = std::mem::take(&mut self.proposals);
-        let propose = |(id, out): (usize, &mut u32)| *out = self.propose(id);
-        #[cfg(feature = "parallel")]
-        if self.parallel {
-            use rayon::prelude::*;
-            proposals.par_iter_mut().enumerate().for_each(propose);
-        } else {
-            proposals.iter_mut().enumerate().for_each(propose);
-        }
-        #[cfg(not(feature = "parallel"))]
-        proposals.iter_mut().enumerate().for_each(propose);
-        self.proposals = proposals;
+        self.propose_all();
         self.resolve();
         let mut history = Vec::new();
         if trace {
@@ -349,18 +353,7 @@ impl Schelling {
         self.prepare();
         let prepare = start.elapsed();
         let start = Instant::now();
-        let mut proposals = std::mem::take(&mut self.proposals);
-        let propose = |(id, out): (usize, &mut u32)| *out = self.propose(id);
-        #[cfg(feature = "parallel")]
-        if self.parallel {
-            use rayon::prelude::*;
-            proposals.par_iter_mut().enumerate().for_each(propose);
-        } else {
-            proposals.iter_mut().enumerate().for_each(propose);
-        }
-        #[cfg(not(feature = "parallel"))]
-        proposals.iter_mut().enumerate().for_each(propose);
-        self.proposals = proposals;
+        self.propose_all();
         let propose = start.elapsed();
         let start = Instant::now();
         self.resolve();
