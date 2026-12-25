@@ -1,5 +1,5 @@
 //! Flocking boids.
-use super::m;
+use super::{m, parse_json};
 use m::Model;
 use wasm_bindgen::prelude::*;
 
@@ -62,8 +62,7 @@ impl Flock {
     }
     /// Restore a checkpoint created by the same engine version.
     pub fn from_checkpoint(checkpoint: &str) -> Result<Flock, String> {
-        let checkpoint: m::FlockCheckpoint =
-            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
+        let checkpoint: m::FlockCheckpoint = parse_json(checkpoint)?;
         Ok(Self(m::Flock::from_checkpoint(checkpoint)?))
     }
     /// Change the cohesion, alignment and separation weights.

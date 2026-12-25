@@ -1,5 +1,6 @@
 //! Use bigint for seeds, Uint8Array for grids, BigUint64Array for seed lists.
 use abmseed_models as m;
+use serde::de::DeserializeOwned;
 use wasm_bindgen::prelude::*;
 
 mod random;
@@ -22,9 +23,7 @@ pub struct ParameterGrid(m::ParameterGrid<f64>);
 impl ParameterGrid {
     #[wasm_bindgen(constructor)]
     pub fn new(axes_json: &str) -> Result<ParameterGrid, String> {
-        let axes: Vec<Vec<f64>> =
-            serde_json::from_str(axes_json).map_err(|error| error.to_string())?;
-        Ok(Self(m::ParameterGrid::new(axes)))
+        Ok(Self(m::ParameterGrid::new(parse_json(axes_json)?)))
     }
     /// Return a combination as a Float64Array, or undefined when exhausted.
     #[wasm_bindgen(js_name = next_combination)]
@@ -52,6 +51,13 @@ pub(crate) fn fits(count: u64) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+/// `fits` for a `width` by `height` grid.
+pub(crate) fn fits_grid(width: u32, height: u32) -> Result<(), String> {
+    fits(u64::from(width) * u64::from(height))
+}
+pub(crate) fn parse_json<T: DeserializeOwned>(json: &str) -> Result<T, String> {
+    serde_json::from_str(json).map_err(|error| error.to_string())
 }
 fn pct(n: u32) -> Result<u8, String> {
     if n > 100 {

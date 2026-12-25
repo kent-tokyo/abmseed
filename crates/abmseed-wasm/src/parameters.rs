@@ -1,14 +1,19 @@
+use super::parse_json;
 use abmseed_models as m;
 use wasm_bindgen::prelude::*;
+
+fn finite_axes(axes_json: &str) -> Result<Vec<Vec<f64>>, JsValue> {
+    let axes: Vec<Vec<f64>> = parse_json(axes_json).map_err(|error| JsValue::from_str(&error))?;
+    if axes.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(JsValue::from_str("parameter values must be finite"));
+    }
+    Ok(axes)
+}
 
 /// Minimize a JavaScript objective over numeric parameter combinations.
 #[wasm_bindgen]
 pub fn grid_search(axes_json: &str, objective: &js_sys::Function) -> Result<String, JsValue> {
-    let axes: Vec<Vec<f64>> =
-        serde_json::from_str(axes_json).map_err(|error| JsValue::from_str(&error.to_string()))?;
-    if axes.iter().flatten().any(|value| !value.is_finite()) {
-        return Err(JsValue::from_str("parameter values must be finite"));
-    }
+    let axes = finite_axes(axes_json)?;
     let result = m::grid_search(axes, |parameters| {
         let array = js_sys::Float64Array::from(parameters);
         objective
@@ -35,8 +40,7 @@ pub struct OneAtATime(m::OneAtATime<f64>);
 impl OneAtATime {
     #[wasm_bindgen(constructor)]
     pub fn new(baseline: Vec<f64>, axes_json: &str) -> Result<OneAtATime, String> {
-        let axes: Vec<Vec<f64>> =
-            serde_json::from_str(axes_json).map_err(|error| error.to_string())?;
+        let axes: Vec<Vec<f64>> = parse_json(axes_json)?;
         if baseline
             .iter()
             .chain(axes.iter().flatten())
@@ -59,11 +63,7 @@ pub fn rank_grid(
     limit: u32,
     objective: &js_sys::Function,
 ) -> Result<String, JsValue> {
-    let axes: Vec<Vec<f64>> =
-        serde_json::from_str(axes_json).map_err(|error| JsValue::from_str(&error.to_string()))?;
-    if axes.iter().flatten().any(|value| !value.is_finite()) {
-        return Err(JsValue::from_str("parameter values must be finite"));
-    }
+    let axes = finite_axes(axes_json)?;
     let result = m::rank_grid(axes, limit as usize, |parameters| {
         let array = js_sys::Float64Array::from(parameters);
         objective

@@ -1,5 +1,5 @@
 //! Schelling segregation and threshold comparisons.
-use super::{fits, m, pct};
+use super::{fits_grid, m, parse_json, pct};
 use m::Model;
 use wasm_bindgen::prelude::*;
 
@@ -16,7 +16,7 @@ impl Schelling {
         threshold: u32,
         seed: u64,
     ) -> Result<Self, String> {
-        fits(u64::from(width) * u64::from(height))?;
+        fits_grid(width, height)?;
         Ok(Self(m::Schelling::new(
             width,
             height,
@@ -32,7 +32,7 @@ impl Schelling {
         threshold: u32,
         seed: u64,
     ) -> Result<Self, String> {
-        fits(u64::from(width) * u64::from(height))?;
+        fits_grid(width, height)?;
         Ok(Self(m::Schelling::from_cells(
             width,
             height,
@@ -66,9 +66,8 @@ impl Schelling {
     }
     /// Restore a simulation from a checkpoint created by the same version.
     pub fn from_checkpoint(checkpoint: &str) -> Result<Schelling, String> {
-        let checkpoint: m::SchellingCheckpoint =
-            serde_json::from_str(checkpoint).map_err(|error| error.to_string())?;
-        fits(u64::from(checkpoint.width) * u64::from(checkpoint.height))?;
+        let checkpoint: m::SchellingCheckpoint = parse_json(checkpoint)?;
+        fits_grid(checkpoint.width, checkpoint.height)?;
         Ok(Self(m::Schelling::from_checkpoint(checkpoint)?))
     }
     pub fn step_traced(&mut self) -> String {
