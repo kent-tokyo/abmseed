@@ -19,7 +19,7 @@ available in more than one place gives identical results for the same seed.
 | Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |
 | Event queue, grids, graphs, continuous space | `abmseed` | `EventQueue`, `PeriodicGrid`, `Graph`, `DirectedGraph`, `PeriodicSpace2D` | same classes |
-| Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, … | same names (no `bootstrap_mean`) |
+| Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, `mean_t_interval`, `paired_t_interval`, … | same names (no `bootstrap_mean`) |
 | Parameter grids and one-at-a-time designs | `abmseed` | `ParameterGrid`, `OneAtATime`, `grid_search`, `rank_grid` | same names |
 | Parallel Schelling sweeps | `abmseed-models` | `schelling_sweep` | — |
 | Run records and replay envelopes | `abmseed-models` | `create_record`, `replay_record`, `create_envelope`, `replay_envelope`, `compare` | same names |
@@ -28,7 +28,7 @@ available in more than one place gives identical results for the same seed.
 | Plots and animations | — | `abmseed.plot` (`abmseed[plot]`) | demo page |
 | General market engine (search and matching, pricing, loans, scenarios) | `abmseed-market` | through `abmseed.housing` | — |
 | Morris screening, Sobol indices | `abmseed-calibration` | `abmseed.calibration.morris`, `sobol`, `sobol_design`, `sobol_from_outputs` | — |
-| ABC-SMC posterior sampling | `abmseed-calibration` | `abmseed.calibration.abc_smc` | — |
+| ABC-SMC posterior sampling, regression adjustment | `abmseed-calibration` | `abmseed.calibration.abc_smc`, `regression_adjust` | — |
 | Calibration (Latin hypercube + pattern search), target series and loss | `abmseed-calibration` | `abmseed.calibration.calibrate`, `latin_hypercube`, `target_loss`, `targets_from_csv` | — |
 | Housing-market model | `abmseed-housing` | `abmseed.housing.HousingMarket`, `simulate`, `configure`, `scenario` | interactive page in the release (`abmseed-housing-demo.html`); not in the npm package |
 | MLIT transaction-price CSV import | `abmseed-housing::calibration::mlit` | `abmseed.housing.mlit_targets` | — |

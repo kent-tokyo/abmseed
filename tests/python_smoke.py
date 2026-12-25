@@ -185,6 +185,15 @@ except ValueError:
     pass
 else:
     raise AssertionError("zero total weight accepted")
+t = a.mean_t_interval([1, 2, 3, 4, 5], 0.95)
+assert t["mean"] == 3 and abs(t["upper"] - 3 - 2.7764451051977987 * 0.5**0.5) < 1e-12
+assert a.paired_t_interval([10, 20, 50], [12, 22, 52], 0.95)["lower"] == 2
+try:
+    a.mean_t_interval([1.0], 0.95)
+except ValueError:
+    pass
+else:
+    raise AssertionError("single observation accepted")
 paired = a.paired_bootstrap([10, 20, 50], [12, 22, 52], 17, 0.95, 100)
 assert paired == {"mean": 2.0, "lower": 2.0, "upper": 2.0, "observations": 3, "confidence": 0.95, "resamples": 100, "seed": "17"}
 try:

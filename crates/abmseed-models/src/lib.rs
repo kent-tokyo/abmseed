@@ -36,10 +36,11 @@ mod voter;
 pub use abmseed::{
     BoundaryCondition, Cycle, DirectedGraph, Direction, Field2D, Graph, Grid, GridSearchError,
     Model, OneAtATime, OnlineStatistics, ParameterGrid, PeriodicSpace2D, RankingError, Schedule,
-    SparseGrid, Ticket, Trajectory, bootstrap_mean_interval, compare_interval, compare_models,
-    draw, draw_many, error_metrics, grid_search, paired_bootstrap_interval, paired_effect_size,
-    paired_interval, pearson_correlation, quantiles, rank_grid, sample, sample_checked,
-    sample_many, sweep, weighted_error_metrics,
+    SparseGrid, TInterval, Ticket, Trajectory, bootstrap_mean_interval, compare_interval,
+    compare_models, draw, draw_many, error_metrics, grid_search, mean_t_interval,
+    paired_bootstrap_interval, paired_effect_size, paired_interval, paired_t_interval,
+    pearson_correlation, quantiles, rank_grid, sample, sample_checked, sample_many, sweep,
+    weighted_error_metrics,
 };
 pub use automaton::{CellStats, CellularAutomaton};
 pub use comparison::{Comparison, Pair, compare};

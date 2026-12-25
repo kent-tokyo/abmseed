@@ -57,6 +57,27 @@ assert abc.posterior["tolerance"] < abc.generations[0]["tolerance"]
 assert abc == cal.abc_smc(normal_mean, {"mu": (-3, 3)}, [0.8], particles=200,
                           generations=4, seed=11, threads=2)
 
+# Regression adjustment narrows the posterior; the full kernel also works.
+few = cal.abc_smc(normal_mean, {"mu": (-3, 3)}, [0.8], particles=300, generations=2,
+                  seed=11, kernel="full")
+adjusted = cal.regression_adjust(few, {"mu": (-3, 3)}, [0.8])
+
+
+def spread(result):
+    center = result.mean()["mu"]
+    return sum(w * (v[0] - center) ** 2 for v, w in zip(*result.samples())) ** 0.5
+
+
+assert spread(adjusted) < 0.7 * spread(few), (spread(adjusted), spread(few))
+assert adjusted.generations[:-1] == few.generations[:-1]
+assert adjusted.posterior["tolerance"] == few.posterior["tolerance"]
+try:
+    cal.abc_smc(normal_mean, {"mu": (-3, 3)}, [0.8], particles=10, kernel="round")
+except ValueError:
+    pass
+else:
+    raise AssertionError("unknown kernel accepted")
+
 # Calibration: a quadratic bowl.
 fit = cal.calibrate(lambda v: (v[0] - 0.3) ** 2 + (v[1] - 0.7) ** 2,
                     {"x": (0, 1), "y": (0, 1)}, refinement_rounds=30)

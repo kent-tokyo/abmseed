@@ -12,8 +12,8 @@ pub use flock::Flock;
 
 mod statistics;
 pub use statistics::{
-    OnlineStatistics, error_metrics, paired_bootstrap, paired_effect_size, pearson_correlation,
-    quantiles, weighted_error_metrics,
+    OnlineStatistics, error_metrics, mean_t_interval, paired_bootstrap, paired_effect_size,
+    paired_t_interval, pearson_correlation, quantiles, weighted_error_metrics,
 };
 
 /// Lazily enumerate numeric parameter axes supplied as a JSON array of arrays.
