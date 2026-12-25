@@ -274,6 +274,22 @@ fn _abc_smc(
     serde_json::to_string(&callback.finish(result)?).map_err(json_error)
 }
 
+/// Regression adjustment of one generation (JSON in, JSON out).
+#[pyfunction]
+fn _abc_adjust(
+    py: Python<'_>,
+    parameters: Space,
+    generation: &str,
+    observed: Vec<f64>,
+    scale: Vec<f64>,
+) -> PyResult<String> {
+    let space = space(parameters)?;
+    let generation: c::AbcGeneration = serde_json::from_str(generation).map_err(json_error)?;
+    check_points(generation.particles.len(), space.len() + observed.len())?;
+    let adjusted = value(py.detach(|| generation.regression_adjusted(&space, &observed, &scale)))?;
+    serde_json::to_string(&adjusted).map_err(json_error)
+}
+
 /// Returns the result as JSON (best point and every evaluation).
 #[pyfunction]
 #[pyo3(signature = (parameters, objective, options, threads=None))]
@@ -333,6 +349,7 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(_sobol, module)?,
         wrap_pyfunction!(_morris, module)?,
         wrap_pyfunction!(_abc_smc, module)?,
+        wrap_pyfunction!(_abc_adjust, module)?,
         wrap_pyfunction!(_calibrate, module)?,
         wrap_pyfunction!(_target_loss, module)?,
         wrap_pyfunction!(_targets_from_csv, module)?,

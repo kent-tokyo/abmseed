@@ -73,6 +73,42 @@ pub(super) fn paired_bootstrap(
     )
 }
 
+/// Student t interval for the mean of finite observations.
+#[pyfunction]
+pub(super) fn mean_t_interval(
+    py: Python<'_>,
+    values: Vec<f64>,
+    confidence: f64,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = py.detach(|| m::mean_t_interval(&values, confidence));
+    t_interval(py, result)
+}
+
+/// Student t interval for matched treatment-minus-baseline differences.
+#[pyfunction]
+pub(super) fn paired_t_interval(
+    py: Python<'_>,
+    baseline: Vec<f64>,
+    treatment: Vec<f64>,
+    confidence: f64,
+) -> PyResult<Bound<'_, PyAny>> {
+    let result = py.detach(|| m::paired_t_interval(&baseline, &treatment, confidence));
+    t_interval(py, result)
+}
+
+fn t_interval(py: Python<'_>, result: Option<m::TInterval>) -> PyResult<Bound<'_, PyAny>> {
+    let r = result.ok_or_else(|| {
+        PyValueError::new_err("need at least two finite observations and 0 < confidence < 1")
+    })?;
+    decoded(
+        py,
+        serde_json::json!({"mean": r.mean, "lower": r.lower, "upper": r.upper,
+        "standard_error": r.standard_error, "observations": r.observations,
+        "confidence": r.confidence})
+        .to_string(),
+    )
+}
+
 /// Compute Cohen's dz for matched treatment-minus-baseline differences.
 #[pyfunction]
 pub(super) fn paired_effect_size(

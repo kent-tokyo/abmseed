@@ -108,7 +108,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/plot-docs" && ln -sfn "$PWD/tests" "$RUNNER_TEMP/plot-docs/tests"
           (cd "$RUNNER_TEMP/plot-docs" && MPLBACKEND=Agg "$RUNNER_TEMP/abmseed-python/bin/python" \
             "$GITHUB_WORKSPACE/scripts/check-doc-snippets.py" "$GITHUB_WORKSPACE/docs/visualization.md" \
-              "$GITHUB_WORKSPACE/docs/calibration.md" "$GITHUB_WORKSPACE/docs/housing-model.md")
+              "$GITHUB_WORKSPACE/docs/calibration.md" "$GITHUB_WORKSPACE/docs/housing-model.md" \
+              "$GITHUB_WORKSPACE/docs/accuracy.md")
       # The next three steps were separate workflows (Graph bindings, Experiment
       # tools, Python NumPy integration); running them here reuses this wheel and
       # saves three runner slots per CI run.

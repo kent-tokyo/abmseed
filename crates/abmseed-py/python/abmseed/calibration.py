@@ -34,7 +34,7 @@ Series = Mapping[str, Mapping[int, float]]
 __all__ = [
     "MorrisEffect", "SobolIndex", "SobolDesign", "AbcResult", "CalibrationResult",
     "LossReport", "latin_hypercube", "morris", "sobol", "sobol_design",
-    "sobol_from_outputs", "abc_smc", "calibrate", "targets_from_csv",
+    "sobol_from_outputs", "abc_smc", "regression_adjust", "calibrate", "targets_from_csv",
     "targets_to_csv", "targets_from_series", "target_loss",
 ]
 
@@ -171,24 +171,46 @@ def abc_smc(model: Callable[[list[float], int], Any], parameters: Parameters,
             particles: int = 500, generations: int = 8, quantile: float = 0.5,
             min_tolerance: float = 0.0, min_acceptance: float = 0.01,
             max_simulations: int = 1_000_000, seed: int = 0,
-            threads: int | None = None) -> AbcResult:
+            kernel: str = "componentwise", threads: int | None = None) -> AbcResult:
     """ABC-SMC with adaptive tolerances and a uniform prior on ``parameters``.
 
     ``model(values, seed)`` returns summary statistics compared with
     ``observed`` by Euclidean distance after dividing by ``scale`` (default
     ones). Every proposal gets its own seed derived from ``seed``.
+
+    ``kernel="full"`` perturbs with the full weighted covariance, which needs
+    fewer model runs when parameters are correlated.
     """
     observed = [float(v) for v in observed]
     scale = [1.0] * len(observed) if scale is None else [float(v) for v in scale]
     options = dict(particles=particles, generations=generations, quantile=quantile,
                    min_tolerance=min_tolerance, min_acceptance=min_acceptance,
-                   max_simulations=max_simulations, seed=seed)
+                   max_simulations=max_simulations, seed=seed, kernel=kernel)
     raw = json.loads(_native._abc_smc(_space(parameters), model, observed, scale,
                                       json.dumps(options), threads))
     for generation in raw["generations"]:
         if generation["tolerance"] is None:  # JSON has no infinity (the prior).
             generation["tolerance"] = math.inf
     return AbcResult(raw["parameters"], raw["generations"], raw["stopped"])
+
+
+def regression_adjust(result: AbcResult, parameters: Parameters,
+                      observed: Sequence[float], *,
+                      scale: Sequence[float] | None = None) -> AbcResult:
+    """``result`` with its final generation corrected by local-linear regression.
+
+    ABC accepts statistics that are only near ``observed``, which widens the
+    posterior. Pass the ``parameters``, ``observed`` and ``scale`` given to
+    :func:`abc_smc`. Raises ``ValueError`` when the statistics are constant or
+    collinear.
+    """
+    observed = [float(v) for v in observed]
+    scale = [1.0] * len(observed) if scale is None else [float(v) for v in scale]
+    posterior = result.posterior
+    raw = json.loads(_native._abc_adjust(
+        _space(parameters), json.dumps({**posterior, "tolerance": 0.0}), observed, scale))
+    raw["tolerance"] = posterior["tolerance"]
+    return AbcResult(result.parameters, [*result.generations[:-1], raw], result.stopped)
 
 
 @dataclass(frozen=True)

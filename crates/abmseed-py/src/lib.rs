@@ -145,8 +145,8 @@ use spatial::{DirectedGraph, Graph, PeriodicGrid, PeriodicSpace2D};
 
 mod statistics;
 use statistics::{
-    OnlineStatistics, error_metrics, paired_bootstrap, paired_effect_size, pearson_correlation,
-    quantiles, weighted_error_metrics,
+    OnlineStatistics, error_metrics, mean_t_interval, paired_bootstrap, paired_effect_size,
+    paired_t_interval, pearson_correlation, quantiles, weighted_error_metrics,
 };
 
 /// Estimate a percentile bootstrap interval for the mean of finite observations.
@@ -235,6 +235,8 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(quantiles, module)?)?;
     module.add_function(wrap_pyfunction!(weighted_error_metrics, module)?)?;
     module.add_function(wrap_pyfunction!(paired_bootstrap, module)?)?;
+    module.add_function(wrap_pyfunction!(mean_t_interval, module)?)?;
+    module.add_function(wrap_pyfunction!(paired_t_interval, module)?)?;
     module.add_function(wrap_pyfunction!(paired_effect_size, module)?)?;
     module.add_function(wrap_pyfunction!(pearson_correlation, module)?)?;
     module.add_function(wrap_pyfunction!(exchange, module)?)?;

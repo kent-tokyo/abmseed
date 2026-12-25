@@ -82,6 +82,32 @@ pub fn paired_bootstrap(
     )
 }
 
+/// Student t interval for the mean of finite observations, as JSON.
+#[wasm_bindgen]
+pub fn mean_t_interval(values: Vec<f64>, confidence: f64) -> Result<String, String> {
+    t_interval(m::mean_t_interval(&values, confidence))
+}
+
+/// Student t interval for matched treatment-minus-baseline differences, as JSON.
+#[wasm_bindgen]
+pub fn paired_t_interval(
+    baseline: Vec<f64>,
+    treatment: Vec<f64>,
+    confidence: f64,
+) -> Result<String, String> {
+    t_interval(m::paired_t_interval(&baseline, &treatment, confidence))
+}
+
+fn t_interval(result: Option<m::TInterval>) -> Result<String, String> {
+    let r = result.ok_or("need at least two finite observations and 0 < confidence < 1")?;
+    Ok(
+        serde_json::json!({"mean": r.mean, "lower": r.lower, "upper": r.upper,
+        "standard_error": r.standard_error, "observations": r.observations,
+        "confidence": r.confidence})
+        .to_string(),
+    )
+}
+
 /// Sample quantiles using linear interpolation at rank p * (n - 1).
 #[wasm_bindgen]
 pub fn quantiles(values: Vec<f64>, probabilities: Vec<f64>) -> Result<Vec<f64>, String> {

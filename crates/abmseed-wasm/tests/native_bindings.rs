@@ -117,6 +117,15 @@ fn statistics_wrappers_report_core_results() {
     assert_eq!(interval["lower"], core.lower);
     assert_eq!(interval["upper"], core.upper);
     assert_eq!(interval["seed"], "7");
+    let t = json(&w::paired_t_interval(baseline.clone(), treatment.clone(), 0.9).unwrap());
+    let core = m::paired_t_interval(&baseline, &treatment, 0.9).unwrap();
+    assert_eq!(t["lower"], core.lower);
+    let t = json(&w::mean_t_interval(baseline.clone(), 0.9).unwrap());
+    assert_eq!(
+        t["upper"],
+        m::mean_t_interval(&baseline, 0.9).unwrap().upper
+    );
+    assert!(w::mean_t_interval(vec![1.0], 0.9).is_err());
     assert!(w::paired_bootstrap(vec![1.0], vec![], 7, 0.9, 200).is_err());
 
     let effect = json(&w::paired_effect_size(baseline.clone(), treatment.clone()).unwrap());

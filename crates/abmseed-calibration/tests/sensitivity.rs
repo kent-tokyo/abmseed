@@ -1,6 +1,7 @@
 //! Sobol indices and ABC-SMC on problems with known answers.
 use abmseed_calibration::{
-    AbcOptions, Parameter, ParameterSpace, SobolDesign, abc_smc, sobol, sobol_from_outputs,
+    AbcKernel, AbcOptions, Parameter, ParameterSpace, SobolDesign, abc_smc, sobol,
+    sobol_from_outputs,
 };
 use abmseed_core::draw;
 use std::f64::consts::PI;
@@ -211,4 +212,114 @@ fn abc_smc_rejects_invalid_settings() {
     };
     assert!(abc_smc(&space, &[0.5], &[1.0], &bad, model).is_err());
     assert!(abc_smc(&space, &[0.5, 0.1], &[1.0, 1.0], &ok, model).is_err());
+}
+
+#[test]
+fn abc_smc_keeps_weights_normalized_with_a_fixed_parameter() {
+    let space = ParameterSpace::new(vec![
+        Parameter::new("x", 0.0, 1.0),
+        Parameter::new("fixed", 2.0, 2.0),
+    ])
+    .unwrap();
+    let options = AbcOptions {
+        particles: 100,
+        generations: 3,
+        ..AbcOptions::default()
+    };
+    let result = abc_smc(&space, &[0.5], &[1.0], &options, |x, _| vec![x[0]]).unwrap();
+    for g in &result.generations {
+        assert!((g.particles.iter().map(|p| p.weight).sum::<f64>() - 1.0).abs() < 1e-9);
+        assert!(g.particles.iter().all(|p| p.values[1] == 2.0));
+    }
+}
+
+/// y = (a + b + 0.1 z1, b + 0.4 z2) with a uniform prior wide enough not to
+/// truncate: the posterior is normal with means (0.4, 0.2) and standard
+/// deviations (sqrt(0.17), 0.4), and a and b are strongly correlated.
+fn correlated(theta: &[f64], seed: u64) -> Vec<f64> {
+    let z = |k: u32| {
+        let u = |s| (draw(seed, 0, k, s) >> 11) as f64 / (1u64 << 53) as f64;
+        (-2.0 * (1.0 - u(0)).ln()).sqrt() * (2.0 * PI * u(1)).cos()
+    };
+    vec![theta[0] + theta[1] + 0.1 * z(0), theta[1] + 0.4 * z(1)]
+}
+
+fn square_space() -> ParameterSpace {
+    ParameterSpace::new(vec![
+        Parameter::new("a", -3.0, 3.0),
+        Parameter::new("b", -3.0, 3.0),
+    ])
+    .unwrap()
+}
+
+#[test]
+fn regression_adjustment_recovers_the_posterior_spread() {
+    let (space, observed, scale) = (square_space(), [0.6, 0.2], [1.0, 1.0]);
+    let options = AbcOptions {
+        particles: 2_000,
+        generations: 5,
+        seed: 1,
+        ..AbcOptions::default()
+    };
+    let result = abc_smc(&space, &observed, &scale, &options, correlated).unwrap();
+    let raw = result.posterior();
+    let adjusted = raw.regression_adjusted(&space, &observed, &scale).unwrap();
+    for (d, (mean, sd)) in [(0.4, 0.17f64.sqrt()), (0.2, 0.4)].into_iter().enumerate() {
+        assert!(raw.variance()[d].sqrt() > 1.1 * sd, "raw is too wide");
+        let got = adjusted.variance()[d].sqrt();
+        assert!((got / sd - 1.0).abs() < 0.08, "sd {d}: {got} vs {sd}");
+        assert!((adjusted.mean()[d] - mean).abs() < 0.05);
+    }
+    assert!((adjusted.particles.iter().map(|p| p.weight).sum::<f64>() - 1.0).abs() < 1e-9);
+    assert!(
+        adjusted
+            .particles
+            .iter()
+            .all(|p| p.values.iter().all(|v| (-3.0..=3.0).contains(v)))
+    );
+    // Constant and collinear statistics cannot be regressed on.
+    for model in [
+        |_: &[f64], _: u64| vec![1.0, 1.0],
+        |x: &[f64], _: u64| vec![x[0], 2.0 * x[0]],
+    ] {
+        let r = abc_smc(&space, &observed, &scale, &options, model).unwrap();
+        assert!(
+            r.posterior()
+                .regression_adjusted(&space, &observed, &scale)
+                .is_err()
+        );
+    }
+    assert!(raw.regression_adjusted(&space, &[0.6], &[1.0]).is_err());
+}
+
+#[test]
+fn full_covariance_kernel_needs_fewer_model_runs() {
+    let run = |kernel| {
+        let options = AbcOptions {
+            particles: 500,
+            generations: 6,
+            seed: 9,
+            kernel,
+            ..AbcOptions::default()
+        };
+        abc_smc(
+            &square_space(),
+            &[0.6, 0.2],
+            &[1.0, 1.0],
+            &options,
+            correlated,
+        )
+        .unwrap()
+    };
+    let (narrow, full) = (run(AbcKernel::Componentwise), run(AbcKernel::Full));
+    assert!(
+        (full.simulations() as f64) < 0.85 * narrow.simulations() as f64,
+        "{} vs {}",
+        full.simulations(),
+        narrow.simulations()
+    );
+    for (d, mean) in [0.4, 0.2].into_iter().enumerate() {
+        assert!((full.posterior().mean()[d] - mean).abs() < 0.08);
+    }
+    assert_eq!(full, run(AbcKernel::Full));
 }

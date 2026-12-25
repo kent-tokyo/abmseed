@@ -19,8 +19,10 @@ pub use experiment::{
     ObservationPair, compare_interval, compare_models, paired_interval, sweep, sweep_parameters,
 };
 mod statistics;
+mod t_interval;
 pub use parameter_grid::OneAtATime;
 pub use parameter_grid::{GridSearchError, GridSearchResult, ParameterGrid, grid_search};
+pub use t_interval::{TInterval, mean_t_interval, paired_t_interval};
 mod ranking;
 pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
 pub use statistics::{

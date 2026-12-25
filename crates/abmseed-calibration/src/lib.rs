@@ -26,7 +26,7 @@ mod sobol;
 mod space;
 mod targets;
 
-pub use abc::{AbcGeneration, AbcOptions, AbcResult, Particle, abc_smc};
+pub use abc::{AbcGeneration, AbcKernel, AbcOptions, AbcResult, Particle, abc_smc};
 pub use morris::{MorrisEffect, morris};
 pub use search::{CalibrationOptions, CalibrationResult, Evaluation, calibrate};
 pub use sobol::{SobolDesign, SobolIndex, sobol, sobol_from_outputs};
