@@ -100,6 +100,37 @@ except ValueError:
 else:
     raise AssertionError("invalid bounds accepted")
 
+# Scrambled Sobol sampling.
+quasi = cal.sobol(ishigami, ISHIGAMI, n=1024, seed=3, sampling="sobol")
+assert all(abs(s.first - f) < 0.03 for s, f in zip(quasi, expected_first)), quasi
+assert math.isnan(quasi[0].first_interval[0])
+replicated = cal.sobol(ishigami, ISHIGAMI, n=256, seed=3, sampling="sobol", replicates=4)
+assert replicated[0].first_interval[0] <= replicated[0].first <= replicated[0].first_interval[1]
+design = cal.sobol_design(ISHIGAMI, 64, seed=1, sampling="sobol")
+assert len(design.a) == 64 and len(design.ab) == 3
+for bad in ({"sampling": "grid"}, {"sampling": "sobol", "resamples": 5},
+            {"sampling": "sobol", "n": 100}, {"replicates": 3}):
+    try:
+        cal.sobol(ishigami, ISHIGAMI, **{"n": 64, **bad})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"accepted {bad}")
+
+# The evolution strategy follows a correlated valley further.
+
+
+def valley(v):
+    return 100 * (sum(v) - 1.2) ** 2 + sum((x - 0.3) ** 2 for x in v)
+
+
+box = {name: (0, 1) for name in "abcd"}
+settings = dict(refinement_rounds=80, seed=1)
+pattern = cal.calibrate(valley, box, **settings)
+evolved = cal.calibrate(valley, box, method="evolution", **settings)
+assert evolved.loss < 0.1 * pattern.loss, (evolved.loss, pattern.loss)
+assert len(evolved.evaluations) <= 32 + 8 * 80
+
 # Targets.
 targets = cal.targets_from_csv("series,period,value\na,0,1.0\na,1,2.0\nb,0,5\n")
 assert cal.targets_from_csv(cal.targets_to_csv(targets)) == targets

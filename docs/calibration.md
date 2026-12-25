@@ -11,7 +11,7 @@
 | `abmseed-calibration`（汎用） | `ParameterSpace`、`Parameter` | 範囲付きの名前付きパラメータ。`latin_hypercube` は各軸の n 区間に1点ずつ置く再現可能な計画 |
 | | `TargetSet`、`TargetSeries`、`Normalization` | 観測系列（系列名 → 期 → 値）。長形式 CSV `series,period,value[,weight]` で読み書きする。`Level` は値そのものを比べ、`Mean` は各系列を自身の平均で割って形だけを比べる（モデルの規模が実市場と違う件数系列向け） |
 | | `TargetSet::loss` | 系列ごとの RMSE ÷ 観測値の平均絶対値（単位の違う系列を並べられる）の重み付き平均 |
-| | `calibrate` | ラテン超方格で全体を探索した後、最良点からコンパス型パターン探索で詰める。候補の評価は `abmseed::sweep` 経由で、`parallel` 機能で並列化しても結果は同じ |
+| | `calibrate` | ラテン超方格で全体を探索した後、最良点からコンパス型パターン探索（または進化戦略、[推定の精度](accuracy.md#較正の探索方法)）で詰める。候補の評価は `abmseed::sweep` 経由で、`parallel` 機能で並列化しても結果は同じ |
 | | `morris` | Morris 法の要素効果。μ*（重要度）、σ（非線形性・交互作用）、μ（符号）。効果は各パラメータの範囲あたりなので、単位の違うパラメータを比べられる |
 | | `sobol`、`SobolDesign`、`sobol_from_outputs` | Sobol 指数（1次・全効果）と行の再標本化による95%区間。Saltelli 計画で $n(k+2)$ 回評価する。推定式は `scipy.stats.sobol_indices` と同じ（[下記](#sobol-指数と-abc-smc)） |
 | | `abc_smc`、`AbcOptions` | ABC-SMC による事後分布の近似。一様事前分布、許容誤差は距離の分位点で自動的に縮める |

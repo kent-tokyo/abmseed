@@ -104,6 +104,7 @@ fn main() {
         refinement_rounds: 10,
         initial_step: 0.125,
         design_seed: 3,
+        ..Default::default()
     };
     let result = calibrate(&space, options, |x| loss_at(&space, x)).unwrap();
     let default_values: Vec<f64> = vec![1.0, 80.0, 700.0, 3_000.0];

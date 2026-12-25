@@ -27,9 +27,9 @@ available in more than one place gives identical results for the same seed.
 | Repeated games and tournaments | `abmseed-games` (not published) | `abmseed.games` | — |
 | Plots and animations | — | `abmseed.plot` (`abmseed[plot]`) | demo page |
 | General market engine (search and matching, pricing, loans, scenarios) | `abmseed-market` | through `abmseed.housing` | — |
-| Morris screening, Sobol indices | `abmseed-calibration` | `abmseed.calibration.morris`, `sobol`, `sobol_design`, `sobol_from_outputs` | — |
+| Morris screening, Sobol indices | `abmseed-calibration` | `abmseed.calibration.morris`, `sobol`, `sobol_design`, `sobol_from_outputs` (`sampling="sobol"` for scrambled Sobol points) | — |
 | ABC-SMC posterior sampling, regression adjustment | `abmseed-calibration` | `abmseed.calibration.abc_smc`, `regression_adjust` | — |
-| Calibration (Latin hypercube + pattern search), target series and loss | `abmseed-calibration` | `abmseed.calibration.calibrate`, `latin_hypercube`, `target_loss`, `targets_from_csv` | — |
+| Calibration (Latin hypercube + pattern search or evolution strategy), target series and loss | `abmseed-calibration` | `abmseed.calibration.calibrate`, `latin_hypercube`, `target_loss`, `targets_from_csv` | — |
 | Housing-market model | `abmseed-housing` | `abmseed.housing.HousingMarket`, `simulate`, `configure`, `scenario` | interactive page in the release (`abmseed-housing-demo.html`); not in the npm package |
 | MLIT transaction-price CSV import | `abmseed-housing::calibration::mlit` | `abmseed.housing.mlit_targets` | — |
 

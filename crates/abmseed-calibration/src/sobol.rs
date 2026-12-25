@@ -1,11 +1,12 @@
 use abmseed_core::{draw, sample};
 use serde::{Deserialize, Serialize};
 
-use crate::ParameterSpace;
+use crate::{ParameterSpace, qmc};
 
 const STREAM_A: u32 = 0x534f_0000;
 const STREAM_B: u32 = 0x534f_0001;
 const STREAM_BOOTSTRAP: u32 = 0x534f_0002;
+const STREAM_REPLICATE: u32 = 0x534f_0003;
 
 fn unit(seed: u64, row: u64, column: u32, stream: u32) -> f64 {
     (draw(seed, row, column, stream) >> 11) as f64 / (1u64 << 53) as f64
@@ -41,7 +42,34 @@ impl SobolDesign {
                 .collect()
         };
         let (a, b) = (matrix(STREAM_A), matrix(STREAM_B));
-        let ab = (0..k)
+        Ok(Self::from_matrices(a, b))
+    }
+
+    /// A design of `n` scrambled Sobol points in `2k` dimensions instead of
+    /// independent random ones, which estimates indices of smooth models far
+    /// more accurately. `n` must be a power of two and the space at most 32
+    /// parameters. Bootstrapping rows does not measure the error of such a
+    /// design: use [`sobol_quasi`], which repeats it with new scramblings.
+    pub fn quasi_random(space: &ParameterSpace, n: usize, seed: u64) -> Result<Self, &'static str> {
+        space.validate()?;
+        let k = space.len();
+        if 2 * k > qmc::MAX_DIMENSIONS {
+            return Err("quasi-random designs support at most 32 parameters");
+        }
+        let n = u32::try_from(n)
+            .ok()
+            .filter(|n| *n >= 2 && n.is_power_of_two())
+            .ok_or("quasi-random designs need a power of two of at least 2 points")?;
+        let (a, b) = qmc::scrambled_points(2 * k, n, seed)
+            .iter()
+            .map(|u| (space.at(&u[..k]), space.at(&u[k..])))
+            .unzip();
+        Ok(Self::from_matrices(a, b))
+    }
+
+    fn from_matrices(a: Vec<Vec<f64>>, b: Vec<Vec<f64>>) -> Self {
+        let width = a.first().map_or(0, Vec::len);
+        let ab = (0..width)
             .map(|i| {
                 a.iter()
                     .zip(&b)
@@ -53,7 +81,7 @@ impl SobolDesign {
                     .collect()
             })
             .collect();
-        Ok(Self { a, b, ab })
+        Self { a, b, ab }
     }
 
     pub fn base_points(&self) -> usize {
@@ -201,6 +229,17 @@ pub fn sobol(
     model: impl Fn(&[f64]) -> Vec<f64> + Sync + Send,
 ) -> Result<Vec<SobolIndex>, &'static str> {
     let design = SobolDesign::new(space, n, seed)?;
+    evaluate(space, &design, resamples, seed, &model)
+}
+
+fn evaluate(
+    space: &ParameterSpace,
+    design: &SobolDesign,
+    resamples: usize,
+    seed: u64,
+    model: &(impl Fn(&[f64]) -> Vec<f64> + Sync + Send),
+) -> Result<Vec<SobolIndex>, &'static str> {
+    let n = design.base_points();
     let points = design.points();
     let indices: Vec<u64> = (0..points.len() as u64).collect();
     let mut outputs = abmseed::sweep(&indices, |i| model(points[i as usize])).into_iter();
@@ -210,4 +249,46 @@ pub fn sobol(
         .map(|_| outputs.by_ref().take(n).collect())
         .collect();
     sobol_from_outputs(space, &f_a, &f_b, &f_ab, resamples, seed)
+}
+
+/// Sobol indices by randomized quasi-Monte Carlo: `replicates` independently
+/// scrambled Sobol designs of `n` base points each
+/// ([`SobolDesign::quasi_random`]), `replicates * n * (k + 2)` model runs.
+///
+/// The indices are the means over replicates, and the intervals are 95%
+/// Student t intervals over the replicates (NaN with one replicate). Use at
+/// least 4 replicates when the intervals matter.
+pub fn sobol_quasi(
+    space: &ParameterSpace,
+    n: usize,
+    replicates: usize,
+    seed: u64,
+    model: impl Fn(&[f64]) -> Vec<f64> + Sync + Send,
+) -> Result<Vec<SobolIndex>, &'static str> {
+    if replicates == 0 {
+        return Err("at least one replicate is required");
+    }
+    let runs = (0..replicates as u64)
+        .map(|r| {
+            let scramble = draw(seed, r, 0, STREAM_REPLICATE);
+            let design = SobolDesign::quasi_random(space, n, scramble)?;
+            evaluate(space, &design, 0, seed, &model)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut result = runs[0].clone();
+    if runs.iter().any(|run| run.len() != result.len()) {
+        return Err("model must return the same non-empty number of outputs every time");
+    }
+    for (i, index) in result.iter_mut().enumerate() {
+        let summarize = |which: fn(&SobolIndex) -> f64| {
+            let values: Vec<f64> = runs.iter().map(|run| which(&run[i])).collect();
+            let mean = values.iter().sum::<f64>() / values.len() as f64;
+            let interval = abmseed::mean_t_interval(&values, 0.95)
+                .map_or((f64::NAN, f64::NAN), |t| (t.lower, t.upper));
+            (mean, interval)
+        };
+        (index.first, index.first_interval) = summarize(|s| s.first);
+        (index.total, index.total_interval) = summarize(|s| s.total);
+    }
+    Ok(result)
 }

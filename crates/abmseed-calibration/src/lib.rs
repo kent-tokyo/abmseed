@@ -21,14 +21,16 @@
 
 mod abc;
 mod morris;
+mod qmc;
 mod search;
 mod sobol;
+mod sobol_directions;
 mod space;
 mod targets;
 
 pub use abc::{AbcGeneration, AbcKernel, AbcOptions, AbcResult, Particle, abc_smc};
 pub use morris::{MorrisEffect, morris};
-pub use search::{CalibrationOptions, CalibrationResult, Evaluation, calibrate};
-pub use sobol::{SobolDesign, SobolIndex, sobol, sobol_from_outputs};
+pub use search::{CalibrationMethod, CalibrationOptions, CalibrationResult, Evaluation, calibrate};
+pub use sobol::{SobolDesign, SobolIndex, sobol, sobol_from_outputs, sobol_quasi};
 pub use space::{Parameter, ParameterSpace};
 pub use targets::{LossReport, Normalization, Simulated, TargetSeries, TargetSet};

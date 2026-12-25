@@ -4,8 +4,8 @@
 //! ABMSEED_PROPERTY_CASE=<case>`; `ABMSEED_PROPERTY_CASES` sets the number of
 //! cases (default 10000; search and screening run one in 50).
 use abmseed_calibration::{
-    CalibrationOptions, Normalization, Parameter, ParameterSpace, Simulated, TargetSet, calibrate,
-    morris,
+    CalibrationMethod, CalibrationOptions, Normalization, Parameter, ParameterSpace, Simulated,
+    TargetSet, calibrate, morris,
 };
 use abmseed_core::sample;
 
@@ -89,9 +89,10 @@ fn calibration_finds_the_minimum_of_a_quadratic() {
         };
         let options = CalibrationOptions {
             initial_points: 16,
-            refinement_rounds: 40,
+            refinement_rounds: 80,
             initial_step: 0.25,
             design_seed: case,
+            ..Default::default()
         };
         let result = calibrate(&space, options, objective).unwrap();
         assert!(
@@ -203,4 +204,51 @@ fn csv_errors_are_reported() {
         .unwrap();
     assert_eq!(t.series["x"].points.len(), 2);
     assert_eq!(t.series["x"].weight, 0.5);
+}
+
+/// A quadratic with a narrow valley along `sum(x) = 1.2`, minimum at 0.3 each.
+fn valley(x: &[f64]) -> f64 {
+    let sum: f64 = x.iter().sum::<f64>() - 1.2;
+    100.0 * sum * sum + x.iter().map(|v| (v - 0.3).powi(2)).sum::<f64>()
+}
+
+#[test]
+fn evolution_follows_correlated_parameters_within_the_same_budget() {
+    let space = ParameterSpace::new(
+        ["a", "b", "c", "d"]
+            .iter()
+            .map(|n| Parameter::new(*n, 0.0, 1.0))
+            .collect(),
+    )
+    .unwrap();
+    let run = |method, design_seed| {
+        let options = CalibrationOptions {
+            refinement_rounds: 80,
+            design_seed,
+            method,
+            ..CalibrationOptions::default()
+        };
+        calibrate(&space, options, valley).unwrap()
+    };
+    let (mut pattern, mut evolution) = (Vec::new(), Vec::new());
+    for seed in 0..10 {
+        let p = run(CalibrationMethod::PatternSearch, seed);
+        let e = run(CalibrationMethod::Evolution, seed);
+        assert!(e.evaluations.len() <= 32 + 2 * 4 * 80);
+        assert!(
+            e.evaluations
+                .iter()
+                .all(|c| c.values.iter().all(|v| (0.0..=1.0).contains(v)))
+        );
+        assert_eq!(e, run(CalibrationMethod::Evolution, seed));
+        pattern.push(p.best.loss);
+        evolution.push(e.best.loss);
+    }
+    // Medians: single hard seeds would dominate a mean.
+    let median = |v: &mut Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let (pattern, evolution) = (median(&mut pattern), median(&mut evolution));
+    assert!(evolution < 0.1 * pattern, "{evolution} vs {pattern}");
 }

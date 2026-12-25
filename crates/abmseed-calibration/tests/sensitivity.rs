@@ -1,7 +1,7 @@
 //! Sobol indices and ABC-SMC on problems with known answers.
 use abmseed_calibration::{
     AbcKernel, AbcOptions, Parameter, ParameterSpace, SobolDesign, abc_smc, sobol,
-    sobol_from_outputs,
+    sobol_from_outputs, sobol_quasi,
 };
 use abmseed_core::draw;
 use std::f64::consts::PI;
@@ -322,4 +322,54 @@ fn full_covariance_kernel_needs_fewer_model_runs() {
         assert!((full.posterior().mean()[d] - mean).abs() < 0.08);
     }
     assert_eq!(full, run(AbcKernel::Full));
+}
+
+#[test]
+fn quasi_random_designs_are_much_more_accurate() {
+    let (a, b) = (7.0f64, 0.1f64);
+    let v1 = 0.5 * (1.0 + b * PI.powi(4) / 5.0).powi(2);
+    let v2 = a * a / 8.0;
+    let v13 = b * b * PI.powi(8) * (1.0 / 18.0 - 1.0 / 50.0);
+    let first = [v1, v2, 0.0].map(|x| x / (v1 + v2 + v13));
+    let space = ishigami_space();
+    let error = |indices: &[abmseed_calibration::SobolIndex]| {
+        indices
+            .iter()
+            .zip(first)
+            .map(|(s, t)| (s.first - t).powi(2))
+            .sum::<f64>()
+    };
+    let (mut random, mut quasi) = (0.0, 0.0);
+    for seed in 0..8 {
+        random += error(&sobol(&space, 1024, 0, seed, ishigami).unwrap());
+        quasi += error(&sobol_quasi(&space, 1024, 1, seed, ishigami).unwrap());
+    }
+    assert!(quasi < 0.25 * random, "{quasi} vs {random}");
+
+    let replicated = sobol_quasi(&space, 512, 8, 3, ishigami).unwrap();
+    for s in &replicated {
+        assert!(s.first_interval.0 <= s.first && s.first <= s.first_interval.1);
+        assert!(s.total_interval.0 <= s.total && s.total <= s.total_interval.1);
+    }
+    assert_eq!(
+        replicated,
+        sobol_quasi(&space, 512, 8, 3, ishigami).unwrap()
+    );
+    assert!(
+        sobol_quasi(&space, 512, 1, 3, ishigami).unwrap()[0]
+            .first_interval
+            .0
+            .is_nan()
+    );
+    let design = SobolDesign::quasi_random(&space, 16, 1).unwrap();
+    assert_eq!(design.points().len(), 16 * 5);
+    assert!(SobolDesign::quasi_random(&space, 100, 1).is_err());
+    assert!(sobol_quasi(&space, 16, 0, 1, ishigami).is_err());
+    let wide = ParameterSpace::new(
+        (0..33)
+            .map(|i| Parameter::new(format!("p{i}"), 0.0, 1.0))
+            .collect(),
+    )
+    .unwrap();
+    assert!(SobolDesign::quasi_random(&wide, 16, 1).is_err());
 }
