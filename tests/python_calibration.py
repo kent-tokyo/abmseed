@@ -197,4 +197,27 @@ csv = "種類,市区町村名,取引価格（総額）,面積（㎡）,取引時
 mlit, counts = housing.mlit_targets(csv, {"千代田区": "center"}, start=(2024, 1))
 assert counts == {"rows": 3, "used": 2, "other_kind": 1, "unmapped_region": 0, "unparsed": 0}
 assert mlit["series"]["center.price_index"]["points"] == {"0": 70000000.0, "1": 84000000.0}
+
+def rejects(call, *args, **kwargs):
+    try:
+        call(*args, **kwargs)
+    except ValueError:
+        return
+    raise AssertionError(f"{call.__name__}{args}{kwargs} was accepted")
+
+
+typo = housing.scenario(annual_rate_bp=300)
+rejects(housing.HousingMarket, config, typo)
+rejects(housing.simulate, config, typo, periods=1)
+rejects(housing.HousingMarket, {**config, "resale_hazard_bp": 1})
+rejects(housing.path, 150.7)
+rejects(housing.path, 150, (1.5, 200))
+rejects(housing.path, 150, (1, 200, 3, 4))
+rejects(housing.scenario, annual_rate_bps=150.5)
+assert housing.path(150.0, (1, 200)) == housing.path(150, (1, 200))
+for bad in (dict(typical_area_m2=-70.0), dict(typical_area_m2=float("nan")),
+            dict(typical_area_m2=0.0)):
+    rejects(housing.mlit_targets, csv, {"千代田区": "center"}, start=(2024, 1), **bad)
+for quarter in (0, 5):
+    rejects(housing.mlit_targets, csv, {"千代田区": "center"}, start=(2024, quarter))
 print("calibration and housing bindings ok")

@@ -15,6 +15,7 @@ pub(crate) fn fraction(value: Price, bps: u32) -> Price {
 /// How a matched buyer and seller settle on a price.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "rule", rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
 pub enum PriceRule {
     /// Take it or leave it: the buyer pays the ask if it is within the
     /// buyer's reservation price.
@@ -59,6 +60,7 @@ impl PriceRule {
 
 /// Market rules shared by every participant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MarketConfig {
     /// Number of distinct listings a buyer inspects per tick.
     pub search_breadth: u32,

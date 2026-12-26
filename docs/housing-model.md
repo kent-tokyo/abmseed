@@ -18,7 +18,7 @@
 
 価格指数は、直近 `index_window` か月の成約価格を住戸の質で割って標準住戸の価格に揃えた中央値。価格期待は、指数の `expectation_lookback` か月の変化率に重み `expectation_weight_bps` を掛け、±`expectation_cap_bps` で抑えた値。
 
-シナリオのキー: `annual_rate_bps`（住宅ローン・投資家の資金調達金利、年率 bps）、`demand_bps`（新規の買い手の到着数、10000 = 不変）、`income_bps`（世帯収入、10000 = 不変）。
+シナリオのキー: `annual_rate_bps`（住宅ローン・投資家の資金調達金利、年率 bps）、`demand_bps`（新規の買い手の到着数、10000 = 不変）、`income_bps`（世帯収入、10000 = 不変）。 これ以外のキーや、設定・シナリオ JSON の未知の項目名はエラーになる（0.4.2 から。それ以前は無視していた）。
 
 ### 1か月の処理順
 
