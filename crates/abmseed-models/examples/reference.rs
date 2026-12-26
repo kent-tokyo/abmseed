@@ -38,7 +38,19 @@ fn analytic() -> serde_json::Value {
         Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
         RandomWalk, Traffic, UnboundedAnt, Voter,
     };
+    use abmseed_models::{BoundedConfidence, CulturalDissemination, ThresholdCascade};
+    use abmseed_models::{DoubleAuction, Herding, SpatialDilemma};
+    let mut auction = DoubleAuction::new(30, 25, 100, true, 17).unwrap();
+    let mut herd = Herding::new(50, 25, 0.02, 0.8, 17).unwrap();
+    let mut dilemma = SpatialDilemma::new(20, 16, 60, 185, 17).unwrap();
+    use abmseed_models::{Epidemic, PreferentialAttachment, Sandpile};
+    let mut culture = CulturalDissemination::new(8, 6, 4, 5, 17).unwrap();
+    let mut opinions = BoundedConfidence::new(60, 200_000, 40, 17).unwrap();
+    let mut cascade = ThresholdCascade::new(100, 0, 30, 17).unwrap();
     use abmseed_models::{EvolutionaryGame, MinorityGame, Sugarscape};
+    let mut pile = Sandpile::new(7, 5, 17).unwrap();
+    let mut epidemic = Epidemic::new(12, 9, 4, 0.2, 0.3, 0.1, 17).unwrap();
+    let mut network = PreferentialAttachment::new(80, 3, 17).unwrap();
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
     let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
@@ -54,6 +66,17 @@ fn analytic() -> serde_json::Value {
     let mut minority = MinorityGame::new(31, 3, 2, 17).unwrap();
     let mut evolution = EvolutionaryGame::new(200, 100, [-2, 2, 0, 1], 0.01, 17).unwrap();
     json!({
+        "auction":{"stats":auction.run(500),"values":auction.values(),"costs":auction.costs(),
+            "prices":auction.prices()},
+        "herding":{"stats":herd.run(1_000)},
+        "dilemma":{"stats":dilemma.run(30),"snapshot":dilemma.snapshot()},
+        "culture":{"stats":culture.run(40),"snapshot":culture.snapshot()},
+        "confidence":{"stats":opinions.run(20),"opinions":opinions.opinions()},
+        "cascade":{"stats":cascade.run(10),"snapshot":cascade.snapshot(),
+            "thresholds":cascade.thresholds()},
+        "sandpile":{"stats":pile.run(300),"snapshot":pile.snapshot()},
+        "epidemic":{"stats":epidemic.run(30),"snapshot":epidemic.snapshot()},
+        "attachment":{"stats":network.run(60),"degrees":network.degrees(),"edges":network.edges()},
         "sugarscape":{"stats":town.run(50),"sugar":town.sugar(),
             "agents":town.agents().iter().map(|a| (a.cell, a.wealth)).collect::<Vec<_>>()},
         "minority":{"stats":minority.run(80),"wins":minority.wins()},

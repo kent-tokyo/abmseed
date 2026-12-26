@@ -358,6 +358,45 @@ assert minority.wins() == analytic["minority"]["wins"]
 evolution = a.EvolutionaryGame(200, 100, [-2, 2, 0, 1], 0.01, 17)
 assert evolution.step(60) == analytic["evolution"]["stats"]
 assert list(evolution.snapshot()) == analytic["evolution"]["snapshot"]
+pile = a.Sandpile(7, 5, 17)
+assert pile.step(300) == analytic["sandpile"]["stats"]
+assert list(pile.snapshot()) == analytic["sandpile"]["snapshot"]
+corner = a.Sandpile.from_heights(2, 2, [3, 3, 3, 3], 0)
+corner.add_grain(0)
+assert corner.observe()["avalanche"] > 0
+epidemic = a.Epidemic(12, 9, 4, 0.2, 0.3, 0.1, 17)
+assert epidemic.step(30) == analytic["epidemic"]["stats"]
+assert list(epidemic.snapshot()) == analytic["epidemic"]["snapshot"]
+assert a.Epidemic.from_states(3, 3, [0] * 9, 0.5, 0.5, 0.0, 1).step(3)["susceptible"] == 9
+network = a.PreferentialAttachment(80, 3, 17)
+assert network.step(60) == analytic["attachment"]["stats"]
+assert network.degrees() == analytic["attachment"]["degrees"]
+assert [n for e in network.edges() for n in e] == analytic["attachment"]["edges"]
+culture = a.CulturalDissemination(8, 6, 4, 5, 17)
+assert culture.step(40) == analytic["culture"]["stats"]
+assert list(culture.snapshot()) == analytic["culture"]["snapshot"]
+assert a.CulturalDissemination.from_traits(2, 1, 1, [0, 0], 1).observe()["cultures"] == 1
+opinions = a.BoundedConfidence(60, 200_000, 40, 17)
+assert opinions.step(20) == analytic["confidence"]["stats"]
+assert opinions.opinions() == analytic["confidence"]["opinions"]
+assert a.BoundedConfidence.from_opinions([0, 10], 10, 50, 1).step(1)["spread"] == 0.0
+cascade = a.ThresholdCascade(100, 0, 30, 17)
+assert cascade.step(10) == analytic["cascade"]["stats"]
+assert list(cascade.snapshot()) == analytic["cascade"]["snapshot"]
+assert cascade.thresholds() == analytic["cascade"]["thresholds"]
+assert a.ThresholdCascade.from_thresholds(list(range(100))).step(100)["active"] == 100
+auction = a.DoubleAuction(30, 25, 100, True, 17)
+assert auction.step(500) == analytic["auction"]["stats"]
+assert auction.values() == analytic["auction"]["values"]
+assert auction.costs() == analytic["auction"]["costs"]
+assert auction.prices() == analytic["auction"]["prices"]
+assert a.DoubleAuction.from_values([10], [1], 10, True, 1).step(1000)["max_surplus"] == 9
+herd = a.Herding(50, 25, 0.02, 0.8, 17)
+assert herd.step(1000) == analytic["herding"]["stats"]
+dilemma = a.SpatialDilemma(20, 16, 60, 185, 17)
+assert dilemma.step(30) == analytic["dilemma"]["stats"]
+assert list(dilemma.snapshot()) == analytic["dilemma"]["snapshot"]
+assert a.SpatialDilemma.from_strategies(3, 3, [0] * 9, 185).step(1)["cooperators"] == 9
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()

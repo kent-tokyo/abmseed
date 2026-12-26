@@ -28,6 +28,15 @@
 | Voter | ✓ | ✓ | ✓ | ✓（期待値の保存・吸収） | ✓ | ✓ |
 | Ising | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | Percolation | ✓ | ✓ | ✓ | — | ✓ | ✓ |
+| Sandpile | ✓ | — | ✓ | — | ✓ | ✓ |
+| Epidemic | ✓ | — | ✓ | — | ✓ | ✓ |
+| PreferentialAttachment | ✓ | — | — | — | ✓ | ✓ |
+| CulturalDissemination | ✓ | — | — | — | ✓ | ✓ |
+| BoundedConfidence | ✓ | — | — | — | ✓ | ✓ |
+| ThresholdCascade | ✓ | — | ✓ | — | ✓ | — |
+| DoubleAuction | ✓ | — | ✓ | — | ✓ | — |
+| Herding | ✓ | — | ✓ | — | ✓ | ✓ |
+| SpatialDilemma | ✓ | ✓ | — | — | ✓ | ✓ |
 
 — は未検証。下の各節に、検証した性質と試験・定理の対応、検証していない範囲を記す。
 
@@ -140,6 +149,105 @@
 | 臨界点 $p_c$ | `analytic_models.rs::percolation_threshold_is_near_known_value` |
 
 検証していない範囲: 有限サイズ補正による $p_c$ の外挿。
+
+### Sandpile
+
+[仕様](model-specifications.md#sandpile-砂山モデル)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 2×2 の再帰状態数 | `math_models.rs::sandpile_recurrent_states_match_the_matrix_tree_count` |
+| アーベル性と砂の保存 | `math_models.rs::sandpile_is_abelian_and_conserves_grains` |
+| 平均雪崩サイズ | `math_models.rs::sandpile_mean_avalanche_matches_dhar` |
+
+検証していない範囲: 雪崩サイズ分布の臨界指数。
+
+### Epidemic
+
+[仕様](model-specifications.md#epidemic-感染症モデルsir--sirs)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| Reed–Frost の最終規模分布 | `math_models.rs::epidemic_final_size_matches_reed_frost` |
+| 状態の順序と人数の保存 | `math_models.rs::epidemic_counts_and_waning_are_consistent` |
+
+検証していない範囲: 大きな格子での流行の閾値、SIRS の定常状態。
+
+### PreferentialAttachment
+
+[仕様](model-specifications.md#preferentialattachment-優先的選択)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| $m=1$ の次数分布の期待値 | `math_models.rs::preferential_attachment_degrees_follow_the_exact_recursion` |
+| 単純グラフと次数の合計 | `math_models.rs::preferential_attachment_builds_a_simple_graph` |
+
+検証していない範囲: $m>1$ の次数分布の冪指数。
+
+### CulturalDissemination
+
+[仕様](model-specifications.md#culturaldissemination-文化の伝播axelrod)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 2セルの合意確率 | `social_models.rs::two_sites_agree_exactly_when_they_start_with_a_shared_trait` |
+| 吸収状態 | `social_models.rs::culture_freezes_when_no_bond_is_active` |
+
+検証していない範囲: 格子全体の相転移点 $q_c$。
+
+### BoundedConfidence
+
+[仕様](model-specifications.md#boundedconfidence-有界信頼の意見形成deffuant)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 合計の保存と幅の単調性 | `social_models.rs::bounded_confidence_conserves_the_sum_and_never_widens` |
+| 合意と凍結 | `social_models.rs::open_confidence_reaches_consensus_at_the_initial_mean` |
+
+検証していない範囲: 閾値と派閥数の関係。
+
+### ThresholdCascade
+
+[仕様](model-specifications.md#thresholdcascade-閾値モデルgranovetter)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| Granovetter の例 | `social_models.rs::granovetter_one_changed_threshold_stops_the_riot` |
+| 最小不動点 | `social_models.rs::cascade_ends_at_the_least_fixed_point_for_every_small_society` |
+
+検証していない範囲: ネットワーク上の伝播（全員が全体を見る場合だけを扱う）。
+
+### DoubleAuction
+
+[仕様](model-specifications.md#doubleauction-連続ダブルオークションgodesunder)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 最大余剰 | `economic_models.rs::auction_maximum_surplus_matches_exhaustive_matching` |
+| 予算制約の効果 | `economic_models.rs::budget_constrained_zero_intelligence_traders_are_efficient` |
+
+検証していない範囲: 価格の時系列の性質。人間の実験との比較。
+
+### Herding
+
+[仕様](model-specifications.md#herding-群集行動kirman)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 厳密な分布 | `economic_models.rs::herding_follows_the_exact_birth_death_chain` |
+
+検証していない範囲: 大きな $N$ の定常分布の形。
+
+### SpatialDilemma
+
+[仕様](model-specifications.md#spatialdilemma-空間囚人のジレンマnowakmay)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 素朴な実装との一致 | `economic_models.rs::dilemma_matches_the_reference_update` |
+| 協力者の割合 | `economic_models.rs::dilemma_cooperation_settles_near_the_nowak_may_value` |
+
+検証していない範囲: 他の $b$ の範囲、非同期更新。
 
 ## 実験記録
 

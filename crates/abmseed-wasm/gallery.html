@@ -33,7 +33,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
 <script type="module">
-import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame} from "../abmseed.js";
+import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment, CulturalDissemination, BoundedConfidence, ThresholdCascade, DoubleAuction, Herding, SpatialDilemma} from "../abmseed.js";
 await init();
 
 const $ = (id) => document.getElementById(id);
@@ -302,6 +302,213 @@ Object.assign(MODELS, {
   },
 });
 
+Object.assign(MODELS, {
+  sandpile: {
+    title: "砂山（自己組織化臨界）",
+    description: "1粒ずつ砂を落とし、4粒たまったマスは上下左右へ1粒ずつ崩れます。端から落ちた砂は消えます。やがて小さな崩れから全体に及ぶ雪崩まで、あらゆる大きさが現れます。",
+    params: [range("speed", "速さ（1コマの砂粒数）", 1, 500, 100)],
+    create: () => new Sandpile(80, 80, 12n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(80, 80, (i) => [blank, [200, 170, 40], orange, teal][cells[i]]);
+    },
+    stats: (s) => `盤上の砂 ${s.grains}、直近の雪崩 ${s.avalanche} 回の崩れ`,
+  },
+  epidemic: {
+    title: "感染症（SIR / SIRS）",
+    description: "橙は感染中、緑は回復して免疫を持つ人です。免疫が切れる確率を0より大きくすると、流行が波のように戻ります。",
+    params: [
+      range("infection", "隣の感染者1人からうつる確率", 0, 100, 18, 1, "%"),
+      range("recovery", "回復する確率", 0, 100, 20, 1, "%"),
+      range("waning", "免疫が切れる確率", 0, 20, 2, 0.5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 10, 1),
+    ],
+    create: (p) => new Epidemic(96, 96, 8, p.infection / 100, p.recovery / 100, p.waning / 100, 8n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(96, 96, (i) => [blank, orange, teal][cells[i]]);
+    },
+    stats: (s) => `未感染 ${s.susceptible}、感染中 ${s.infected}、回復 ${s.recovered}`,
+  },
+  attachment: {
+    title: "優先的選択ネットワーク",
+    description: "新しい点は、つながりの多い点ほど選びやすい確率で既存の点に結ばれます。少数の点にリンクが集中します。点が大きいほど次数が高いことを表します。",
+    params: [
+      range("m", "新しい点が張るリンク数", 1, 4, 1),
+      range("speed", "速さ（1コマで増える点の数）", 1, 10, 1),
+    ],
+    create: (p) => new PreferentialAttachment(300, p.m, 21n),
+    draw(model) {
+      const degrees = model.degrees(), edges = model.edges();
+      // Node i sits on a sunflower spiral, so older nodes are near the middle.
+      const at = (i) => {
+        const r = 13 * Math.sqrt(i + 0.5), a = i * 2.39996;
+        return [240 + r * Math.cos(a), 240 + r * Math.sin(a)];
+      };
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      context.strokeStyle = "rgba(12,94,97,0.25)";
+      context.lineWidth = 1;
+      context.beginPath();
+      for (let i = 0; i < edges.length; i += 2) {
+        context.moveTo(...at(edges[i]));
+        context.lineTo(...at(edges[i + 1]));
+      }
+      context.stroke();
+      context.fillStyle = "#143435";
+      degrees.forEach((d, i) => {
+        context.beginPath();
+        context.arc(...at(i), 1.5 + Math.sqrt(d), 0, 2 * Math.PI);
+        context.fill();
+      });
+    },
+    stats: (s) => `点 ${s.nodes}、リンク ${s.edges}、最大次数 ${s.max_degree}（平均 ${s.mean_degree.toFixed(2)}）`,
+  },
+});
+
+Object.assign(MODELS, {
+  culture: {
+    title: "文化の伝播（Axelrod）",
+    description: "似ている隣どうしほど交流し、違う特徴を1つまねます。似た者どうしがまとまる一方、共通点のない地域の境界は残り続けます。色は文化の違いを表します。",
+    params: [
+      range("features", "文化の特徴の数", 1, 10, 3),
+      range("traits", "各特徴の選択肢の数", 2, 30, 10),
+      range("speed", "速さ（1コマのステップ数）", 1, 50, 5),
+    ],
+    create(p) {
+      this.features = p.features;
+      return new CulturalDissemination(30, 30, p.features, p.traits, 14n);
+    },
+    draw(model) {
+      const values = model.snapshot(), f = this.features;
+      grid(30, 30, (i) => {
+        let hash = 2166136261;
+        for (let k = 0; k < f; k++) hash = Math.imul(hash ^ (values[i * f + k] + 1), 16777619);
+        return [(hash >>> 24) % 200 + 30, (hash >>> 16) % 200 + 30, (hash >>> 8) % 200 + 30];
+      });
+    },
+    stats: (s) => `文化の種類 ${s.cultures}、最大の地域 ${s.largest_region} マス、交流できる境界 ${s.active_bonds}`,
+  },
+  confidence: {
+    title: "意見形成（有界信頼）",
+    description: "意見の差が許容幅以内の2人だけが歩み寄ります。横が時間、縦が意見です。許容幅が狭いほど多くの派閥に分かれます。",
+    params: [
+      range("threshold", "話を聞く意見の差", 1, 100, 20, 1, "%"),
+      range("rate", "歩み寄る割合", 5, 50, 30, 5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      return new BoundedConfidence(300, p.threshold * 10000, p.rate, 15n);
+    },
+    record(model) {
+      this.history.push(Array.from(model.opinions()));
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw(model) {
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      context.fillStyle = "rgba(12,94,97,0.3)";
+      const columns = this.history.length ? this.history : [Array.from(model.opinions())];
+      columns.forEach((values, x) => {
+        for (const v of values) context.fillRect(x * 2, 476 - v * 0.000472, 2, 2);
+      });
+    },
+    stats: (s) => `派閥の数 ${s.clusters}、意見の幅 ${(100 * s.spread).toFixed(1)}%`,
+  },
+  cascade: {
+    title: "閾値モデル（Granovetter）",
+    description: "各人は、参加者が自分の閾値以上になると加わります。閾値の分布がわずかに違うだけで、全員が参加することも、ほとんど広がらないこともあります。線は参加者の割合です。",
+    params: [
+      range("low", "閾値の下限（人）", 0, 100, 0),
+      range("high", "閾値の上限（人）", 0, 500, 480, 5),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      return new ThresholdCascade(500, Math.min(p.low, p.high), p.high, 31n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).active / 500);
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `参加者 ${s.active} 人、直近に加わった人 ${s.joined}${s.settled ? "（これ以上は増えません）" : ""}`,
+  },
+});
+
+Object.assign(MODELS, {
+  auction: {
+    title: "ダブルオークション（ゼロ知能）",
+    description: "買い手と売り手が無作為な値段を言い合い、条件が合えば取引します。線は右下がりが需要、右上がりが供給、点が成立した価格です。損をしない制約があるだけで、ほとんどの利益が実現します。",
+    params: [
+      range("traders", "買い手と売り手の数（各）", 10, 200, 50, 10),
+      {type: "select", id: "budget", label: "損をする値段", value: "no", options: [["no", "言わない（予算制約あり）"], ["yes", "言うこともある（制約なし）"]]},
+      range("speed", "速さ（1コマの呼び値の数）", 1, 100, 5),
+    ],
+    create: (p) => new DoubleAuction(p.traders, p.traders, 200, p.budget === "no", 18n),
+    draw(model) {
+      const values = [...model.values()].sort((a, b) => b - a);
+      const costs = [...model.costs()].sort((a, b) => a - b);
+      const x = (i) => (i * 480) / values.length, y = (price) => 470 - price * 2.3;
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      for (const [curve, color] of [[values, "#0c5e61"], [costs, "#ef834a"]]) {
+        context.strokeStyle = color;
+        context.lineWidth = 2;
+        context.beginPath();
+        curve.forEach((price, i) => {
+          context.lineTo(x(i), y(price));
+          context.lineTo(x(i + 1), y(price));
+        });
+        context.stroke();
+      }
+      context.fillStyle = "#143435";
+      model.prices().forEach((price, i) => context.fillRect(x(i + 0.5) - 3, y(price) - 3, 6, 6));
+    },
+    stats: (s) => `取引 ${s.trades} 件、効率 ${(100 * s.efficiency).toFixed(1)}%`,
+  },
+  herding: {
+    title: "群集行動（Kirman のアリ）",
+    description: "各投資家はまれに自分で考えを変え、多くは出会った相手のまねをします。線は強気の人の割合です。まねが強いと、どちらか一方に長く偏っては急に入れ替わります。",
+    params: [
+      range("spontaneous", "自分で考えを変える確率（0.1%単位）", 0, 100, 2),
+      range("imitation", "相手をまねる確率", 0, 100, 90, 5, "%"),
+      range("speed", "速さ（1コマの判断の数）", 100, 2000, 500, 100),
+    ],
+    create(p) {
+      this.history = [];
+      return new Herding(100, 50, p.spontaneous / 1000, p.imitation / 100, 19n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).share);
+      if (this.history.length > 240) this.history.shift();
+    },
+    sample: 100,
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `強気の人の割合 ${(100 * s.share).toFixed(0)}%、考えを変えた回数 ${s.switches}`,
+  },
+  dilemma: {
+    title: "空間囚人のジレンマ",
+    description: "全員が周りの8人と自分を相手にゲームをし、近所で一番もうけた人の手をまねます。緑が協力、橙が裏切りです。裏切りの利益が1.8〜2倍の範囲では、模様が変わり続けます。",
+    params: [
+      range("temptation", "裏切りの利益（協力の利益に対する%）", 100, 300, 190, 5, "%"),
+      range("cooperators", "最初に協力する人", 0, 100, 90, 5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create: (p) => new SpatialDilemma(96, 96, p.cooperators, p.temptation, 20n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(96, 96, (i) => [teal, orange][cells[i]]);
+    },
+    stats: (s) => `協力者の割合 ${(100 * s.share).toFixed(1)}%、手を変えた人 ${s.changed}`,
+  },
+});
+
 let current, model, running = false;
 const values = () => Object.fromEntries(current.params.map((p) => {
   const element = $(`p-${p.id}`);
@@ -334,8 +541,9 @@ function reset() {
 function advance(steps) {
   if (!model) return;
   if (current.record) {
-    for (let i = 0; i < steps; i++) {
-      model.step(1);
+    const every = Math.min(current.sample ?? 1, steps);
+    for (let done = 0; done < steps; done += every) {
+      model.step(Math.min(every, steps - done));
       current.record(model);
     }
   } else {

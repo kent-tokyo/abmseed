@@ -254,6 +254,156 @@ fn snapshot(&self) -> Vec<u8> {
     self.0.snapshot().to_vec()
 }});
 
+/// The abelian sandpile with open boundaries.
+#[pyclass(module = "abmseed")]
+pub(super) struct Sandpile(m::Sandpile);
+stepping!(Sandpile {
+#[new]
+fn new(width: u32, height: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Sandpile::new(width, height, seed))?))
+}
+#[staticmethod]
+fn from_heights(width: u32, height: u32, heights: Vec<u8>, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Sandpile::from_heights(width, height, heights, seed))?))
+}
+/// Drop one grain on `cell` and topple until stable.
+fn add_grain(&mut self, cell: u32) -> PyResult<()> {
+    value(self.0.add_grain(cell))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot()
+}});
+
+/// Stochastic SIR / SIRS epidemic on a periodic grid.
+#[pyclass(module = "abmseed")]
+pub(super) struct Epidemic(m::Epidemic);
+stepping!(Epidemic {
+#[new]
+fn new(width: u32, height: u32, initial: u32, infection: f64, recovery: f64, waning: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Epidemic::new(width, height, initial, infection, recovery, waning, seed))?))
+}
+#[staticmethod]
+fn from_states(width: u32, height: u32, states: Vec<u8>, infection: f64, recovery: f64, waning: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Epidemic::from_states(width, height, states, infection, recovery, waning, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
+/// Network growth by preferential attachment.
+#[pyclass(module = "abmseed")]
+pub(super) struct PreferentialAttachment(m::PreferentialAttachment);
+stepping!(PreferentialAttachment {
+#[new]
+fn new(nodes: u32, edges_per_node: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::PreferentialAttachment::new(nodes, edges_per_node, seed))?))
+}
+fn degrees(&self) -> Vec<u32> {
+    self.0.degrees().to_vec()
+}
+/// (node, node) of every edge in the order added.
+fn edges(&self) -> Vec<(u32, u32)> {
+    self.0.edges().as_chunks::<2>().0.iter().map(|&[a, b]| (a, b)).collect()
+}});
+
+/// Axelrod's dissemination of culture.
+#[pyclass(module = "abmseed")]
+pub(super) struct CulturalDissemination(m::CulturalDissemination);
+stepping!(CulturalDissemination {
+#[new]
+fn new(width: u32, height: u32, features: u32, traits: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::CulturalDissemination::new(width, height, features, traits, seed))?))
+}
+#[staticmethod]
+fn from_traits(width: u32, height: u32, features: u32, values: Vec<u8>, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::CulturalDissemination::from_traits(width, height, features, values, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
+/// Bounded-confidence opinion dynamics. Opinions run from 0 to 1,000,000.
+#[pyclass(module = "abmseed")]
+pub(super) struct BoundedConfidence(m::BoundedConfidence);
+stepping!(BoundedConfidence {
+#[new]
+fn new(agents: u32, threshold: u32, rate: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::BoundedConfidence::new(agents, threshold, rate, seed))?))
+}
+#[staticmethod]
+fn from_opinions(opinions: Vec<u32>, threshold: u32, rate: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::BoundedConfidence::from_opinions(opinions, threshold, rate, seed))?))
+}
+fn opinions(&self) -> Vec<u32> {
+    self.0.opinions().to_vec()
+}});
+
+/// Granovetter's threshold model of collective behavior.
+#[pyclass(module = "abmseed")]
+pub(super) struct ThresholdCascade(m::ThresholdCascade);
+stepping!(ThresholdCascade {
+#[new]
+fn new(agents: u32, low: u32, high: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::ThresholdCascade::new(agents, low, high, seed))?))
+}
+#[staticmethod]
+fn from_thresholds(thresholds: Vec<u32>) -> PyResult<Self> {
+    Ok(Self(value(m::ThresholdCascade::from_thresholds(thresholds))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot()
+}
+fn thresholds(&self) -> Vec<u32> {
+    self.0.thresholds().to_vec()
+}});
+
+/// Continuous double auction with zero-intelligence traders.
+#[pyclass(module = "abmseed")]
+pub(super) struct DoubleAuction(m::DoubleAuction);
+stepping!(DoubleAuction {
+#[new]
+fn new(buyers: u32, sellers: u32, max_price: u32, budget: bool, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::DoubleAuction::new(buyers, sellers, max_price, budget, seed))?))
+}
+#[staticmethod]
+fn from_values(values: Vec<u32>, costs: Vec<u32>, max_price: u32, budget: bool, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::DoubleAuction::from_values(values, costs, max_price, budget, seed))?))
+}
+fn values(&self) -> Vec<u32> {
+    self.0.values().to_vec()
+}
+fn costs(&self) -> Vec<u32> {
+    self.0.costs().to_vec()
+}
+fn prices(&self) -> Vec<u32> {
+    self.0.prices().to_vec()
+}});
+
+/// Kirman's ant model of herding.
+#[pyclass(module = "abmseed")]
+pub(super) struct Herding(m::Herding);
+stepping!(Herding {
+#[new]
+fn new(agents: u32, initial: u32, spontaneous: f64, imitation: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Herding::new(agents, initial, spontaneous, imitation, seed))?))
+}});
+
+/// The spatial prisoner's dilemma of Nowak and May.
+#[pyclass(module = "abmseed")]
+pub(super) struct SpatialDilemma(m::SpatialDilemma);
+stepping!(SpatialDilemma {
+#[new]
+fn new(width: u32, height: u32, cooperators: u8, temptation: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::SpatialDilemma::new(width, height, cooperators, temptation, seed))?))
+}
+#[staticmethod]
+fn from_strategies(width: u32, height: u32, strategies: Vec<u8>, temptation: u32) -> PyResult<Self> {
+    Ok(Self(value(m::SpatialDilemma::from_strategies(width, height, strategies, temptation))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
@@ -267,5 +417,14 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Sugarscape>()?;
     module.add_class::<MinorityGame>()?;
     module.add_class::<EvolutionaryGame>()?;
+    module.add_class::<Sandpile>()?;
+    module.add_class::<Epidemic>()?;
+    module.add_class::<PreferentialAttachment>()?;
+    module.add_class::<CulturalDissemination>()?;
+    module.add_class::<BoundedConfidence>()?;
+    module.add_class::<ThresholdCascade>()?;
+    module.add_class::<DoubleAuction>()?;
+    module.add_class::<Herding>()?;
+    module.add_class::<SpatialDilemma>()?;
     Ok(())
 }

@@ -560,3 +560,97 @@ fn economy_and_game_wrappers_match_core() {
     assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
     assert!(w::EvolutionaryGame::new(100, 50, vec![1], 0.0, 3).is_err());
 }
+
+#[test]
+fn math_model_wrappers_match_core() {
+    let mut pile = w::Sandpile::new(6, 5, 3).unwrap();
+    let mut core = m::Sandpile::new(6, 5, 3).unwrap();
+    assert_eq!(pile.step(50), m::json(&core.run(50)));
+    pile.add_grain(4).unwrap();
+    core.add_grain(4).unwrap();
+    assert_eq!(pile.observe(), m::json(&core.observe()));
+    assert_eq!(pile.snapshot(), core.snapshot());
+    assert_eq!(json(&pile.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(pile.add_grain(30).is_err());
+    assert!(w::Sandpile::from_heights(2, 2, vec![3; 4], 0).is_ok());
+    assert!(w::Sandpile::new(4096, 4096, 0).is_err());
+
+    let mut town = w::Epidemic::new(6, 5, 3, 0.3, 0.2, 0.1, 3).unwrap();
+    let mut core = m::Epidemic::new(6, 5, 3, 0.3, 0.2, 0.1, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Epidemic::from_states(3, 3, vec![0; 9], 0.1, 0.1, 0.0, 0).is_ok());
+    assert!(w::Epidemic::new(6, 5, 31, 0.3, 0.2, 0.1, 3).is_err());
+
+    let mut net = w::PreferentialAttachment::new(40, 2, 3).unwrap();
+    let mut core = m::PreferentialAttachment::new(40, 2, 3).unwrap();
+    assert_eq!(net.step(10), m::json(&core.run(10)));
+    assert_eq!(net.observe(), m::json(&core.observe()));
+    assert_eq!(net.degrees(), core.degrees());
+    assert_eq!(net.edges(), core.edges());
+    assert_eq!(json(&net.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::PreferentialAttachment::new(1 << 23, 2, 0).is_err());
+}
+
+#[test]
+fn social_model_wrappers_match_core() {
+    let mut town = w::CulturalDissemination::new(5, 4, 3, 4, 3).unwrap();
+    let mut core = m::CulturalDissemination::new(5, 4, 3, 4, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::CulturalDissemination::from_traits(2, 1, 1, vec![0, 0], 0).is_ok());
+    assert!(w::CulturalDissemination::new(2048, 2048, 2, 4, 0).is_err());
+
+    let mut group = w::BoundedConfidence::new(30, 100_000, 25, 3).unwrap();
+    let mut core = m::BoundedConfidence::new(30, 100_000, 25, 3).unwrap();
+    assert_eq!(group.step(10), m::json(&core.run(10)));
+    assert_eq!(group.observe(), m::json(&core.observe()));
+    assert_eq!(group.opinions(), core.opinions());
+    assert_eq!(json(&group.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::BoundedConfidence::from_opinions(vec![0, 1], 5, 50, 0).is_ok());
+    assert!(w::BoundedConfidence::new(1, 0, 25, 3).is_err());
+
+    let mut crowd = w::ThresholdCascade::new(20, 0, 5, 3).unwrap();
+    let mut core = m::ThresholdCascade::new(20, 0, 5, 3).unwrap();
+    assert_eq!(crowd.step(3), m::json(&core.run(3)));
+    assert_eq!(crowd.observe(), m::json(&core.observe()));
+    assert_eq!(crowd.snapshot(), core.snapshot());
+    assert_eq!(crowd.thresholds(), core.thresholds());
+    assert_eq!(json(&crowd.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::ThresholdCascade::from_thresholds(vec![0]).is_ok());
+    assert!(w::ThresholdCascade::new(20, 6, 5, 3).is_err());
+}
+
+#[test]
+fn economic_model_wrappers_match_core() {
+    let mut market = w::DoubleAuction::new(10, 9, 50, true, 3).unwrap();
+    let mut core = m::DoubleAuction::new(10, 9, 50, true, 3).unwrap();
+    assert_eq!(market.step(100), m::json(&core.run(100)));
+    assert_eq!(market.observe(), m::json(&core.observe()));
+    assert_eq!(market.values(), core.values());
+    assert_eq!(market.costs(), core.costs());
+    assert_eq!(market.prices(), core.prices());
+    assert_eq!(json(&market.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::DoubleAuction::from_values(vec![5], vec![1], 10, false, 0).is_ok());
+    assert!(w::DoubleAuction::new(0, 9, 50, true, 3).is_err());
+
+    let mut ants = w::Herding::new(20, 10, 0.1, 0.5, 3).unwrap();
+    let mut core = m::Herding::new(20, 10, 0.1, 0.5, 3).unwrap();
+    assert_eq!(ants.step(100), m::json(&core.run(100)));
+    assert_eq!(ants.observe(), m::json(&core.observe()));
+    assert_eq!(json(&ants.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Herding::new(20, 21, 0.1, 0.5, 3).is_err());
+
+    let mut town = w::SpatialDilemma::new(8, 7, 70, 185, 3).unwrap();
+    let mut core = m::SpatialDilemma::new(8, 7, 70, 185, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::SpatialDilemma::from_strategies(3, 3, vec![0; 9], 185).is_ok());
+    assert!(w::SpatialDilemma::new(4096, 4096, 50, 185, 3).is_err());
+}

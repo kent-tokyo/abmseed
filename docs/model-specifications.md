@@ -305,6 +305,105 @@ $$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
 | --- | --- |
 | タカ・ハト（価値2、費用6）でタカの割合が理論値 $1/3$ の±0.02に落ち着く。支配戦略は集団を占める | `hawk_dove_settles_near_the_mixed_equilibrium` |
 
+## Sandpile 砂山モデル
+
+**前提**　$W \times H$ の開放境界の格子。安定な高さは0〜3。
+
+**更新**　系列20で無作為に選んだセルに1粒を加える。高さ4以上のセルは4粒を失い、上下左右に1粒ずつ渡す（端から出た分は失われる）。全セルが安定するまで繰り返す。結果は崩す順序によらない（アーベル性）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 2×2 の再帰状態は $\det\Delta = 192$ 個（全数） | `sandpile_recurrent_states_match_the_matrix_tree_count` |
+| 加える順序によらず同じ状態。盤上の砂 + 失われた砂が保存 | `sandpile_is_abelian_and_conserves_grains` |
+| 定常状態の平均雪崩サイズが $\frac1N\sum_{ij}(\Delta^{-1})_{ij}$（Dhar）と2%以内 | `sandpile_mean_avalanche_matches_dhar` |
+
+## Epidemic 感染症モデル（SIR / SIRS）
+
+**前提**　$W \times H$（各3以上）のトーラス格子、ムーア近傍。状態は未感染0、感染1、回復2。
+
+**更新（同期）**　感染者が $k$ 人隣接する未感染者は確率 $1-(1-\beta)^k$ で感染する。感染者は確率 $\gamma$ で回復し、回復者は確率 $\xi$ で未感染に戻る（$\xi=0$ で SIR）。乱数は系列21、初期配置は系列121。
+
+| 性質 | 試験 |
+| --- | --- |
+| 3×3（全員が隣接）で $\gamma=1$ の最終規模分布が Reed–Frost の厳密分布の4標準誤差以内 | `epidemic_final_size_matches_reed_frost` |
+| 人数の保存、状態は S→I→R→S の順にだけ進む | `epidemic_counts_and_waning_are_consistent` |
+
+## PreferentialAttachment 優先的選択
+
+**前提**　$m+1$ 個の完全グラフから始め、目標の頂点数まで増やす。
+
+**更新**　1ステップで頂点を1つ加え、次数に比例する確率で選んだ相異なる $m$ 個の頂点と結ぶ（系列22。重複は引き直す）。
+
+| 性質 | 試験 |
+| --- | --- |
+| $m=1$ の次数分布の期待値が厳密な漸化式の4標準誤差以内 | `preferential_attachment_degrees_follow_the_exact_recursion` |
+| 自己ループと多重辺がなく、次数の合計は辺数の2倍 | `preferential_attachment_builds_a_simple_graph` |
+
+## CulturalDissemination 文化の伝播（Axelrod）
+
+**前提**　開放境界の $W \times H$ 格子（2セル以上）、4近傍。各セルは $F$ 個の特徴を持ち、各特徴は $q$ 通り。
+
+**更新（逐次）**　1ステップはセル数と同じ回数の交流。無作為なセルが無作為な隣を選び、一致する特徴の割合に等しい確率で、異なる特徴を1つ写す（系列23、123、223、323。初期値は423）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 2セルが同じ文化になる確率は $1-(1-1/q)^F$（4標準誤差以内） | `two_sites_agree_exactly_when_they_start_with_a_shared_trait` |
+| 交流できる境界がなくなると状態は変わらない | `culture_freezes_when_no_bond_is_active` |
+
+## BoundedConfidence 有界信頼の意見形成（Deffuant）
+
+**前提**　意見は $0$ から $10^6$ の整数（$10^6$ が1）。
+
+**更新（逐次）**　1ステップは $\lfloor N/2 \rfloor$ 組の出会い。差が閾値以下なら、双方が差の `rate` パーセント（0に向けて切り捨て）だけ歩み寄る（系列24、124。初期値は224）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 意見の合計が厳密に一定で、意見の幅は広がらない | `bounded_confidence_conserves_the_sum_and_never_widens` |
+| 閾値1なら初期平均で合意し、閾値0なら変化しない | `open_confidence_reaches_consensus_at_the_initial_mean` |
+
+## ThresholdCascade 閾値モデル（Granovetter）
+
+**前提**　各人の閾値は、参加に必要な他の参加者数。最初は誰も参加していない。乱数の閾値は系列25。
+
+**更新（同期）**　閾値が現在の参加者数以下の人が一斉に加わり、やめることはない。
+
+| 性質 | 試験 |
+| --- | --- |
+| 閾値0〜99の100人は全員参加し、閾値1の人を2にすると1人で止まる | `granovetter_one_changed_threshold_stops_the_riot` |
+| 5人の全 $6^5$ 通りで、最小不動点に到達する | `cascade_ends_at_the_least_fixed_point_for_every_small_society` |
+
+## DoubleAuction 連続ダブルオークション（Gode–Sunder）
+
+**前提**　買い手は価値 $v$ の1単位を求め、売り手は費用 $c$ の1単位を持つ。価値と費用は1から上限価格の整数（系列226）。
+
+**更新（逐次）**　1ステップで市場に残る1人（系列26）が呼び値（系列126）を出す。予算制約ありの場合、買値は $[1, v]$、売値は $[c, \text{上限}]$ の一様乱数。最良の反対呼び値と交差すれば、先に出ていた値段で成立して板を消す。
+
+| 性質 | 試験 |
+| --- | --- |
+| 最大余剰が全マッチングの列挙と一致し、実現余剰はそれを超えない | `auction_maximum_surplus_matches_exhaustive_matching` |
+| 予算制約があると平均効率が0.9超、ないと0.5未満 | `budget_constrained_zero_intelligence_traders_are_efficient` |
+
+## Herding 群集行動（Kirman）
+
+**前提**　$N$ 人が2つの意見のどちらかを持つ。
+
+**更新（逐次）**　1ステップで無作為な1人が、確率 $\varepsilon$ で意見を変え、そうでなければ他の1人に会い、意見が違えば確率 $\delta$ で合わせる（系列27、127、227）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 意見1の人数の分布が、出生死滅連鎖の厳密な分布の4標準誤差以内 | `herding_follows_the_exact_birth_death_chain` |
+
+## SpatialDilemma 空間囚人のジレンマ（Nowak–May）
+
+**前提**　$W \times H$（各3以上）のトーラス格子、ムーア近傍と自分。利得は協力どうし1、協力者を裏切ると $b$、ほかは0。$b$ は100倍の整数 `temptation` で与える。
+
+**更新（同期）**　全員の得点を計算し、近傍（自分を含む）で最高点の手をまねる。協力と裏切りの最高点が同じなら自分の手を保つ。初期配置は系列28。
+
+| 性質 | 試験 |
+| --- | --- |
+| 浮動小数点で書いた素朴な実装と毎ステップ一致 | `dilemma_matches_the_reference_update` |
+| $1.8<b<2$ で協力者の割合が $12\ln 2-8 \approx 0.318$ の±0.03 | `dilemma_cooperation_settles_near_the_nowak_may_value` |
+
 ## 形式証明
 
 Exchange の総資産保存と非負性、Schelling の整数判定と有理数の定義の同値性・人口保存・移動先の一意性、Market の在庫保存は Lean 4 で証明した（`sorry` なし、標準公理のみ）。定理と Rust 実装・試験の対応、モデル化の方針、証明していない範囲は [formal/README.md](../formal/README.md) にまとめた。
