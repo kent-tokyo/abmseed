@@ -15,6 +15,7 @@ const MAX_ANNUAL_RATE_BPS: u64 = 100_000;
 
 /// One region, such as a city centre or a suburb.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RegionConfig {
     pub name: String,
     /// Value of a typical unit at the start.
@@ -36,6 +37,7 @@ pub struct RegionConfig {
 
 /// Model parameters. [`Default`] gives a three-region illustration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HousingConfig {
     pub regions: Vec<RegionConfig>,
     pub market: MarketConfig,

@@ -19,6 +19,7 @@ use crate::{Price, SearchMarket};
 /// One change of a [`Path`]: from tick `at`, move to `value`, linearly over
 /// `ramp` ticks (0 for an immediate step).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PathChange {
     pub at: u64,
     pub value: u64,
@@ -30,6 +31,7 @@ pub struct PathChange {
 /// ramps. Integers keep scenarios exact across platforms; use the unit that
 /// suits the parameter (ppm per tick for rates, basis points for shares).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Path {
     pub initial: u64,
     #[serde(default)]
@@ -96,6 +98,7 @@ impl Path {
 
 /// A named set of parameter paths.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Scenario {
     pub name: String,
     pub paths: BTreeMap<String, Path>,
