@@ -1,6 +1,6 @@
 # Lean による形式証明
 
-[数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
+[数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則・融資、乱数の範囲変換、交通、格子の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
 
 ```sh
 # elan をインストール済みなら
@@ -25,8 +25,33 @@ formal/check-axioms.sh
 | 10–11 | 値下げで ask は増えず留保価格を下回らない、参照価格を一度に飛び越えない | `Price.markdown_bounds`、`markdown_stops_at_reference` | `markdown`（`engine.rs`） | `properties.rs` |
 | 12 | 買い手の価格改定は下がらず上限を超えない | `Price.raise_bounds` | `SearchMarket::raise_buyers` | `properties.rs` |
 | 13–14 | Voter の1の個数は期待値が保存され、全員一致は吸収状態 | `Voter.ones_martingale`、`consensus_absorbing` | `Voter::step`（`voter.rs`） | `analytic_models.rs` |
+| 15 | 乱数の範囲変換に偏りがない: どの結果 $v <$ bound にも、受理される 32 ビット値がちょうど $\lfloor 2^{32}/\text{bound} \rfloor$ 個対応する | `Sample.accept_iff`、`Sample.uniform`、`Sample.uniform_window`、`Sample.result_lt` | `RandomStream::sample`（`abmseed-core`） | `lean_vectors.rs` |
+| 16 | 定額返済額は最初の利息以上で、割引率の分母は 0 にならない | `Finance.discount_lt_one`、`interest_le_annuity` | `annuity_payment`（`finance.rs`） | `lean_vectors.rs`、`finance_properties.rs` |
+| 17 | 返済で残高は元本ぶんだけ減り、`due()` は `pay()` の支払額と一致し、期間末に完済する | `Finance.Loan.pay_balance`、`due_eq_paid`、`covers_pay`、`repaid_after_term` | `Loan`（`finance.rs`） | 同上 |
+| 18 | 借入額は所得で返せる上限と、価格に対する LTV 上限を超えない | `Finance.loan_within_limits` | `CreditPolicy::finance` | 同上 |
+| 19 | 交通: 速度は車間と最高速度以下で、空きセル数は保存し、追い越しも衝突もない | `Traffic.speed_le_gap`、`speed_le_max`、`total_gap`、`positions_follow` | `Traffic::step`（`traffic.rs`） | `lean_vectors.rs`（models）、`traffic_foraging.rs` |
+| 20 | 境界処理の結果は格子の中 | `Lattice.resolve_range` | `BoundaryCondition::resolve` | `lean_vectors.rs`（core） |
+| 21 | トーラスの8近傍は範囲内で、自分を含めず相異なり、対称 | `Lattice.neighbors_range`、`neighbors_nodup`、`neighbors_symm` | `Grid::neighbors` | 同上 |
+| 22 | ラングトンのアリの1手は戻せる（可逆） | `Lattice.unstep_step` | `LangtonsAnt::step` | `lean_vectors.rs`（models） |
 
 補助として `Exchange.recipient_lt`・`recipient_ne`（受取人 $k + [k \ge i]$ が範囲内で自分以外）、`Schelling.swap_target`（移動した個体の値が移動先に入る）も証明している。
+
+## Lean の定義と Rust の照合
+
+`Vectors.lean` は、定理の対象と同じ Lean の定義を実行し、入力と出力の組（テストベクトル）を書き出す。各クレートの `tests/lean_vectors.rs` が Rust の結果と照合する。
+
+```sh
+formal/check-vectors.sh          # コミット済みのベクトルが Lean の定義と一致するか
+formal/check-vectors.sh --write  # 定義を変えたら再生成する
+```
+
+| ベクトル | 照合する対象 |
+| --- | --- |
+| `abmseed-core/tests/lean_vectors.txt` | `sample`（SplitMix64 を含む）、境界処理、8近傍 |
+| `abmseed-market/tests/lean_vectors.txt` | 掲示価格・交渉価格、値下げ、買い手の価格改定、返済予定、借入上限 |
+| `abmseed-models/tests/lean_vectors.txt` | 交通モデルとラングトンのアリの軌跡 |
+
+照合は固定した入力に対するもので、全入力の一致を証明するものではない。
 
 ## モデル化の方針
 
@@ -37,9 +62,10 @@ formal/check-axioms.sh
 
 ## 証明していない範囲
 
-Lean の証明はモデルの数学的仕様に対するもので、Rust 実装が Lean の定義どおりに動くことは自動的には保証しない。その対応は上の表の試験（参照実装との照合と全数検査）で確かめている。次は証明の対象外である。
+Lean の証明はモデルの数学的仕様に対するもので、Rust 実装が Lean の定義どおりに動くことは自動的には保証しない。その対応は上の表の試験（Lean のベクトルとの照合、参照実装との照合、全数検査）で確かめている。次は証明の対象外である。
 
-- 乱数関数 `draw`・`sample` の一様性と偏りのなさ
+- SplitMix64 の出力の一様性（定理 15 は入力の32ビット値が一様な場合の話）
+- 融資の `u64`・`u128` のあふれ（実装はエラーを返す）
 - トーラス上の近隣数の計算（3×3 全配置の試験で確認）
 - イベントキューの取り出し順序（参照キューとの照合で確認）
 - Flock・Crowd・Random Walk・Ising・Percolation の性質
@@ -56,7 +82,10 @@ formal/check-tla.sh
 | --- | --- | --- |
 | `Release.tla` | `release.yml`・`pypi.yml` の途中失敗とやり直し | `SHA256SUMS` が添付物と一致する、PyPI のファイルは添付物と同じ、やり直せば全レジストリへの公開が終わる |
 | `EventQueue.tla` | `Schedule` と離散イベント版 `Market` | 過去のイベントが残らない、参加中の買い手の予約は1件、在庫保存、同時刻は入荷が先、`run_until` が境界まで処理しきる |
+| `Ledger.tla` | 住宅市場（`HousingMarket`）と `SearchMarket` の台帳 | 住戸は「所有・未建設・保留・売出中」のどれか1つにある、市場の出品と売り手の記録が一致する、全件を見る掲示価格の買い手は成立可能な出品を逃さない |
 
 `Release_old_checksums` と `Release_old_retry` は修正前の手順で、TLC が反例を出すことを CI で確かめる。反例は「やり直しで再ビルドした成果物と古い `SHA256SUMS` が混ざる」「PyPI が一部だけ公開された状態を公開済みとみなす」の2つ。
+
+`Ledger_keep_sold`（売れた出品を市場に残す）と `Ledger_drop_expired`（期限切れの住戸を持ち主に戻さない）は、わざと壊した手順で TLC が反例を出すことを確かめる。
 
 モデルはワークフローや Rust コードから自動生成したものではないので、対象を変えたら仕様も直す。`EventQueue` の Rust 側は `market_exhaustive.rs` が同じ操作の列を全列挙して照合する。
