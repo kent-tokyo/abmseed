@@ -422,3 +422,102 @@ impl EvolutionaryGame {
         self.0.snapshot().to_vec()
     }
 }
+
+/// The abelian sandpile with open boundaries.
+#[wasm_bindgen]
+pub struct Sandpile(m::Sandpile);
+stepping!(Sandpile);
+#[wasm_bindgen]
+impl Sandpile {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u32, height: u32, seed: u64) -> Result<Sandpile, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::Sandpile::new(width, height, seed)?))
+    }
+    pub fn from_heights(
+        width: u32,
+        height: u32,
+        heights: Vec<u8>,
+        seed: u64,
+    ) -> Result<Sandpile, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::Sandpile::from_heights(
+            width, height, heights, seed,
+        )?))
+    }
+    /// Drop one grain on `cell` and topple until stable.
+    pub fn add_grain(&mut self, cell: u32) -> Result<(), String> {
+        Ok(self.0.add_grain(cell)?)
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot()
+    }
+}
+
+/// Stochastic SIR / SIRS epidemic on a periodic grid.
+#[wasm_bindgen]
+pub struct Epidemic(m::Epidemic);
+stepping!(Epidemic);
+#[wasm_bindgen]
+impl Epidemic {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        initial: u32,
+        infection: f64,
+        recovery: f64,
+        waning: f64,
+        seed: u64,
+    ) -> Result<Epidemic, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::Epidemic::new(
+            width, height, initial, infection, recovery, waning, seed,
+        )?))
+    }
+    pub fn from_states(
+        width: u32,
+        height: u32,
+        states: Vec<u8>,
+        infection: f64,
+        recovery: f64,
+        waning: f64,
+        seed: u64,
+    ) -> Result<Epidemic, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::Epidemic::from_states(
+            width, height, states, infection, recovery, waning, seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+/// Network growth by preferential attachment.
+#[wasm_bindgen]
+pub struct PreferentialAttachment(m::PreferentialAttachment);
+stepping!(PreferentialAttachment);
+#[wasm_bindgen]
+impl PreferentialAttachment {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        nodes: u32,
+        edges_per_node: u32,
+        seed: u64,
+    ) -> Result<PreferentialAttachment, String> {
+        crate::fits(u64::from(nodes) * u64::from(edges_per_node))?;
+        Ok(Self(m::PreferentialAttachment::new(
+            nodes,
+            edges_per_node,
+            seed,
+        )?))
+    }
+    pub fn degrees(&self) -> Vec<u32> {
+        self.0.degrees().to_vec()
+    }
+    /// Flat list of edge endpoints, two per edge.
+    pub fn edges(&self) -> Vec<u32> {
+        self.0.edges().to_vec()
+    }
+}

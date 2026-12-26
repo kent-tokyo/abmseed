@@ -33,7 +33,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
 <script type="module">
-import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame} from "../abmseed.js";
+import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment} from "../abmseed.js";
 await init();
 
 const $ = (id) => document.getElementById(id);
@@ -299,6 +299,70 @@ Object.assign(MODELS, {
       chart([[this.history, "#0c5e61"]]);
     },
     stats: (s) => `戦略Aの割合 ${(100 * s.share).toFixed(1)}%、平均利得 ${s.mean_payoff.toFixed(3)}`,
+  },
+});
+
+Object.assign(MODELS, {
+  sandpile: {
+    title: "砂山（自己組織化臨界）",
+    description: "1粒ずつ砂を落とし、4粒たまったマスは上下左右へ1粒ずつ崩れます。端から落ちた砂は消えます。やがて小さな崩れから全体に及ぶ雪崩まで、あらゆる大きさが現れます。",
+    params: [range("speed", "速さ（1コマの砂粒数）", 1, 500, 100)],
+    create: () => new Sandpile(80, 80, 12n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(80, 80, (i) => [blank, [200, 170, 40], orange, teal][cells[i]]);
+    },
+    stats: (s) => `盤上の砂 ${s.grains}、直近の雪崩 ${s.avalanche} 回の崩れ`,
+  },
+  epidemic: {
+    title: "感染症（SIR / SIRS）",
+    description: "橙は感染中、緑は回復して免疫を持つ人です。免疫が切れる確率を0より大きくすると、流行が波のように戻ります。",
+    params: [
+      range("infection", "隣の感染者1人からうつる確率", 0, 100, 18, 1, "%"),
+      range("recovery", "回復する確率", 0, 100, 20, 1, "%"),
+      range("waning", "免疫が切れる確率", 0, 20, 2, 0.5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 10, 1),
+    ],
+    create: (p) => new Epidemic(96, 96, 8, p.infection / 100, p.recovery / 100, p.waning / 100, 8n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(96, 96, (i) => [blank, orange, teal][cells[i]]);
+    },
+    stats: (s) => `未感染 ${s.susceptible}、感染中 ${s.infected}、回復 ${s.recovered}`,
+  },
+  attachment: {
+    title: "優先的選択ネットワーク",
+    description: "新しい点は、つながりの多い点ほど選びやすい確率で既存の点に結ばれます。少数の点にリンクが集中します。点が大きいほど次数が高いことを表します。",
+    params: [
+      range("m", "新しい点が張るリンク数", 1, 4, 1),
+      range("speed", "速さ（1コマで増える点の数）", 1, 10, 1),
+    ],
+    create: (p) => new PreferentialAttachment(300, p.m, 21n),
+    draw(model) {
+      const degrees = model.degrees(), edges = model.edges();
+      // Node i sits on a sunflower spiral, so older nodes are near the middle.
+      const at = (i) => {
+        const r = 13 * Math.sqrt(i + 0.5), a = i * 2.39996;
+        return [240 + r * Math.cos(a), 240 + r * Math.sin(a)];
+      };
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      context.strokeStyle = "rgba(12,94,97,0.25)";
+      context.lineWidth = 1;
+      context.beginPath();
+      for (let i = 0; i < edges.length; i += 2) {
+        context.moveTo(...at(edges[i]));
+        context.lineTo(...at(edges[i + 1]));
+      }
+      context.stroke();
+      context.fillStyle = "#143435";
+      degrees.forEach((d, i) => {
+        context.beginPath();
+        context.arc(...at(i), 1.5 + Math.sqrt(d), 0, 2 * Math.PI);
+        context.fill();
+      });
+    },
+    stats: (s) => `点 ${s.nodes}、リンク ${s.edges}、最大次数 ${s.max_degree}（平均 ${s.mean_degree.toFixed(2)}）`,
   },
 });
 

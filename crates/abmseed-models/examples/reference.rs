@@ -38,7 +38,11 @@ fn analytic() -> serde_json::Value {
         Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
         RandomWalk, Traffic, UnboundedAnt, Voter,
     };
+    use abmseed_models::{Epidemic, PreferentialAttachment, Sandpile};
     use abmseed_models::{EvolutionaryGame, MinorityGame, Sugarscape};
+    let mut pile = Sandpile::new(7, 5, 17).unwrap();
+    let mut epidemic = Epidemic::new(12, 9, 4, 0.2, 0.3, 0.1, 17).unwrap();
+    let mut network = PreferentialAttachment::new(80, 3, 17).unwrap();
     let mut walk = RandomWalk::new(50, 2, 17).unwrap();
     let mut voter = Voter::new(8, 8, 40, 17).unwrap();
     let mut ising = Ising::new(8, 8, 2.269, 0.1, 17).unwrap();
@@ -54,6 +58,9 @@ fn analytic() -> serde_json::Value {
     let mut minority = MinorityGame::new(31, 3, 2, 17).unwrap();
     let mut evolution = EvolutionaryGame::new(200, 100, [-2, 2, 0, 1], 0.01, 17).unwrap();
     json!({
+        "sandpile":{"stats":pile.run(300),"snapshot":pile.snapshot()},
+        "epidemic":{"stats":epidemic.run(30),"snapshot":epidemic.snapshot()},
+        "attachment":{"stats":network.run(60),"degrees":network.degrees(),"edges":network.edges()},
         "sugarscape":{"stats":town.run(50),"sugar":town.sugar(),
             "agents":town.agents().iter().map(|a| (a.cell, a.wealth)).collect::<Vec<_>>()},
         "minority":{"stats":minority.run(80),"wins":minority.wins()},
