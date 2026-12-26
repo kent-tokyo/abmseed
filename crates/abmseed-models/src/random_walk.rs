@@ -33,11 +33,18 @@ impl RandomWalk {
         if walkers == 0 || walkers > crate::MAX_CELLS {
             return Err("walkers must be between 1 and 67108864");
         }
-        // `vec![0; n]` leaves the pages unmapped until the first step, where
-        // threads that fault them in at once are slower than one thread. The
-        // opaque zero keeps this a real write, so they are mapped here.
-        let mut positions = Vec::new();
-        positions.resize((walkers * dimensions) as usize, std::hint::black_box(0));
+        let len = (walkers * dimensions) as usize;
+        // `vec![0; n]` leaves the pages unmapped until the first step. On Linux,
+        // threads that fault them in at once are slower than one thread, so the
+        // opaque zero forces a real write here. On Apple Silicon that write made
+        // construction and short runs slower, so other systems stay lazy.
+        let positions = if cfg!(target_os = "linux") {
+            let mut positions = Vec::new();
+            positions.resize(len, std::hint::black_box(0));
+            positions
+        } else {
+            vec![0; len]
+        };
         Ok(Self {
             dimensions,
             positions,
