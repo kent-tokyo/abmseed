@@ -372,6 +372,38 @@ $$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
 | 閾値0〜99の100人は全員参加し、閾値1の人を2にすると1人で止まる | `granovetter_one_changed_threshold_stops_the_riot` |
 | 5人の全 $6^5$ 通りで、最小不動点に到達する | `cascade_ends_at_the_least_fixed_point_for_every_small_society` |
 
+## DoubleAuction 連続ダブルオークション（Gode–Sunder）
+
+**前提**　買い手は価値 $v$ の1単位を求め、売り手は費用 $c$ の1単位を持つ。価値と費用は1から上限価格の整数（系列226）。
+
+**更新（逐次）**　1ステップで市場に残る1人（系列26）が呼び値（系列126）を出す。予算制約ありの場合、買値は $[1, v]$、売値は $[c, \text{上限}]$ の一様乱数。最良の反対呼び値と交差すれば、先に出ていた値段で成立して板を消す。
+
+| 性質 | 試験 |
+| --- | --- |
+| 最大余剰が全マッチングの列挙と一致し、実現余剰はそれを超えない | `auction_maximum_surplus_matches_exhaustive_matching` |
+| 予算制約があると平均効率が0.9超、ないと0.5未満 | `budget_constrained_zero_intelligence_traders_are_efficient` |
+
+## Herding 群集行動（Kirman）
+
+**前提**　$N$ 人が2つの意見のどちらかを持つ。
+
+**更新（逐次）**　1ステップで無作為な1人が、確率 $\varepsilon$ で意見を変え、そうでなければ他の1人に会い、意見が違えば確率 $\delta$ で合わせる（系列27、127、227）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 意見1の人数の分布が、出生死滅連鎖の厳密な分布の4標準誤差以内 | `herding_follows_the_exact_birth_death_chain` |
+
+## SpatialDilemma 空間囚人のジレンマ（Nowak–May）
+
+**前提**　$W \times H$（各3以上）のトーラス格子、ムーア近傍と自分。利得は協力どうし1、協力者を裏切ると $b$、ほかは0。$b$ は100倍の整数 `temptation` で与える。
+
+**更新（同期）**　全員の得点を計算し、近傍（自分を含む）で最高点の手をまねる。協力と裏切りの最高点が同じなら自分の手を保つ。初期配置は系列28。
+
+| 性質 | 試験 |
+| --- | --- |
+| 浮動小数点で書いた素朴な実装と毎ステップ一致 | `dilemma_matches_the_reference_update` |
+| $1.8<b<2$ で協力者の割合が $12\ln 2-8 \approx 0.318$ の±0.03 | `dilemma_cooperation_settles_near_the_nowak_may_value` |
+
 ## 形式証明
 
 Exchange の総資産保存と非負性、Schelling の整数判定と有理数の定義の同値性・人口保存・移動先の一意性、Market の在庫保存は Lean 4 で証明した（`sorry` なし、標準公理のみ）。定理と Rust 実装・試験の対応、モデル化の方針、証明していない範囲は [formal/README.md](../formal/README.md) にまとめた。
