@@ -624,3 +624,33 @@ fn social_model_wrappers_match_core() {
     assert!(w::ThresholdCascade::from_thresholds(vec![0]).is_ok());
     assert!(w::ThresholdCascade::new(20, 6, 5, 3).is_err());
 }
+
+#[test]
+fn economic_model_wrappers_match_core() {
+    let mut market = w::DoubleAuction::new(10, 9, 50, true, 3).unwrap();
+    let mut core = m::DoubleAuction::new(10, 9, 50, true, 3).unwrap();
+    assert_eq!(market.step(100), m::json(&core.run(100)));
+    assert_eq!(market.observe(), m::json(&core.observe()));
+    assert_eq!(market.values(), core.values());
+    assert_eq!(market.costs(), core.costs());
+    assert_eq!(market.prices(), core.prices());
+    assert_eq!(json(&market.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::DoubleAuction::from_values(vec![5], vec![1], 10, false, 0).is_ok());
+    assert!(w::DoubleAuction::new(0, 9, 50, true, 3).is_err());
+
+    let mut ants = w::Herding::new(20, 10, 0.1, 0.5, 3).unwrap();
+    let mut core = m::Herding::new(20, 10, 0.1, 0.5, 3).unwrap();
+    assert_eq!(ants.step(100), m::json(&core.run(100)));
+    assert_eq!(ants.observe(), m::json(&core.observe()));
+    assert_eq!(json(&ants.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Herding::new(20, 21, 0.1, 0.5, 3).is_err());
+
+    let mut town = w::SpatialDilemma::new(8, 7, 70, 185, 3).unwrap();
+    let mut core = m::SpatialDilemma::new(8, 7, 70, 185, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::SpatialDilemma::from_strategies(3, 3, vec![0; 9], 185).is_ok());
+    assert!(w::SpatialDilemma::new(4096, 4096, 50, 185, 3).is_err());
+}

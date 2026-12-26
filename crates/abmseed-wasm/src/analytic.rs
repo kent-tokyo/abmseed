@@ -614,3 +614,107 @@ impl ThresholdCascade {
         self.0.thresholds().to_vec()
     }
 }
+
+/// Continuous double auction with zero-intelligence traders.
+#[wasm_bindgen]
+pub struct DoubleAuction(m::DoubleAuction);
+stepping!(DoubleAuction);
+#[wasm_bindgen]
+impl DoubleAuction {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        buyers: u32,
+        sellers: u32,
+        max_price: u32,
+        budget: bool,
+        seed: u64,
+    ) -> Result<DoubleAuction, String> {
+        Ok(Self(m::DoubleAuction::new(
+            buyers, sellers, max_price, budget, seed,
+        )?))
+    }
+    pub fn from_values(
+        values: Vec<u32>,
+        costs: Vec<u32>,
+        max_price: u32,
+        budget: bool,
+        seed: u64,
+    ) -> Result<DoubleAuction, String> {
+        Ok(Self(m::DoubleAuction::from_values(
+            values, costs, max_price, budget, seed,
+        )?))
+    }
+    pub fn values(&self) -> Vec<u32> {
+        self.0.values().to_vec()
+    }
+    pub fn costs(&self) -> Vec<u32> {
+        self.0.costs().to_vec()
+    }
+    pub fn prices(&self) -> Vec<u32> {
+        self.0.prices().to_vec()
+    }
+}
+
+/// Kirman's ant model of herding.
+#[wasm_bindgen]
+pub struct Herding(m::Herding);
+stepping!(Herding);
+#[wasm_bindgen]
+impl Herding {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        agents: u32,
+        initial: u32,
+        spontaneous: f64,
+        imitation: f64,
+        seed: u64,
+    ) -> Result<Herding, String> {
+        crate::fits(agents.into())?;
+        Ok(Self(m::Herding::new(
+            agents,
+            initial,
+            spontaneous,
+            imitation,
+            seed,
+        )?))
+    }
+}
+
+/// The spatial prisoner's dilemma of Nowak and May.
+#[wasm_bindgen]
+pub struct SpatialDilemma(m::SpatialDilemma);
+stepping!(SpatialDilemma);
+#[wasm_bindgen]
+impl SpatialDilemma {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        cooperators: u8,
+        temptation: u32,
+        seed: u64,
+    ) -> Result<SpatialDilemma, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::SpatialDilemma::new(
+            width,
+            height,
+            cooperators,
+            temptation,
+            seed,
+        )?))
+    }
+    pub fn from_strategies(
+        width: u32,
+        height: u32,
+        strategies: Vec<u8>,
+        temptation: u32,
+    ) -> Result<SpatialDilemma, String> {
+        crate::fits_grid(width, height)?;
+        Ok(Self(m::SpatialDilemma::from_strategies(
+            width, height, strategies, temptation,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}

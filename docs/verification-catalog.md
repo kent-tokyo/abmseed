@@ -34,6 +34,9 @@
 | CulturalDissemination | ✓ | — | — | — | ✓ | ✓ |
 | BoundedConfidence | ✓ | — | — | — | ✓ | ✓ |
 | ThresholdCascade | ✓ | — | ✓ | — | ✓ | — |
+| DoubleAuction | ✓ | — | ✓ | — | ✓ | — |
+| Herding | ✓ | — | ✓ | — | ✓ | ✓ |
+| SpatialDilemma | ✓ | ✓ | — | — | ✓ | ✓ |
 
 — は未検証。下の各節に、検証した性質と試験・定理の対応、検証していない範囲を記す。
 
@@ -213,6 +216,38 @@
 | 最小不動点 | `social_models.rs::cascade_ends_at_the_least_fixed_point_for_every_small_society` |
 
 検証していない範囲: ネットワーク上の伝播（全員が全体を見る場合だけを扱う）。
+
+### DoubleAuction
+
+[仕様](model-specifications.md#doubleauction-連続ダブルオークションgodesunder)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 最大余剰 | `economic_models.rs::auction_maximum_surplus_matches_exhaustive_matching` |
+| 予算制約の効果 | `economic_models.rs::budget_constrained_zero_intelligence_traders_are_efficient` |
+
+検証していない範囲: 価格の時系列の性質。人間の実験との比較。
+
+### Herding
+
+[仕様](model-specifications.md#herding-群集行動kirman)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 厳密な分布 | `economic_models.rs::herding_follows_the_exact_birth_death_chain` |
+
+検証していない範囲: 大きな $N$ の定常分布の形。
+
+### SpatialDilemma
+
+[仕様](model-specifications.md#spatialdilemma-空間囚人のジレンマnowakmay)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 素朴な実装との一致 | `economic_models.rs::dilemma_matches_the_reference_update` |
+| 協力者の割合 | `economic_models.rs::dilemma_cooperation_settles_near_the_nowak_may_value` |
+
+検証していない範囲: 他の $b$ の範囲、非同期更新。
 
 ## 実験記録
 

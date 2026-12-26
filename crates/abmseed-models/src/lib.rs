@@ -12,6 +12,7 @@ pub const WASM_MAX_CELLS: u32 = 1 << 22;
 #[cfg(feature = "parallel")]
 pub(crate) const PARALLEL_MIN: usize = 65_536;
 
+mod auction;
 mod automaton;
 mod cascade;
 mod checkpoint;
@@ -19,12 +20,14 @@ mod comparison;
 mod confidence;
 mod crowd;
 mod culture;
+mod dilemma;
 mod economy;
 mod epidemic;
 mod evolution;
 mod experiment;
 mod flocking;
 mod foraging;
+mod herding;
 mod ising;
 mod langton;
 mod minority;
@@ -48,18 +51,21 @@ pub use abmseed::{
     pearson_correlation, quantiles, rank_grid, sample, sample_checked, sample_many, sweep,
     weighted_error_metrics,
 };
+pub use auction::{AuctionStats, DoubleAuction};
 pub use automaton::{CellStats, CellularAutomaton};
 pub use cascade::{CascadeStats, ThresholdCascade};
 pub use comparison::{Comparison, Pair, compare};
 pub use confidence::{BoundedConfidence, ConfidenceStats, OPINION_SCALE};
 pub use crowd::{Crowd, CrowdConfig, CrowdStats, Pedestrian, PedestrianState, Point};
 pub use culture::{CulturalDissemination, CultureStats};
+pub use dilemma::{DilemmaStats, SpatialDilemma};
 pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
 pub use epidemic::{Epidemic, EpidemicStats};
 pub use evolution::{EvolutionStats, EvolutionaryGame};
 pub use experiment::{Divergence, ExperimentEnvelope, ExperimentRecord, Replay};
 pub use flocking::{Boid, Flock, FlockCheckpoint, FlockConfig, FlockStats, FlockWeights};
 pub use foraging::{AntForaging, FoodSource, Forager, ForagingStats};
+pub use herding::{Herding, HerdingStats};
 pub use ising::{Ising, IsingStats, heat_bath_up, unit_interval};
 pub use langton::{Ant, AntStats, LangtonsAnt};
 pub use minority::{MinorityGame, MinorityStats};

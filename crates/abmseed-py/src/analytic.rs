@@ -357,6 +357,53 @@ fn thresholds(&self) -> Vec<u32> {
     self.0.thresholds().to_vec()
 }});
 
+/// Continuous double auction with zero-intelligence traders.
+#[pyclass(module = "abmseed")]
+pub(super) struct DoubleAuction(m::DoubleAuction);
+stepping!(DoubleAuction {
+#[new]
+fn new(buyers: u32, sellers: u32, max_price: u32, budget: bool, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::DoubleAuction::new(buyers, sellers, max_price, budget, seed))?))
+}
+#[staticmethod]
+fn from_values(values: Vec<u32>, costs: Vec<u32>, max_price: u32, budget: bool, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::DoubleAuction::from_values(values, costs, max_price, budget, seed))?))
+}
+fn values(&self) -> Vec<u32> {
+    self.0.values().to_vec()
+}
+fn costs(&self) -> Vec<u32> {
+    self.0.costs().to_vec()
+}
+fn prices(&self) -> Vec<u32> {
+    self.0.prices().to_vec()
+}});
+
+/// Kirman's ant model of herding.
+#[pyclass(module = "abmseed")]
+pub(super) struct Herding(m::Herding);
+stepping!(Herding {
+#[new]
+fn new(agents: u32, initial: u32, spontaneous: f64, imitation: f64, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::Herding::new(agents, initial, spontaneous, imitation, seed))?))
+}});
+
+/// The spatial prisoner's dilemma of Nowak and May.
+#[pyclass(module = "abmseed")]
+pub(super) struct SpatialDilemma(m::SpatialDilemma);
+stepping!(SpatialDilemma {
+#[new]
+fn new(width: u32, height: u32, cooperators: u8, temptation: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::SpatialDilemma::new(width, height, cooperators, temptation, seed))?))
+}
+#[staticmethod]
+fn from_strategies(width: u32, height: u32, strategies: Vec<u8>, temptation: u32) -> PyResult<Self> {
+    Ok(Self(value(m::SpatialDilemma::from_strategies(width, height, strategies, temptation))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
@@ -376,5 +423,8 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<CulturalDissemination>()?;
     module.add_class::<BoundedConfidence>()?;
     module.add_class::<ThresholdCascade>()?;
+    module.add_class::<DoubleAuction>()?;
+    module.add_class::<Herding>()?;
+    module.add_class::<SpatialDilemma>()?;
     Ok(())
 }

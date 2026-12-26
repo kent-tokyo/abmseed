@@ -33,7 +33,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
 <script type="module">
-import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment, CulturalDissemination, BoundedConfidence, ThresholdCascade} from "../abmseed.js";
+import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment, CulturalDissemination, BoundedConfidence, ThresholdCascade, DoubleAuction, Herding, SpatialDilemma} from "../abmseed.js";
 await init();
 
 const $ = (id) => document.getElementById(id);
@@ -439,6 +439,76 @@ Object.assign(MODELS, {
   },
 });
 
+Object.assign(MODELS, {
+  auction: {
+    title: "ダブルオークション（ゼロ知能）",
+    description: "買い手と売り手が無作為な値段を言い合い、条件が合えば取引します。線は右下がりが需要、右上がりが供給、点が成立した価格です。損をしない制約があるだけで、ほとんどの利益が実現します。",
+    params: [
+      range("traders", "買い手と売り手の数（各）", 10, 200, 50, 10),
+      {type: "select", id: "budget", label: "損をする値段", value: "no", options: [["no", "言わない（予算制約あり）"], ["yes", "言うこともある（制約なし）"]]},
+      range("speed", "速さ（1コマの呼び値の数）", 1, 100, 5),
+    ],
+    create: (p) => new DoubleAuction(p.traders, p.traders, 200, p.budget === "no", 18n),
+    draw(model) {
+      const values = [...model.values()].sort((a, b) => b - a);
+      const costs = [...model.costs()].sort((a, b) => a - b);
+      const x = (i) => (i * 480) / values.length, y = (price) => 470 - price * 2.3;
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      for (const [curve, color] of [[values, "#0c5e61"], [costs, "#ef834a"]]) {
+        context.strokeStyle = color;
+        context.lineWidth = 2;
+        context.beginPath();
+        curve.forEach((price, i) => {
+          context.lineTo(x(i), y(price));
+          context.lineTo(x(i + 1), y(price));
+        });
+        context.stroke();
+      }
+      context.fillStyle = "#143435";
+      model.prices().forEach((price, i) => context.fillRect(x(i + 0.5) - 3, y(price) - 3, 6, 6));
+    },
+    stats: (s) => `取引 ${s.trades} 件、効率 ${(100 * s.efficiency).toFixed(1)}%`,
+  },
+  herding: {
+    title: "群集行動（Kirman のアリ）",
+    description: "各投資家はまれに自分で考えを変え、多くは出会った相手のまねをします。線は強気の人の割合です。まねが強いと、どちらか一方に長く偏っては急に入れ替わります。",
+    params: [
+      range("spontaneous", "自分で考えを変える確率（0.1%単位）", 0, 100, 2),
+      range("imitation", "相手をまねる確率", 0, 100, 90, 5, "%"),
+      range("speed", "速さ（1コマの判断の数）", 100, 2000, 500, 100),
+    ],
+    create(p) {
+      this.history = [];
+      return new Herding(100, 50, p.spontaneous / 1000, p.imitation / 100, 19n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).share);
+      if (this.history.length > 240) this.history.shift();
+    },
+    sample: 100,
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `強気の人の割合 ${(100 * s.share).toFixed(0)}%、考えを変えた回数 ${s.switches}`,
+  },
+  dilemma: {
+    title: "空間囚人のジレンマ",
+    description: "全員が周りの8人と自分を相手にゲームをし、近所で一番もうけた人の手をまねます。緑が協力、橙が裏切りです。裏切りの利益が1.8〜2倍の範囲では、模様が変わり続けます。",
+    params: [
+      range("temptation", "裏切りの利益（協力の利益に対する%）", 100, 300, 190, 5, "%"),
+      range("cooperators", "最初に協力する人", 0, 100, 90, 5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create: (p) => new SpatialDilemma(96, 96, p.cooperators, p.temptation, 20n),
+    draw(model) {
+      const cells = model.snapshot();
+      grid(96, 96, (i) => [teal, orange][cells[i]]);
+    },
+    stats: (s) => `協力者の割合 ${(100 * s.share).toFixed(1)}%、手を変えた人 ${s.changed}`,
+  },
+});
+
 let current, model, running = false;
 const values = () => Object.fromEntries(current.params.map((p) => {
   const element = $(`p-${p.id}`);
@@ -471,8 +541,9 @@ function reset() {
 function advance(steps) {
   if (!model) return;
   if (current.record) {
-    for (let i = 0; i < steps; i++) {
-      model.step(1);
+    const every = Math.min(current.sample ?? 1, steps);
+    for (let done = 0; done < steps; done += every) {
+      model.step(Math.min(every, steps - done));
       current.record(model);
     }
   } else {

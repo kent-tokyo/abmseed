@@ -385,6 +385,18 @@ assert cascade.step(10) == analytic["cascade"]["stats"]
 assert list(cascade.snapshot()) == analytic["cascade"]["snapshot"]
 assert cascade.thresholds() == analytic["cascade"]["thresholds"]
 assert a.ThresholdCascade.from_thresholds(list(range(100))).step(100)["active"] == 100
+auction = a.DoubleAuction(30, 25, 100, True, 17)
+assert auction.step(500) == analytic["auction"]["stats"]
+assert auction.values() == analytic["auction"]["values"]
+assert auction.costs() == analytic["auction"]["costs"]
+assert auction.prices() == analytic["auction"]["prices"]
+assert a.DoubleAuction.from_values([10], [1], 10, True, 1).step(1000)["max_surplus"] == 9
+herd = a.Herding(50, 25, 0.02, 0.8, 17)
+assert herd.step(1000) == analytic["herding"]["stats"]
+dilemma = a.SpatialDilemma(20, 16, 60, 185, 17)
+assert dilemma.step(30) == analytic["dilemma"]["stats"]
+assert list(dilemma.snapshot()) == analytic["dilemma"]["snapshot"]
+assert a.SpatialDilemma.from_strategies(3, 3, [0] * 9, 185).step(1)["cooperators"] == 9
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()
