@@ -1,0 +1,11 @@
+side=256,threads=4
+profile_parallel=false, prepare_propose_resolve_apply_us=[15719, 11872, 2032, 1946]
+profile_parallel=true, prepare_propose_resolve_apply_us=[20861, 13878, 3379, 2581]
+serial,raw_us=[31881, 31966, 30736, 30423, 30242]
+serial,median_us=30736
+parallel,raw_us=[40378, 39195, 37745, 39303, 45469]
+parallel,median_us=39303
+market_1M,raw_us=[151314, 139826, 141725, 145689, 141140]
+market_1M,median_us=141725
+batch_200,raw_us=[2189904, 1961820, 1826491, 2443904, 1960025]
+batch_200,median_us=1961820

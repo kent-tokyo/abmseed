@@ -1,0 +1,9 @@
+side=1024,threads=4
+profile_parallel=false, prepare_propose_resolve_apply_us=[261939, 442062, 56930, 47129]
+profile_parallel=true, prepare_propose_resolve_apply_us=[150645, 170979, 46016, 44249]
+serial,raw_us=[721684, 1102824, 1007674, 786109, 771738]
+serial,median_us=786109
+parallel,raw_us=[468835, 479669, 441336, 432809, 423850]
+parallel,median_us=441336
+market_1M,raw_us=[145221, 135126, 137381, 152515, 141412]
+market_1M,median_us=141412

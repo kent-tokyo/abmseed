@@ -6,7 +6,7 @@
 
 経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。
 
-macOS arm64でkrABMaga 0.6.2と同じ256×256の分居モデルを100ステップ実行したところ、直列の中央値はabmseed 23.3 ms、krABMaga 299.8 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
+4 vCPUのLinuxクラウドコンテナで256×256の分居モデルを100ステップ実行したところ、直列10回の中央値はabmseed 31.3 ms、krABMaga 0.6.2（独自の格子を使う版）487 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
 
 ## まず実験を動かす
 
@@ -48,7 +48,11 @@ wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています�
 | パッケージ | 主な機能 |
 | --- | --- |
 | abmseed | 自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約 |
-| abmseed-models | `Schelling`、`Exchange`、`Market`、`compare` |
+| abmseed-models | 組み込みモデル（`Schelling`、`Exchange`、`Market`、`Voter`、`Ising`、`Flock`、`Crowd` など）と `compare` |
+| abmseed-core | 決定的な乱数 |
+| abmseed-market | 汎用市場エンジン |
+| abmseed-calibration | 感度分析、ABC-SMC、較正 |
+| abmseed-housing | 住宅市場モデル |
 | abmseed-py | PyO3によるPython拡張 |
 | abmseed-wasm | ESモジュール、型定義、オプションのブラウザデモ |
 
@@ -144,11 +148,9 @@ node tests/wasm_smoke.mjs
 
 最後の2本はビルド済みのwheelとWasmをRustの実行結果と照合します。PythonとJavaScriptは利用例とテスト、生成された接続コードに使っています。モデル、実験、ブラウザの盤面描画はRustで実装しています。
 
-- [検証状況カタログ](docs/verification-catalog.md)：組み込みモデルごとの仕様、参照実装との照合、全数検査、[Lean による形式証明](formal/README.md)、Rust・Python・Wasm の照合、理論値との比較と実験記録、検証していない範囲
-- [競合比較と次の12週間の実装計画](docs/competitive-roadmap.md)
-- [計測条件・検証結果](docs/measurements.md)
-- [大規模モデル（8192 × 8192 まで）の並列実行とメモリ使用量](docs/scale.md)
-- [開発計画](docs/abm-plan.md) にあるAPIの例は設計案です。現在使える呼び出しはこのREADMEを参照してください。
+- [ドキュメント索引](docs/README.md): ガイド、モデル仕様、解析モジュールの一覧
+- [ベンチマークと他ライブラリとの比較](docs/measurements.md)
+- [検証状況カタログ](docs/verification-catalog.md): 組み込みモデルごとの仕様、参照実装との照合、全数検査、[Leanの証明](formal/README.md)、Rust・Python・Wasmの一致、理論値との比較と、検証していない範囲
 
 ## 連続空間の群れモデル（試作）
 
