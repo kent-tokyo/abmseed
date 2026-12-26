@@ -3,9 +3,9 @@
 use abmseed_calibration::{
     CalibrationOptions, Normalization, ParameterSpace, TargetSet, calibrate,
 };
-use abmseed_housing::calibration::{Periods, configure, default_space, series, simulate};
+use abmseed_housing::calibration::{Periods, configure, default_space, mlit, series, simulate};
 use abmseed_housing::{HousingConfig, HousingMarket};
-use abmseed_market::scenario::Scenario;
+use abmseed_market::scenario::{Path, Scenario};
 
 fn small() -> HousingConfig {
     let mut config = HousingConfig::default();
@@ -117,4 +117,69 @@ fn series_follow_the_observations() {
         simulate(&config, &Scenario::new("flat"), &[5], periods).unwrap(),
         s
     );
+}
+
+#[test]
+fn mlit_rejects_bad_settings_and_skips_unusable_rows() {
+    let header = "種類,市区町村名,取引価格（総額）,面積（㎡）,取引時期\n";
+    let huge = "9".repeat(400);
+    let csv = format!(
+        "{header}中古,a,7000,70,2024年第1四半期\n\
+         中古,a,0,70,2024年第1四半期\n\
+         中古,a,{huge},70,2024年第1四半期\n\
+         中古,a,7000,{huge},2024年第1四半期\n\
+         中古,a,7000,70,4294967295年第4四半期\n"
+    );
+    let import = |area: f64, start: (u32, u32)| {
+        mlit::price_index_targets(
+            &csv,
+            &mlit::DEFAULT_COLUMNS,
+            "中古",
+            |m| Some(m.to_string()),
+            area,
+            start,
+        )
+    };
+    for area in [0.0, -70.0, f64::NAN, f64::INFINITY] {
+        assert!(import(area, (2024, 1)).is_err(), "area {area}");
+    }
+    for quarter in [0, 5] {
+        assert!(import(70.0, (2024, quarter)).is_err(), "quarter {quarter}");
+    }
+    assert!(import(f64::MAX, (2024, 1)).is_err(), "overflowing product");
+    let (set, report) = import(70.0, (2024, 1)).unwrap();
+    assert_eq!((report.rows, report.used, report.unparsed), (5, 2, 3));
+    assert!(
+        set.series["a.price_index"]
+            .points
+            .values()
+            .all(|v| v.is_finite() && *v > 0.0)
+    );
+}
+
+#[test]
+fn unknown_scenario_keys_and_config_fields_are_errors() {
+    let scenario = Scenario::new("typo").with("annual_rate_bp", Path::constant(250));
+    let error = HousingMarket::new(HousingConfig::default(), scenario, 1)
+        .err()
+        .unwrap();
+    assert!(error.contains("annual_rate_bps"), "{error}");
+
+    let json = serde_json::to_value(HousingConfig::default()).unwrap();
+    assert!(serde_json::from_value::<HousingConfig>(json.clone()).is_ok());
+    for pointer in ["", "/regions/0", "/market", "/market/price_rule", "/income"] {
+        let mut bad = json.clone();
+        bad.pointer_mut(pointer).unwrap()["typo_bps"] = 1.into();
+        assert!(
+            serde_json::from_value::<HousingConfig>(bad).is_err(),
+            "{pointer}"
+        );
+    }
+    for text in [
+        r#"{"name":"a","paths":{},"extra":1}"#,
+        r#"{"name":"a","paths":{"demand_bps":{"initial":1,"chnages":[]}}}"#,
+        r#"{"name":"a","paths":{"demand_bps":{"initial":1,"changes":[{"at":1,"value":2,"rmap":3}]}}}"#,
+    ] {
+        assert!(serde_json::from_str::<Scenario>(text).is_err(), "{text}");
+    }
 }

@@ -132,6 +132,13 @@ impl HousingMarket {
     pub fn new(config: HousingConfig, scenario: Scenario, seed: u64) -> Result<Self, &'static str> {
         config.validate()?;
         scenario.validate()?;
+        if scenario
+            .paths
+            .keys()
+            .any(|key| ![ANNUAL_RATE, DEMAND, INCOME].contains(&key.as_str()))
+        {
+            return Err("unknown scenario key: use annual_rate_bps, demand_bps or income_bps");
+        }
         let mut model = Self {
             regions: Vec::new(),
             owners: BTreeMap::new(),

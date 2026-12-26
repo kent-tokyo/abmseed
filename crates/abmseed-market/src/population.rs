@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 /// Integer-valued distribution defined by an inverse CDF.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
 pub enum IntDistribution {
     Constant {
         value: u64,

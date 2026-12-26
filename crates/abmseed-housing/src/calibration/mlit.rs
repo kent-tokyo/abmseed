@@ -88,7 +88,9 @@ pub struct ImportReport {
 /// times `typical_area_m2`, so the series is the price of a typical
 /// unit like the model's index. `region_of` maps a municipality name to
 /// a model region (`None` drops the row). Period 0 is
-/// `start` = (year, quarter). The input must be UTF-8; convert
+/// `start` = (year, quarter), with the quarter in 1..=4. `typical_area_m2`
+/// must be a positive finite number. Rows whose price or area is not a
+/// positive finite number are counted as unparsed. The input must be UTF-8; convert
 /// Shift_JIS downloads first (for example with `iconv -f SHIFT_JIS`).
 pub fn price_index_targets(
     csv: &str,
@@ -98,6 +100,13 @@ pub fn price_index_targets(
     typical_area_m2: f64,
     start: (u32, u32),
 ) -> Result<(TargetSet, ImportReport), String> {
+    if !(typical_area_m2.is_finite() && typical_area_m2 > 0.0) {
+        return Err("typical_area_m2 must be a positive finite number".into());
+    }
+    if !(1..=4).contains(&start.1) {
+        return Err("start quarter must be 1, 2, 3 or 4".into());
+    }
+    let start_index = i64::from(start.0) * 4 + i64::from(start.1);
     let mut lines = csv.lines().filter(|l| !l.trim().is_empty());
     let header = fields(
         lines
@@ -137,15 +146,17 @@ pub fn price_index_targets(
             report.unparsed += 1;
             continue;
         };
-        let index = i64::from(year * 4 + q) - i64::from(start.0 * 4 + start.1);
-        if area <= 0.0 || index < 0 {
+        let index = i64::from(year) * 4 + i64::from(q) - start_index;
+        let unit_price = price / area;
+        // A digit string too long for f64 parses as infinity.
+        if !(area.is_finite() && unit_price.is_finite() && unit_price > 0.0) || index < 0 {
             report.unparsed += 1;
             continue;
         }
         groups
             .entry((region, index as u64))
             .or_default()
-            .push(price / area);
+            .push(unit_price);
         report.used += 1;
     }
     let mut set = TargetSet::default();
@@ -157,6 +168,12 @@ pub fn price_index_targets(
         } else {
             (unit_prices[n / 2 - 1] + unit_prices[n / 2]) / 2.0
         };
+        let value = median * typical_area_m2;
+        if !value.is_finite() {
+            return Err(format!(
+                "{region}.price_index is not finite in period {period}"
+            ));
+        }
         set.series
             .entry(format!("{region}.price_index"))
             .or_insert_with(|| TargetSeries {
@@ -165,7 +182,7 @@ pub fn price_index_targets(
                 points: BTreeMap::new(),
             })
             .points
-            .insert(period, median * typical_area_m2);
+            .insert(period, value);
     }
     Ok((set, report))
 }

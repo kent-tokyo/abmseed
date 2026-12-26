@@ -61,22 +61,35 @@ def configure(values: Mapping[str, float], base: Mapping | None = None) -> dict:
         names, [float(values[n]) for n in names], _dump(base)))
 
 
+def _integer(value: Any, label: str) -> int:
+    """``value`` as an int, without silently dropping a fraction."""
+    number = int(value)
+    if isinstance(value, str) or number != value:
+        raise ValueError(f"{label} must be an integer, got {value!r}")
+    return number
+
+
 def path(initial: int, *changes: Sequence[int]) -> dict:
     """An integer path: ``initial``, then ``(at, value)`` steps or ``(at, value, ramp)`` ramps."""
     out = []
     for change in changes:
+        if len(change) not in (2, 3):
+            raise ValueError("a change is (at, value) or (at, value, ramp)")
         at, value, *rest = change
-        out.append({"at": int(at), "value": int(value), "ramp": int(rest[0]) if rest else 0})
-    return {"initial": int(initial), "changes": out}
+        out.append({"at": _integer(at, "at"), "value": _integer(value, "value"),
+                    "ramp": _integer(rest[0], "ramp") if rest else 0})
+    return {"initial": _integer(initial, "initial"), "changes": out}
 
 
 def scenario(name: str = "scenario", **paths: int | Mapping) -> dict:
     """A scenario from keyword paths, e.g. ``annual_rate_bps=path(150, (24, 250))``.
 
-    An integer is a constant path. Keys the model does not read are ignored.
+    A number is a constant path and must be a whole number. :class:`HousingMarket`
+    and :func:`simulate` accept only :data:`ANNUAL_RATE`, :data:`DEMAND` and
+    :data:`INCOME` and raise ``ValueError`` for any other key.
     """
     return {"name": name,
-            "paths": {key: path(value) if isinstance(value, int) else dict(value)
+            "paths": {key: dict(value) if isinstance(value, Mapping) else path(value)
                       for key, value in paths.items()}}
 
 
