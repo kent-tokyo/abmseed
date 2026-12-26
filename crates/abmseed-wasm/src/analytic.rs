@@ -521,3 +521,96 @@ impl PreferentialAttachment {
         self.0.edges().to_vec()
     }
 }
+
+/// Axelrod's dissemination of culture.
+#[wasm_bindgen]
+pub struct CulturalDissemination(m::CulturalDissemination);
+stepping!(CulturalDissemination);
+#[wasm_bindgen]
+impl CulturalDissemination {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        features: u32,
+        traits: u32,
+        seed: u64,
+    ) -> Result<CulturalDissemination, String> {
+        crate::fits(u64::from(width) * u64::from(height) * u64::from(features))?;
+        Ok(Self(m::CulturalDissemination::new(
+            width, height, features, traits, seed,
+        )?))
+    }
+    pub fn from_traits(
+        width: u32,
+        height: u32,
+        features: u32,
+        values: Vec<u8>,
+        seed: u64,
+    ) -> Result<CulturalDissemination, String> {
+        crate::fits(u64::from(width) * u64::from(height) * u64::from(features))?;
+        Ok(Self(m::CulturalDissemination::from_traits(
+            width, height, features, values, seed,
+        )?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot().to_vec()
+    }
+}
+
+/// Bounded-confidence opinion dynamics. Opinions run from 0 to 1,000,000.
+#[wasm_bindgen]
+pub struct BoundedConfidence(m::BoundedConfidence);
+stepping!(BoundedConfidence);
+#[wasm_bindgen]
+impl BoundedConfidence {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        agents: u32,
+        threshold: u32,
+        rate: u8,
+        seed: u64,
+    ) -> Result<BoundedConfidence, String> {
+        crate::fits(agents.into())?;
+        Ok(Self(m::BoundedConfidence::new(
+            agents, threshold, rate, seed,
+        )?))
+    }
+    pub fn from_opinions(
+        opinions: Vec<u32>,
+        threshold: u32,
+        rate: u8,
+        seed: u64,
+    ) -> Result<BoundedConfidence, String> {
+        crate::fits(opinions.len() as u64)?;
+        Ok(Self(m::BoundedConfidence::from_opinions(
+            opinions, threshold, rate, seed,
+        )?))
+    }
+    pub fn opinions(&self) -> Vec<u32> {
+        self.0.opinions().to_vec()
+    }
+}
+
+/// Granovetter's threshold model of collective behavior.
+#[wasm_bindgen]
+pub struct ThresholdCascade(m::ThresholdCascade);
+stepping!(ThresholdCascade);
+#[wasm_bindgen]
+impl ThresholdCascade {
+    #[wasm_bindgen(constructor)]
+    pub fn new(agents: u32, low: u32, high: u32, seed: u64) -> Result<ThresholdCascade, String> {
+        crate::fits(agents.into())?;
+        Ok(Self(m::ThresholdCascade::new(agents, low, high, seed)?))
+    }
+    pub fn from_thresholds(thresholds: Vec<u32>) -> Result<ThresholdCascade, String> {
+        crate::fits(thresholds.len() as u64)?;
+        Ok(Self(m::ThresholdCascade::from_thresholds(thresholds)?))
+    }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.0.snapshot()
+    }
+    pub fn thresholds(&self) -> Vec<u32> {
+        self.0.thresholds().to_vec()
+    }
+}

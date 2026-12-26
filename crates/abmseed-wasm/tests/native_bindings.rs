@@ -593,3 +593,34 @@ fn math_model_wrappers_match_core() {
     assert_eq!(json(&net.step_series(2)).as_array().unwrap().len(), 2);
     assert!(w::PreferentialAttachment::new(1 << 23, 2, 0).is_err());
 }
+
+#[test]
+fn social_model_wrappers_match_core() {
+    let mut town = w::CulturalDissemination::new(5, 4, 3, 4, 3).unwrap();
+    let mut core = m::CulturalDissemination::new(5, 4, 3, 4, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::CulturalDissemination::from_traits(2, 1, 1, vec![0, 0], 0).is_ok());
+    assert!(w::CulturalDissemination::new(2048, 2048, 2, 4, 0).is_err());
+
+    let mut group = w::BoundedConfidence::new(30, 100_000, 25, 3).unwrap();
+    let mut core = m::BoundedConfidence::new(30, 100_000, 25, 3).unwrap();
+    assert_eq!(group.step(10), m::json(&core.run(10)));
+    assert_eq!(group.observe(), m::json(&core.observe()));
+    assert_eq!(group.opinions(), core.opinions());
+    assert_eq!(json(&group.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::BoundedConfidence::from_opinions(vec![0, 1], 5, 50, 0).is_ok());
+    assert!(w::BoundedConfidence::new(1, 0, 25, 3).is_err());
+
+    let mut crowd = w::ThresholdCascade::new(20, 0, 5, 3).unwrap();
+    let mut core = m::ThresholdCascade::new(20, 0, 5, 3).unwrap();
+    assert_eq!(crowd.step(3), m::json(&core.run(3)));
+    assert_eq!(crowd.observe(), m::json(&core.observe()));
+    assert_eq!(crowd.snapshot(), core.snapshot());
+    assert_eq!(crowd.thresholds(), core.thresholds());
+    assert_eq!(json(&crowd.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::ThresholdCascade::from_thresholds(vec![0]).is_ok());
+    assert!(w::ThresholdCascade::new(20, 6, 5, 3).is_err());
+}

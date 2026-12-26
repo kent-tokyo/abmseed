@@ -13,9 +13,12 @@ pub const WASM_MAX_CELLS: u32 = 1 << 22;
 pub(crate) const PARALLEL_MIN: usize = 65_536;
 
 mod automaton;
+mod cascade;
 mod checkpoint;
 mod comparison;
+mod confidence;
 mod crowd;
+mod culture;
 mod economy;
 mod epidemic;
 mod evolution;
@@ -46,8 +49,11 @@ pub use abmseed::{
     weighted_error_metrics,
 };
 pub use automaton::{CellStats, CellularAutomaton};
+pub use cascade::{CascadeStats, ThresholdCascade};
 pub use comparison::{Comparison, Pair, compare};
+pub use confidence::{BoundedConfidence, ConfidenceStats, OPINION_SCALE};
 pub use crowd::{Crowd, CrowdConfig, CrowdStats, Pedestrian, PedestrianState, Point};
+pub use culture::{CulturalDissemination, CultureStats};
 pub use economy::{Event, Exchange, ExchangeCheckpoint, Market, MarketStats, Wealth};
 pub use epidemic::{Epidemic, EpidemicStats};
 pub use evolution::{EvolutionStats, EvolutionaryGame};

@@ -38,7 +38,11 @@ fn analytic() -> serde_json::Value {
         Ant, AntForaging, BoundaryCondition, CellularAutomaton, Ising, LangtonsAnt, Percolation,
         RandomWalk, Traffic, UnboundedAnt, Voter,
     };
+    use abmseed_models::{BoundedConfidence, CulturalDissemination, ThresholdCascade};
     use abmseed_models::{Epidemic, PreferentialAttachment, Sandpile};
+    let mut culture = CulturalDissemination::new(8, 6, 4, 5, 17).unwrap();
+    let mut opinions = BoundedConfidence::new(60, 200_000, 40, 17).unwrap();
+    let mut cascade = ThresholdCascade::new(100, 0, 30, 17).unwrap();
     use abmseed_models::{EvolutionaryGame, MinorityGame, Sugarscape};
     let mut pile = Sandpile::new(7, 5, 17).unwrap();
     let mut epidemic = Epidemic::new(12, 9, 4, 0.2, 0.3, 0.1, 17).unwrap();
@@ -58,6 +62,10 @@ fn analytic() -> serde_json::Value {
     let mut minority = MinorityGame::new(31, 3, 2, 17).unwrap();
     let mut evolution = EvolutionaryGame::new(200, 100, [-2, 2, 0, 1], 0.01, 17).unwrap();
     json!({
+        "culture":{"stats":culture.run(40),"snapshot":culture.snapshot()},
+        "confidence":{"stats":opinions.run(20),"opinions":opinions.opinions()},
+        "cascade":{"stats":cascade.run(10),"snapshot":cascade.snapshot(),
+            "thresholds":cascade.thresholds()},
         "sandpile":{"stats":pile.run(300),"snapshot":pile.snapshot()},
         "epidemic":{"stats":epidemic.run(30),"snapshot":epidemic.snapshot()},
         "attachment":{"stats":network.run(60),"degrees":network.degrees(),"edges":network.edges()},

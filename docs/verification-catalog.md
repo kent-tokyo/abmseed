@@ -31,6 +31,9 @@
 | Sandpile | ✓ | — | ✓ | — | ✓ | ✓ |
 | Epidemic | ✓ | — | ✓ | — | ✓ | ✓ |
 | PreferentialAttachment | ✓ | — | — | — | ✓ | ✓ |
+| CulturalDissemination | ✓ | — | — | — | ✓ | ✓ |
+| BoundedConfidence | ✓ | — | — | — | ✓ | ✓ |
+| ThresholdCascade | ✓ | — | ✓ | — | ✓ | — |
 
 — は未検証。下の各節に、検証した性質と試験・定理の対応、検証していない範囲を記す。
 
@@ -177,6 +180,39 @@
 | 単純グラフと次数の合計 | `math_models.rs::preferential_attachment_builds_a_simple_graph` |
 
 検証していない範囲: $m>1$ の次数分布の冪指数。
+
+### CulturalDissemination
+
+[仕様](model-specifications.md#culturaldissemination-文化の伝播axelrod)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 2セルの合意確率 | `social_models.rs::two_sites_agree_exactly_when_they_start_with_a_shared_trait` |
+| 吸収状態 | `social_models.rs::culture_freezes_when_no_bond_is_active` |
+
+検証していない範囲: 格子全体の相転移点 $q_c$。
+
+### BoundedConfidence
+
+[仕様](model-specifications.md#boundedconfidence-有界信頼の意見形成deffuant)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 合計の保存と幅の単調性 | `social_models.rs::bounded_confidence_conserves_the_sum_and_never_widens` |
+| 合意と凍結 | `social_models.rs::open_confidence_reaches_consensus_at_the_initial_mean` |
+
+検証していない範囲: 閾値と派閥数の関係。
+
+### ThresholdCascade
+
+[仕様](model-specifications.md#thresholdcascade-閾値モデルgranovetter)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| Granovetter の例 | `social_models.rs::granovetter_one_changed_threshold_stops_the_riot` |
+| 最小不動点 | `social_models.rs::cascade_ends_at_the_least_fixed_point_for_every_small_society` |
+
+検証していない範囲: ネットワーク上の伝播（全員が全体を見る場合だけを扱う）。
 
 ## 実験記録
 

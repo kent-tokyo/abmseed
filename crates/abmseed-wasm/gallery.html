@@ -33,7 +33,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
 <script type="module">
-import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment} from "../abmseed.js";
+import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment, CulturalDissemination, BoundedConfidence, ThresholdCascade} from "../abmseed.js";
 await init();
 
 const $ = (id) => document.getElementById(id);
@@ -363,6 +363,79 @@ Object.assign(MODELS, {
       });
     },
     stats: (s) => `点 ${s.nodes}、リンク ${s.edges}、最大次数 ${s.max_degree}（平均 ${s.mean_degree.toFixed(2)}）`,
+  },
+});
+
+Object.assign(MODELS, {
+  culture: {
+    title: "文化の伝播（Axelrod）",
+    description: "似ている隣どうしほど交流し、違う特徴を1つまねます。似た者どうしがまとまる一方、共通点のない地域の境界は残り続けます。色は文化の違いを表します。",
+    params: [
+      range("features", "文化の特徴の数", 1, 10, 3),
+      range("traits", "各特徴の選択肢の数", 2, 30, 10),
+      range("speed", "速さ（1コマのステップ数）", 1, 50, 5),
+    ],
+    create(p) {
+      this.features = p.features;
+      return new CulturalDissemination(30, 30, p.features, p.traits, 14n);
+    },
+    draw(model) {
+      const values = model.snapshot(), f = this.features;
+      grid(30, 30, (i) => {
+        let hash = 2166136261;
+        for (let k = 0; k < f; k++) hash = Math.imul(hash ^ (values[i * f + k] + 1), 16777619);
+        return [(hash >>> 24) % 200 + 30, (hash >>> 16) % 200 + 30, (hash >>> 8) % 200 + 30];
+      });
+    },
+    stats: (s) => `文化の種類 ${s.cultures}、最大の地域 ${s.largest_region} マス、交流できる境界 ${s.active_bonds}`,
+  },
+  confidence: {
+    title: "意見形成（有界信頼）",
+    description: "意見の差が許容幅以内の2人だけが歩み寄ります。横が時間、縦が意見です。許容幅が狭いほど多くの派閥に分かれます。",
+    params: [
+      range("threshold", "話を聞く意見の差", 1, 100, 20, 1, "%"),
+      range("rate", "歩み寄る割合", 5, 50, 30, 5, "%"),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      return new BoundedConfidence(300, p.threshold * 10000, p.rate, 15n);
+    },
+    record(model) {
+      this.history.push(Array.from(model.opinions()));
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw(model) {
+      context.fillStyle = "#f4f1e7";
+      context.fillRect(0, 0, 480, 480);
+      context.fillStyle = "rgba(12,94,97,0.3)";
+      const columns = this.history.length ? this.history : [Array.from(model.opinions())];
+      columns.forEach((values, x) => {
+        for (const v of values) context.fillRect(x * 2, 476 - v * 0.000472, 2, 2);
+      });
+    },
+    stats: (s) => `派閥の数 ${s.clusters}、意見の幅 ${(100 * s.spread).toFixed(1)}%`,
+  },
+  cascade: {
+    title: "閾値モデル（Granovetter）",
+    description: "各人は、参加者が自分の閾値以上になると加わります。閾値の分布がわずかに違うだけで、全員が参加することも、ほとんど広がらないこともあります。線は参加者の割合です。",
+    params: [
+      range("low", "閾値の下限（人）", 0, 100, 0),
+      range("high", "閾値の上限（人）", 0, 500, 480, 5),
+      range("speed", "速さ（1コマのステップ数）", 1, 5, 1),
+    ],
+    create(p) {
+      this.history = [];
+      return new ThresholdCascade(500, Math.min(p.low, p.high), p.high, 31n);
+    },
+    record(model) {
+      this.history.push(JSON.parse(model.step(0)).active / 500);
+      if (this.history.length > 240) this.history.shift();
+    },
+    draw() {
+      chart([[this.history, "#0c5e61"]]);
+    },
+    stats: (s) => `参加者 ${s.active} 人、直近に加わった人 ${s.joined}${s.settled ? "（これ以上は増えません）" : ""}`,
   },
 });
 
