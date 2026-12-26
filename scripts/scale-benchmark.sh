@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measure build time, time per step and peak RSS of large models at 1 and N threads.
-# Usage: scripts/scale-benchmark.sh [threads] > docs/scale.jsonl
+# Usage: scripts/scale-benchmark.sh [threads] > scale.jsonl
 set -euo pipefail
 threads=${1:-$(nproc)}
 cargo build -q --release --locked -p abmseed-models --features parallel --example scale

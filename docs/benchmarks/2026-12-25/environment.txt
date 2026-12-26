@@ -1,0 +1,20 @@
+date: 2026-12-25T23:01:27Z
+commit: 840da4786618f62458f33feec69d1a86f1469a1c
+version: 0.3.1
+Linux 6.18.44-fc-v5705 x86_64
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) Processor @ 2.30GHz
+L1d cache:                               192 KiB (4 instances)
+L2 cache:                                8 MiB (4 instances)
+L3 cache:                                504 MiB (1 instance)
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       420Mi        15Gi        16Mi       271Mi        15Gi
+rustc 1.100.1 (20ddd0171 2026-11-25)
+Python 3.13.18
+Mesa==3.5.3
+mesa_frames @ git+https://github.com/mesa/mesa-frames.git@8abb26f51d3507940e41ee20e1d48ec5e71308f4
+numpy==2.4.0
+polars==2.2.0
+polars-runtime-32==2.2.0
+krabmaga 0.6.2

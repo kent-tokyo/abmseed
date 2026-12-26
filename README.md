@@ -6,7 +6,7 @@ English · [日本語](README_ja.md)
 
 abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is still evolving.
 
-On macOS arm64, abmseed ran a 256×256 Schelling segregation model for 100 steps in 23.3 ms, compared with 299.8 ms for krABMaga 0.6.2. Both timings are medians from serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
+On a 4 vCPU Linux cloud container, abmseed ran a 256×256 Schelling segregation model for 100 steps in 31.3 ms, compared with 487 ms for krABMaga 0.6.2 on its own grid. Both timings are medians of 10 serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 
 ## Run an experiment
 
@@ -48,7 +48,11 @@ Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each releas
 | Package | Main features |
 | --- | --- |
 | abmseed | `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling |
-| abmseed-models | `Schelling`, `Exchange`, `Market`, and `compare` |
+| abmseed-models | Built-in models (`Schelling`, `Exchange`, `Market`, `Voter`, `Ising`, `Flock`, `Crowd` and others) and `compare` |
+| abmseed-core | Deterministic random draws |
+| abmseed-market | General market engine |
+| abmseed-calibration | Sensitivity analysis, ABC-SMC and calibration |
+| abmseed-housing | Housing-market model |
 | abmseed-py | Python extension built with PyO3 |
 | abmseed-wasm | ES module, type declarations, and an optional browser demo |
 
@@ -160,11 +164,9 @@ node tests/wasm_smoke.mjs
 
 The last two commands check the built wheel and WebAssembly module against the Rust reference output. Rust implements the models, experiments, and browser grid rendering. Python and JavaScript are used in examples, tests, and generated bindings.
 
+- [Documentation index](docs/README.md): every guide, model specification and analysis module
+- [Benchmarks and comparisons (Japanese)](docs/measurements.md)
 - [Verification catalog (Japanese)](docs/verification-catalog.md): for each built-in model, the specification, reference-implementation checks, exhaustive checks, [Lean proofs](formal/README.md), Rust/Python/Wasm agreement, and comparisons with theory, with experiment records and what is not verified
-- [Competitive evaluation and 12-week roadmap (Japanese)](docs/competitive-roadmap.md)
-- [Benchmark setup and verification results (Japanese)](docs/measurements.md)
-- [Large models up to 8192 × 8192 cells, multi-threaded steps and memory use (Japanese)](docs/scale.md)
-- [Original development plan (Japanese)](docs/abm-plan.md). Its API examples describe proposed designs. Use this README for current API calls.
 
 ## Continuous-space flocking prototype
 
