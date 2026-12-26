@@ -560,3 +560,36 @@ fn economy_and_game_wrappers_match_core() {
     assert_eq!(json(&game.step_series(2)).as_array().unwrap().len(), 2);
     assert!(w::EvolutionaryGame::new(100, 50, vec![1], 0.0, 3).is_err());
 }
+
+#[test]
+fn math_model_wrappers_match_core() {
+    let mut pile = w::Sandpile::new(6, 5, 3).unwrap();
+    let mut core = m::Sandpile::new(6, 5, 3).unwrap();
+    assert_eq!(pile.step(50), m::json(&core.run(50)));
+    pile.add_grain(4).unwrap();
+    core.add_grain(4).unwrap();
+    assert_eq!(pile.observe(), m::json(&core.observe()));
+    assert_eq!(pile.snapshot(), core.snapshot());
+    assert_eq!(json(&pile.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(pile.add_grain(30).is_err());
+    assert!(w::Sandpile::from_heights(2, 2, vec![3; 4], 0).is_ok());
+    assert!(w::Sandpile::new(4096, 4096, 0).is_err());
+
+    let mut town = w::Epidemic::new(6, 5, 3, 0.3, 0.2, 0.1, 3).unwrap();
+    let mut core = m::Epidemic::new(6, 5, 3, 0.3, 0.2, 0.1, 3).unwrap();
+    assert_eq!(town.step(10), m::json(&core.run(10)));
+    assert_eq!(town.observe(), m::json(&core.observe()));
+    assert_eq!(town.snapshot(), core.snapshot());
+    assert_eq!(json(&town.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::Epidemic::from_states(3, 3, vec![0; 9], 0.1, 0.1, 0.0, 0).is_ok());
+    assert!(w::Epidemic::new(6, 5, 31, 0.3, 0.2, 0.1, 3).is_err());
+
+    let mut net = w::PreferentialAttachment::new(40, 2, 3).unwrap();
+    let mut core = m::PreferentialAttachment::new(40, 2, 3).unwrap();
+    assert_eq!(net.step(10), m::json(&core.run(10)));
+    assert_eq!(net.observe(), m::json(&core.observe()));
+    assert_eq!(net.degrees(), core.degrees());
+    assert_eq!(net.edges(), core.edges());
+    assert_eq!(json(&net.step_series(2)).as_array().unwrap().len(), 2);
+    assert!(w::PreferentialAttachment::new(1 << 23, 2, 0).is_err());
+}

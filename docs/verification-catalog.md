@@ -28,6 +28,9 @@
 | Voter | ✓ | ✓ | ✓ | ✓（期待値の保存・吸収） | ✓ | ✓ |
 | Ising | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | Percolation | ✓ | ✓ | ✓ | — | ✓ | ✓ |
+| Sandpile | ✓ | — | ✓ | — | ✓ | ✓ |
+| Epidemic | ✓ | — | ✓ | — | ✓ | ✓ |
+| PreferentialAttachment | ✓ | — | — | — | ✓ | ✓ |
 
 — は未検証。下の各節に、検証した性質と試験・定理の対応、検証していない範囲を記す。
 
@@ -140,6 +143,40 @@
 | 臨界点 $p_c$ | `analytic_models.rs::percolation_threshold_is_near_known_value` |
 
 検証していない範囲: 有限サイズ補正による $p_c$ の外挿。
+
+### Sandpile
+
+[仕様](model-specifications.md#sandpile-砂山モデル)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| 2×2 の再帰状態数 | `math_models.rs::sandpile_recurrent_states_match_the_matrix_tree_count` |
+| アーベル性と砂の保存 | `math_models.rs::sandpile_is_abelian_and_conserves_grains` |
+| 平均雪崩サイズ | `math_models.rs::sandpile_mean_avalanche_matches_dhar` |
+
+検証していない範囲: 雪崩サイズ分布の臨界指数。
+
+### Epidemic
+
+[仕様](model-specifications.md#epidemic-感染症モデルsir--sirs)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| Reed–Frost の最終規模分布 | `math_models.rs::epidemic_final_size_matches_reed_frost` |
+| 状態の順序と人数の保存 | `math_models.rs::epidemic_counts_and_waning_are_consistent` |
+
+検証していない範囲: 大きな格子での流行の閾値、SIRS の定常状態。
+
+### PreferentialAttachment
+
+[仕様](model-specifications.md#preferentialattachment-優先的選択)
+
+| 性質 | 試験・定理 |
+| --- | --- |
+| $m=1$ の次数分布の期待値 | `math_models.rs::preferential_attachment_degrees_follow_the_exact_recursion` |
+| 単純グラフと次数の合計 | `math_models.rs::preferential_attachment_builds_a_simple_graph` |
+
+検証していない範囲: $m>1$ の次数分布の冪指数。
 
 ## 実験記録
 

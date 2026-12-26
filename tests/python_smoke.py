@@ -358,6 +358,20 @@ assert minority.wins() == analytic["minority"]["wins"]
 evolution = a.EvolutionaryGame(200, 100, [-2, 2, 0, 1], 0.01, 17)
 assert evolution.step(60) == analytic["evolution"]["stats"]
 assert list(evolution.snapshot()) == analytic["evolution"]["snapshot"]
+pile = a.Sandpile(7, 5, 17)
+assert pile.step(300) == analytic["sandpile"]["stats"]
+assert list(pile.snapshot()) == analytic["sandpile"]["snapshot"]
+corner = a.Sandpile.from_heights(2, 2, [3, 3, 3, 3], 0)
+corner.add_grain(0)
+assert corner.observe()["avalanche"] > 0
+epidemic = a.Epidemic(12, 9, 4, 0.2, 0.3, 0.1, 17)
+assert epidemic.step(30) == analytic["epidemic"]["stats"]
+assert list(epidemic.snapshot()) == analytic["epidemic"]["snapshot"]
+assert a.Epidemic.from_states(3, 3, [0] * 9, 0.5, 0.5, 0.0, 1).step(3)["susceptible"] == 9
+network = a.PreferentialAttachment(80, 3, 17)
+assert network.step(60) == analytic["attachment"]["stats"]
+assert network.degrees() == analytic["attachment"]["degrees"]
+assert [n for e in network.edges() for n in e] == analytic["attachment"]["edges"]
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()

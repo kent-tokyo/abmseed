@@ -305,6 +305,40 @@ $$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
 | --- | --- |
 | タカ・ハト（価値2、費用6）でタカの割合が理論値 $1/3$ の±0.02に落ち着く。支配戦略は集団を占める | `hawk_dove_settles_near_the_mixed_equilibrium` |
 
+## Sandpile 砂山モデル
+
+**前提**　$W \times H$ の開放境界の格子。安定な高さは0〜3。
+
+**更新**　系列20で無作為に選んだセルに1粒を加える。高さ4以上のセルは4粒を失い、上下左右に1粒ずつ渡す（端から出た分は失われる）。全セルが安定するまで繰り返す。結果は崩す順序によらない（アーベル性）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 2×2 の再帰状態は $\det\Delta = 192$ 個（全数） | `sandpile_recurrent_states_match_the_matrix_tree_count` |
+| 加える順序によらず同じ状態。盤上の砂 + 失われた砂が保存 | `sandpile_is_abelian_and_conserves_grains` |
+| 定常状態の平均雪崩サイズが $\frac1N\sum_{ij}(\Delta^{-1})_{ij}$（Dhar）と2%以内 | `sandpile_mean_avalanche_matches_dhar` |
+
+## Epidemic 感染症モデル（SIR / SIRS）
+
+**前提**　$W \times H$（各3以上）のトーラス格子、ムーア近傍。状態は未感染0、感染1、回復2。
+
+**更新（同期）**　感染者が $k$ 人隣接する未感染者は確率 $1-(1-\beta)^k$ で感染する。感染者は確率 $\gamma$ で回復し、回復者は確率 $\xi$ で未感染に戻る（$\xi=0$ で SIR）。乱数は系列21、初期配置は系列121。
+
+| 性質 | 試験 |
+| --- | --- |
+| 3×3（全員が隣接）で $\gamma=1$ の最終規模分布が Reed–Frost の厳密分布の4標準誤差以内 | `epidemic_final_size_matches_reed_frost` |
+| 人数の保存、状態は S→I→R→S の順にだけ進む | `epidemic_counts_and_waning_are_consistent` |
+
+## PreferentialAttachment 優先的選択
+
+**前提**　$m+1$ 個の完全グラフから始め、目標の頂点数まで増やす。
+
+**更新**　1ステップで頂点を1つ加え、次数に比例する確率で選んだ相異なる $m$ 個の頂点と結ぶ（系列22。重複は引き直す）。
+
+| 性質 | 試験 |
+| --- | --- |
+| $m=1$ の次数分布の期待値が厳密な漸化式の4標準誤差以内 | `preferential_attachment_degrees_follow_the_exact_recursion` |
+| 自己ループと多重辺がなく、次数の合計は辺数の2倍 | `preferential_attachment_builds_a_simple_graph` |
+
 ## 形式証明
 
 Exchange の総資産保存と非負性、Schelling の整数判定と有理数の定義の同値性・人口保存・移動先の一意性、Market の在庫保存は Lean 4 で証明した（`sorry` なし、標準公理のみ）。定理と Rust 実装・試験の対応、モデル化の方針、証明していない範囲は [formal/README.md](../formal/README.md) にまとめた。
