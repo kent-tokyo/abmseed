@@ -52,6 +52,11 @@ impl Schelling {
     fn agent_positions(&self) -> Vec<u32> {
         self.0.agent_positions().to_vec()
     }
+    /// Allow steps to use several threads; results do not change. Grids below
+    /// 2**19 cells still run on one thread, which is faster there.
+    fn set_parallel(&mut self, enabled: bool) {
+        self.0.set_parallel(enabled);
+    }
     fn step<'py>(&mut self, py: Python<'py>, steps: u32) -> PyResult<Bound<'py, PyAny>> {
         super::step(py, &mut self.0, steps)
     }

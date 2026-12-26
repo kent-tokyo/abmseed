@@ -126,6 +126,7 @@ jobs:
           "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install numpy
           "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install --no-deps target/wheels/*.whl
           "$RUNNER_TEMP/abmseed-numpy/bin/python" tests/python_numpy.py
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" scripts/check-doc-snippets.py docs/python-bulk.md
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh
