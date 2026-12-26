@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abmseed"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "abmseed-core",
  "rayon",
@@ -12,11 +12,11 @@ dependencies = [
 
 [[package]]
 name = "abmseed-core"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "abmseed-models"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "abmseed",
  "rayon",
