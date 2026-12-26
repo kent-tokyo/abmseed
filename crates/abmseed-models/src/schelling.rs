@@ -1,4 +1,4 @@
-use abmseed::{Grid, Model, draw, sample};
+use abmseed::{Grid, Model, RandomStream, draw, sample};
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "external-scheduler")]
@@ -8,6 +8,28 @@ pub use scheduled::ScheduledTown;
 
 const NONE: u32 = u32::MAX;
 use crate::MAX_CELLS;
+/// Smallest grid whose steps use several threads: 2^19 cells. A step hands work
+/// to the thread pool three times and most agents need no random draw, so on
+/// smaller grids the handoffs cost more than the threads save.
+#[cfg(feature = "parallel")]
+const PARALLEL_CELLS: usize = 1 << 19;
+/// Cells or agents handled by one parallel task.
+#[cfg(feature = "parallel")]
+const CHUNK: usize = 8192;
+
+/// Write the indices of the empty `cells`, counted from `first`, to `out`,
+/// which holds exactly one slot per empty cell. The write is unconditional
+/// because empty cells are too irregular for branch prediction.
+fn list_vacant(cells: &[u8], first: u32, out: &mut [u32]) {
+    let mut found = 0;
+    for (index, &cell) in (first..).zip(cells) {
+        let Some(slot) = out.get_mut(found) else {
+            break;
+        };
+        *slot = index;
+        found += usize::from(cell == 0);
+    }
+}
 
 /// State needed to resume a Schelling simulation with stable agent IDs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -179,9 +201,15 @@ impl Schelling {
     pub fn dimensions(&self) -> (u32, u32) {
         (self.grid.width(), self.grid.height())
     }
+    /// Allow steps to use the rayon thread pool. Grids below 2^19 cells still run
+    /// on the calling thread, which is faster there. Results do not depend on it.
     #[cfg(feature = "parallel")]
     pub fn set_parallel(&mut self, enabled: bool) {
         self.parallel = enabled;
+    }
+    #[cfg(feature = "parallel")]
+    fn threaded(&self) -> bool {
+        self.parallel && self.cells.len() >= PARALLEL_CELLS
     }
     fn counts(&self, pos: u32) -> (u32, u32) {
         let kind = self.cells[pos as usize];
@@ -199,7 +227,7 @@ impl Schelling {
         let width = self.grid.width() as usize;
         around.resize(self.cells.len(), [0; 2]);
         #[cfg(feature = "parallel")]
-        let parallel = self.parallel;
+        let parallel = self.threaded();
         #[cfg(not(feature = "parallel"))]
         let parallel = false;
         let count = |y: usize, out: &mut [[u8; 2]]| {
@@ -242,26 +270,33 @@ impl Schelling {
     fn unhappy(&self, same: u32, occupied: u32) -> bool {
         100 * same < u32::from(self.threshold) * occupied
     }
-    fn propose(&self, id: usize) -> u32 {
-        let (s, n) = self.tallied(&self.around, self.positions[id]);
-        if !self.unhappy(s, n) || self.vacant.is_empty() {
-            return NONE;
+    /// Fill `out` with the intended moves of the agents from `first` on.
+    fn propose(&self, first: usize, out: &mut [u32]) {
+        let random = RandomStream::new(self.seed, self.tick, 2);
+        let vacant = &self.vacant[..];
+        for ((id, out), &pos) in (first..).zip(out).zip(&self.positions[first..]) {
+            let (s, n) = self.tallied(&self.around, pos);
+            *out = if !self.unhappy(s, n) || vacant.is_empty() {
+                NONE
+            } else {
+                vacant[random.sample(id as u32, vacant.len() as u32) as usize]
+            };
         }
-        self.vacant[sample(self.seed, self.tick, id as u32, 2, self.vacant.len() as u32) as usize]
     }
     /// Fill `proposals` with every agent's intended move.
     fn propose_all(&mut self) {
         let mut proposals = std::mem::take(&mut self.proposals);
-        let propose = |(id, out): (usize, &mut u32)| *out = self.propose(id);
         #[cfg(feature = "parallel")]
-        if self.parallel {
+        if self.threaded() {
             use rayon::prelude::*;
-            proposals.par_iter_mut().enumerate().for_each(propose);
-        } else {
-            proposals.iter_mut().enumerate().for_each(propose);
+            proposals
+                .par_chunks_mut(CHUNK)
+                .enumerate()
+                .for_each(|(chunk, out)| self.propose(chunk * CHUNK, out));
+            self.proposals = proposals;
+            return;
         }
-        #[cfg(not(feature = "parallel"))]
-        proposals.iter_mut().enumerate().for_each(propose);
+        self.propose(0, &mut proposals);
         self.proposals = proposals;
     }
     fn priority(&self, id: u32) -> (u64, std::cmp::Reverse<u32>) {
@@ -294,33 +329,26 @@ impl Schelling {
         let mut around = std::mem::take(&mut self.around);
         self.count_neighbors(&mut around);
         self.around = around;
-        self.vacant.clear();
+        // Agents never leave the grid, so the number of empty cells is fixed.
+        self.vacant
+            .resize(self.cells.len() - self.positions.len(), 0);
         #[cfg(feature = "parallel")]
-        if self.parallel && self.cells.len() >= crate::PARALLEL_MIN {
+        if self.threaded() {
             use rayon::prelude::*;
-            let chunks: Vec<Vec<u32>> = self
-                .cells
-                .par_chunks(8192)
-                .enumerate()
-                .map(|(chunk, cells)| {
-                    cells
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(offset, &cell)| {
-                            (cell == 0).then_some((chunk * 8192 + offset) as u32)
-                        })
-                        .collect()
-                })
-                .collect();
-            self.vacant.extend(chunks.into_iter().flatten());
+            let mut rest = &mut self.vacant[..];
+            let mut tasks = Vec::with_capacity(self.cells.len().div_ceil(CHUNK));
+            for (first, cells) in (0..).step_by(CHUNK).zip(self.cells.chunks(CHUNK)) {
+                let empty = cells.iter().filter(|&&cell| cell == 0).count();
+                let (out, tail) = rest.split_at_mut(empty);
+                rest = tail;
+                tasks.push((first, cells, out));
+            }
+            tasks
+                .into_par_iter()
+                .for_each(|(first, cells, out)| list_vacant(cells, first, out));
             return;
         }
-        self.vacant.extend(
-            self.cells
-                .iter()
-                .enumerate()
-                .filter_map(|(i, &cell)| (cell == 0).then_some(i as u32)),
-        );
+        list_vacant(&self.cells, 0, &mut self.vacant);
     }
     fn advance(&mut self, trace: bool) -> Vec<Decision> {
         self.prepare();
@@ -433,6 +461,19 @@ mod tests {
         assert_eq!(m.cells.iter().filter(|&&g| g == 1).count(), 2);
     }
     #[test]
+    fn vacancies_in_cell_order() {
+        for (cells, expected) in [
+            (vec![0, 1, 2, 0, 1], vec![7, 10]),
+            (vec![1, 0, 0], vec![8, 9]),
+            (vec![0, 0], vec![7, 8]),
+            (vec![1, 2], vec![]),
+        ] {
+            let mut out = vec![NONE; expected.len()];
+            list_vacant(&cells, 7, &mut out);
+            assert_eq!(out, expected);
+        }
+    }
+    #[test]
     fn isolated_and_full() {
         let mut m = Schelling::from_cells(3, 3, vec![1, 0, 0, 0, 0, 0, 0, 0, 0], 100, 0).unwrap();
         assert_eq!(m.run(3).same_neighbor_share, None);
@@ -464,9 +505,10 @@ mod tests {
     #[cfg(feature = "parallel")]
     #[test]
     fn invariant_across_threads() {
-        let start = Schelling::new(41, 32, 80, 46, u64::MAX).unwrap();
+        let start = Schelling::new(727, 723, 80, 46, u64::MAX).unwrap();
+        assert!(start.cells.len() >= PARALLEL_CELLS);
         let mut serial = start.clone();
-        serial.run(20);
+        serial.run(4);
         for workers in [1, 2, 4] {
             let mut p = start.clone();
             p.set_parallel(true);
@@ -474,7 +516,7 @@ mod tests {
                 .num_threads(workers)
                 .build()
                 .unwrap()
-                .install(|| p.run(20));
+                .install(|| p.run(4));
             assert_eq!(serial.positions, p.positions);
             assert_eq!(serial.cells, p.cells);
         }

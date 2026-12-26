@@ -8,7 +8,7 @@
 | --- | --- |
 | 上限 | Schelling・Voter・Ising・Percolation の格子、Random Walk の歩行者数、Exchange の人数を 2²² から 2²⁶ に拡大（`abmseed_models::MAX_CELLS`）。Rust と Python が対象 |
 | WebAssembly | ブラウザは1モジュールのメモリに上限があるため、2²²（`WASM_MAX_CELLS`、2048 × 2048）のままとし、超えると `at most 4194304 cells or agents in WebAssembly` を返す |
-| 並列化 | `parallel` 機能（Python の wheel は有効）では、65,536 セル・個体以上の Voter・Ising・Random Walk・Exchange の1ステップを rayon のスレッドで実行する。Schelling は従来どおり `set_parallel(true)` で有効にする |
+| 並列化 | `parallel` 機能（Python の wheel は有効）では、65,536 セル・個体以上の Voter・Ising・Random Walk・Exchange の1ステップを rayon のスレッドで実行する。Schelling は `set_parallel(true)` で有効にし、2¹⁹ = 524,288 セル以上で並列になる |
 | 結果の同一性 | 各個体の乱数は seed・時刻・ID だけで決まり、スレッドや処理順に依らない。並列版は独立に書いた直列の参照遷移と毎ステップ一致する（`tests/scale.rs`。CI は機能の有無の両方で実行） |
 
 Ising の並列版は半掃引ごとに行単位で計算する。同じ色のサイトは反対の色のサイトだけを読むので、直列の掃引と同じ結果になる。このため格子と同じ大きさの作業領域を1つ追加で使う。Exchange は受取人の抽選だけを並列にし、集計は直列で行う。
@@ -46,7 +46,7 @@ Ising の並列版は半掃引ごとに行単位で計算する。同じ色の�
 
 - 1セルあたりのメモリは Voter・Ising が約2バイト（現状態と次状態）、Schelling が約15バイト、Random Walk（2次元）が16バイト、Exchange が約20バイト。8192² の最大構成でも Exchange の 1.3 GiB に収まる
 - 4スレッドで Voter・Ising は2.0〜3.7倍、Schelling は1.4〜2.0倍速くなった。Exchange は集計が直列のため1.1〜2.2倍に留まる
-- Random Walk は1.2〜1.5倍で、8192² は4スレッドの方が遅かった（[追加の3回](benchmarks/2026-12-25/scale-random-walk-8192-repeat.jsonl)でも同じ傾向。原因は未調査）
+- Random Walk は1.2〜1.5倍で、8192² は4スレッドの方が遅かった（[追加の3回](benchmarks/2026-12-25/scale-random-walk-8192-repeat.jsonl)でも同じ傾向）。原因は初回のメモリ割り当てで、12月26日に直した。改善後の値は [performance.md](performance.md#4スレッドが直列より遅い条件の改善2026年12月26日) を参照
 - 8192² の Voter の作成（初期意見の Fisher-Yates 並べ替え）は約3秒かかる。並べ替えは直列のまま
 
 ## 検証していない範囲

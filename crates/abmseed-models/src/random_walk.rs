@@ -33,9 +33,14 @@ impl RandomWalk {
         if walkers == 0 || walkers > crate::MAX_CELLS {
             return Err("walkers must be between 1 and 67108864");
         }
+        // `vec![0; n]` leaves the pages unmapped until the first step, where
+        // threads that fault them in at once are slower than one thread. The
+        // opaque zero keeps this a real write, so they are mapped here.
+        let mut positions = Vec::new();
+        positions.resize((walkers * dimensions) as usize, std::hint::black_box(0));
         Ok(Self {
             dimensions,
-            positions: vec![0; (walkers * dimensions) as usize],
+            positions,
             seed,
             tick: 0,
         })

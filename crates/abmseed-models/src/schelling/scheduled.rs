@@ -26,7 +26,9 @@ impl ScheduledTown {
     }
     pub fn activate(&mut self, id: usize) {
         assert_eq!(self.town.proposals[id], NONE - 1, "duplicate activation");
-        self.town.proposals[id] = self.town.propose(id);
+        let mut proposal = [NONE];
+        self.town.propose(id, &mut proposal);
+        self.town.proposals[id] = proposal[0];
         self.pending -= 1;
     }
     pub fn finish(&mut self) {

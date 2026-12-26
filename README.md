@@ -58,7 +58,7 @@ Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each releas
 
 In a synchronous model, implement `Model::step` to advance the state and `observe` to return statistics. Use `Schedule<T>` for discrete events. The queue orders events by ascending time, ascending numeric priority, and insertion order. Use each `Ticket` with the queue that issued it.
 
-With the `parallel` feature enabled, `sweep` runs independent trials concurrently. In the Schelling model, `set_parallel(true)` parallelizes the computation of individual agents' proposed moves. Set the thread count with `RAYON_NUM_THREADS`. Random draws are keyed by purpose and agent ID, so changing the order of execution leaves those draws unchanged.
+With the `parallel` feature enabled, `sweep` runs independent trials concurrently. In the Schelling model, `set_parallel(true)` parallelizes the computation of individual agents' proposed moves on grids of at least 2^19 cells; smaller grids run faster on one thread and stay serial. Set the thread count with `RAYON_NUM_THREADS`. Random draws are keyed by purpose and agent ID, so changing the order of execution leaves those draws unchanged.
 
 Run the synchronous network model with `cargo run -p abmseed --example network_diffusion`. It uses `Graph` neighbors and agent IDs to report the spread of information at each step as CSV.
 
