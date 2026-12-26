@@ -1,9 +1,16 @@
 use abmseed::{Model, RandomStream, Schedule, Ticket, sample};
 use serde::{Deserialize, Serialize};
 
+/// Marks an agent that sends nothing; ids stay below `MAX_CELLS`.
+#[cfg(feature = "parallel")]
+const NONE: u32 = u32::MAX;
+
 pub struct Exchange {
     balance: Vec<u64>,
     incoming: Vec<u32>,
+    /// Recipient per agent, reused by parallel steps (empty until first used).
+    #[cfg(feature = "parallel")]
+    targets: Vec<u32>,
     minimum: u64,
     seed: u64,
     tick: u64,
@@ -66,6 +73,8 @@ impl Exchange {
         Ok(Self {
             balance: vec![10; population as usize],
             incoming: vec![0; population as usize],
+            #[cfg(feature = "parallel")]
+            targets: Vec::new(),
             minimum,
             seed,
             tick: 0,
@@ -92,25 +101,31 @@ impl Model for Exchange {
         #[cfg(feature = "parallel")]
         if self.balance.len() >= crate::PARALLEL_MIN {
             use rayon::prelude::*;
-            let targets: Vec<Option<u32>> =
-                self.balance.par_iter().enumerate().map(recipient).collect();
-            for (b, target) in self.balance.iter_mut().zip(targets) {
-                if let Some(r) = target {
+            self.targets.resize(self.balance.len(), NONE);
+            self.targets
+                .par_iter_mut()
+                .zip(&self.balance)
+                .enumerate()
+                .for_each(|(id, (target, b))| *target = recipient((id, b)).unwrap_or(NONE));
+            for &r in &self.targets {
+                if r != NONE {
                     self.incoming[r as usize] += 1;
-                    *b -= 1;
                 }
             }
+            self.balance
+                .par_iter_mut()
+                .zip(&self.targets)
+                .zip(&self.incoming)
+                .for_each(|((b, &target), &gain)| {
+                    *b = *b - u64::from(target != NONE) + u64::from(gain);
+                });
+            self.tick += 1;
+            return;
         }
-        #[cfg(feature = "parallel")]
-        let serial = self.balance.len() < crate::PARALLEL_MIN;
-        #[cfg(not(feature = "parallel"))]
-        let serial = true;
-        if serial {
-            for id in 0..self.balance.len() {
-                if let Some(r) = recipient((id, &self.balance[id])) {
-                    self.incoming[r as usize] += 1;
-                    self.balance[id] -= 1;
-                }
+        for id in 0..self.balance.len() {
+            if let Some(r) = recipient((id, &self.balance[id])) {
+                self.incoming[r as usize] += 1;
+                self.balance[id] -= 1;
             }
         }
         for (b, &gain) in self.balance.iter_mut().zip(&self.incoming) {

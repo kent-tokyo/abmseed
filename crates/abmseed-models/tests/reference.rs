@@ -182,8 +182,9 @@ fn independent_transition_matches_full_trajectories() {
 #[test]
 fn large_parallel_vacancy_scan_preserves_trajectories() {
     use abmseed_models::Model;
+    // At least 2^19 cells, the size from which steps use the thread pool.
     for density in [20, 80, 98] {
-        let mut serial = Schelling::new(257, 256, density, 55, 91).unwrap();
+        let mut serial = Schelling::new(727, 723, density, 55, 91).unwrap();
         for threads in [1, 2, 4] {
             let mut parallel = serial.clone();
             parallel.set_parallel(true);
@@ -193,9 +194,10 @@ fn large_parallel_vacancy_scan_preserves_trajectories() {
                 .build()
                 .unwrap()
                 .install(|| {
-                    for _ in 0..8 {
+                    for _ in 0..4 {
                         expected.step();
                         parallel.step();
+                        assert_eq!(expected.agent_positions(), parallel.agent_positions());
                         assert_eq!(expected.snapshot(), parallel.snapshot());
                         assert_eq!(expected.observe(), parallel.observe());
                     }

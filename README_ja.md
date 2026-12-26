@@ -58,7 +58,7 @@ wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています�
 
 自作の同期モデルでは `Model::step` で1回更新し、`observe` で集計します。離散イベントには `Schedule<T>` を使います。小さい時刻、低い優先度番号、登録順に取り出します。予約時に返る `Ticket` は発行したキューだけで使用してください。
 
-`parallel` 有効時の `sweep` は独立した試行を並列化します。分居モデルで個体の行動案を並列計算する場合は `set_parallel(true)` を使います。スレッド数は `RAYON_NUM_THREADS` で指定します。乱数の用途と個体IDを固定し、処理順によって抽選結果が変わらないようにしています。
+`parallel` 有効時の `sweep` は独立した試行を並列化します。分居モデルで個体の行動案を並列計算する場合は `set_parallel(true)` を使います。2¹⁹ セル未満は1スレッドの方が速いため、直列のまま実行します。スレッド数は `RAYON_NUM_THREADS` で指定します。乱数の用途と個体IDを固定し、処理順によって抽選結果が変わらないようにしています。
 
 ネットワーク上の同期更新モデルは `cargo run -p abmseed --example network_diffusion` で実行できます。`Graph` の近傍と個体IDを使い、各ステップの情報伝播をCSVで出力します。
 
