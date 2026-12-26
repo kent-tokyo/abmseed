@@ -3,3 +3,7 @@ defaultTargets = ["Abmseed"]
 
 [[lean_lib]]
 name = "Abmseed"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

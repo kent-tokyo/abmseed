@@ -4,11 +4,13 @@ on:
     paths:
       - 'formal/**'
       - '.github/workflows/lean.yml'
+      - 'crates/*/tests/lean_vectors.txt'
   push:
     branches: [main]
     paths:
       - 'formal/**'
       - '.github/workflows/lean.yml'
+      - 'crates/*/tests/lean_vectors.txt'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -29,5 +31,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build proofs and check axioms
         run: formal/check-axioms.sh
+      - name: Check that the committed test vectors come from the Lean definitions
+        run: formal/check-vectors.sh
       - name: Model-check the TLA+ specifications
         run: formal/check-tla.sh

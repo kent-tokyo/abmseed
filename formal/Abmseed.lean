@@ -4,3 +4,7 @@ import Abmseed.Market
 import Abmseed.Schelling
 import Abmseed.Price
 import Abmseed.Voter
+import Abmseed.Sample
+import Abmseed.Finance
+import Abmseed.Traffic
+import Abmseed.Lattice

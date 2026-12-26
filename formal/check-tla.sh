@@ -32,3 +32,7 @@ run Release Release 0
 run Release Release_old_checksums 12
 run Release Release_old_retry 13
 run EventQueue EventQueue 0
+# A sold listing left on the market, or an expired one not returned, is found.
+run Ledger Ledger 0
+run Ledger Ledger_keep_sold 12
+run Ledger Ledger_drop_expired 12

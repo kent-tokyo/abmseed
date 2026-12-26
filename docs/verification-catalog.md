@@ -178,5 +178,5 @@ CI（Linux x86_64）は記録を再計算し、コミット済みのファイル
 
 - 乱数関数 `draw`・`sample` の統計的品質は、既知のベクトルとの一致（`random_vectors.rs`）だけを確かめ、検定はしていない。
 - 統計的比較は固定 seed での1回の評価である。seed を変えた長時間の探索はしていない。
-- Lean の証明はモデルの数学的仕様に対するもので、Rust 実装との対応は試験で確かめる（[formal/README.md](../formal/README.md#証明していない範囲)）。
+- Lean の証明はモデルの数学的仕様に対するもので、Rust 実装との対応は試験で確かめる（[formal/README.md](../formal/README.md#証明していない範囲)）。価格規則・融資・乱数・格子・交通・ラングトンのアリは、Lean の定義から生成したベクトルとも照合する（[formal/README.md](../formal/README.md#lean-の定義と-rust-の照合)）。
 - `abmseed-market`・`abmseed-housing` などの応用クレートは、このカタログの対象外。各設計文書（[market-engine.md](market-engine.md)、[housing-model.md](housing-model.md)）を参照。
