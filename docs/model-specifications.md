@@ -339,6 +339,39 @@ $$P(s_i = +1) = \frac{1}{1 + e^{-2\ell_i/T}}$$
 | $m=1$ の次数分布の期待値が厳密な漸化式の4標準誤差以内 | `preferential_attachment_degrees_follow_the_exact_recursion` |
 | 自己ループと多重辺がなく、次数の合計は辺数の2倍 | `preferential_attachment_builds_a_simple_graph` |
 
+## CulturalDissemination 文化の伝播（Axelrod）
+
+**前提**　開放境界の $W \times H$ 格子（2セル以上）、4近傍。各セルは $F$ 個の特徴を持ち、各特徴は $q$ 通り。
+
+**更新（逐次）**　1ステップはセル数と同じ回数の交流。無作為なセルが無作為な隣を選び、一致する特徴の割合に等しい確率で、異なる特徴を1つ写す（系列23、123、223、323。初期値は423）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 2セルが同じ文化になる確率は $1-(1-1/q)^F$（4標準誤差以内） | `two_sites_agree_exactly_when_they_start_with_a_shared_trait` |
+| 交流できる境界がなくなると状態は変わらない | `culture_freezes_when_no_bond_is_active` |
+
+## BoundedConfidence 有界信頼の意見形成（Deffuant）
+
+**前提**　意見は $0$ から $10^6$ の整数（$10^6$ が1）。
+
+**更新（逐次）**　1ステップは $\lfloor N/2 \rfloor$ 組の出会い。差が閾値以下なら、双方が差の `rate` パーセント（0に向けて切り捨て）だけ歩み寄る（系列24、124。初期値は224）。
+
+| 性質 | 試験 |
+| --- | --- |
+| 意見の合計が厳密に一定で、意見の幅は広がらない | `bounded_confidence_conserves_the_sum_and_never_widens` |
+| 閾値1なら初期平均で合意し、閾値0なら変化しない | `open_confidence_reaches_consensus_at_the_initial_mean` |
+
+## ThresholdCascade 閾値モデル（Granovetter）
+
+**前提**　各人の閾値は、参加に必要な他の参加者数。最初は誰も参加していない。乱数の閾値は系列25。
+
+**更新（同期）**　閾値が現在の参加者数以下の人が一斉に加わり、やめることはない。
+
+| 性質 | 試験 |
+| --- | --- |
+| 閾値0〜99の100人は全員参加し、閾値1の人を2にすると1人で止まる | `granovetter_one_changed_threshold_stops_the_riot` |
+| 5人の全 $6^5$ 通りで、最小不動点に到達する | `cascade_ends_at_the_least_fixed_point_for_every_small_society` |
+
 ## 形式証明
 
 Exchange の総資産保存と非負性、Schelling の整数判定と有理数の定義の同値性・人口保存・移動先の一意性、Market の在庫保存は Lean 4 で証明した（`sorry` なし、標準公理のみ）。定理と Rust 実装・試験の対応、モデル化の方針、証明していない範囲は [formal/README.md](../formal/README.md) にまとめた。

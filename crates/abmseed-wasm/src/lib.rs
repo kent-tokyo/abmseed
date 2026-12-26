@@ -79,7 +79,7 @@ pub use crowd::Crowd;
 
 mod analytic;
 pub use analytic::{
-    AntForaging, CellularAutomaton, Epidemic, EvolutionaryGame, Ising, LangtonsAnt, MinorityGame,
-    Percolation, PreferentialAttachment, RandomWalk, Sandpile, Sugarscape, Traffic, UnboundedAnt,
-    Voter,
+    AntForaging, BoundedConfidence, CellularAutomaton, CulturalDissemination, Epidemic,
+    EvolutionaryGame, Ising, LangtonsAnt, MinorityGame, Percolation, PreferentialAttachment,
+    RandomWalk, Sandpile, Sugarscape, ThresholdCascade, Traffic, UnboundedAnt, Voter,
 };

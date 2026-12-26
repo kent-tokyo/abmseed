@@ -78,8 +78,8 @@ def verify_gallery(browser_type, url):
         page.goto(url)
         clock = page.locator("#clock")
         buttons = page.locator("#models button")
-        expect(buttons).to_have_count(12)
-        for index in range(12):
+        expect(buttons).to_have_count(15)
+        for index in range(15):
             buttons.nth(index).click()
             expect(clock).to_have_text("0")
             expect(page.locator("#stats")).not_to_be_empty()

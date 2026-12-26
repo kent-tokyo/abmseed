@@ -306,6 +306,57 @@ fn edges(&self) -> Vec<(u32, u32)> {
     self.0.edges().as_chunks::<2>().0.iter().map(|&[a, b]| (a, b)).collect()
 }});
 
+/// Axelrod's dissemination of culture.
+#[pyclass(module = "abmseed")]
+pub(super) struct CulturalDissemination(m::CulturalDissemination);
+stepping!(CulturalDissemination {
+#[new]
+fn new(width: u32, height: u32, features: u32, traits: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::CulturalDissemination::new(width, height, features, traits, seed))?))
+}
+#[staticmethod]
+fn from_traits(width: u32, height: u32, features: u32, values: Vec<u8>, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::CulturalDissemination::from_traits(width, height, features, values, seed))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot().to_vec()
+}});
+
+/// Bounded-confidence opinion dynamics. Opinions run from 0 to 1,000,000.
+#[pyclass(module = "abmseed")]
+pub(super) struct BoundedConfidence(m::BoundedConfidence);
+stepping!(BoundedConfidence {
+#[new]
+fn new(agents: u32, threshold: u32, rate: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::BoundedConfidence::new(agents, threshold, rate, seed))?))
+}
+#[staticmethod]
+fn from_opinions(opinions: Vec<u32>, threshold: u32, rate: u8, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::BoundedConfidence::from_opinions(opinions, threshold, rate, seed))?))
+}
+fn opinions(&self) -> Vec<u32> {
+    self.0.opinions().to_vec()
+}});
+
+/// Granovetter's threshold model of collective behavior.
+#[pyclass(module = "abmseed")]
+pub(super) struct ThresholdCascade(m::ThresholdCascade);
+stepping!(ThresholdCascade {
+#[new]
+fn new(agents: u32, low: u32, high: u32, seed: u64) -> PyResult<Self> {
+    Ok(Self(value(m::ThresholdCascade::new(agents, low, high, seed))?))
+}
+#[staticmethod]
+fn from_thresholds(thresholds: Vec<u32>) -> PyResult<Self> {
+    Ok(Self(value(m::ThresholdCascade::from_thresholds(thresholds))?))
+}
+fn snapshot(&self) -> Vec<u8> {
+    self.0.snapshot()
+}
+fn thresholds(&self) -> Vec<u32> {
+    self.0.thresholds().to_vec()
+}});
+
 pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RandomWalk>()?;
     module.add_class::<Voter>()?;
@@ -322,5 +373,8 @@ pub fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Sandpile>()?;
     module.add_class::<Epidemic>()?;
     module.add_class::<PreferentialAttachment>()?;
+    module.add_class::<CulturalDissemination>()?;
+    module.add_class::<BoundedConfidence>()?;
+    module.add_class::<ThresholdCascade>()?;
     Ok(())
 }

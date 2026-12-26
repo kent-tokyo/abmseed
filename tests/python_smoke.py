@@ -372,6 +372,19 @@ network = a.PreferentialAttachment(80, 3, 17)
 assert network.step(60) == analytic["attachment"]["stats"]
 assert network.degrees() == analytic["attachment"]["degrees"]
 assert [n for e in network.edges() for n in e] == analytic["attachment"]["edges"]
+culture = a.CulturalDissemination(8, 6, 4, 5, 17)
+assert culture.step(40) == analytic["culture"]["stats"]
+assert list(culture.snapshot()) == analytic["culture"]["snapshot"]
+assert a.CulturalDissemination.from_traits(2, 1, 1, [0, 0], 1).observe()["cultures"] == 1
+opinions = a.BoundedConfidence(60, 200_000, 40, 17)
+assert opinions.step(20) == analytic["confidence"]["stats"]
+assert opinions.opinions() == analytic["confidence"]["opinions"]
+assert a.BoundedConfidence.from_opinions([0, 10], 10, 50, 1).step(1)["spread"] == 0.0
+cascade = a.ThresholdCascade(100, 0, 30, 17)
+assert cascade.step(10) == analytic["cascade"]["stats"]
+assert list(cascade.snapshot()) == analytic["cascade"]["snapshot"]
+assert cascade.thresholds() == analytic["cascade"]["thresholds"]
+assert a.ThresholdCascade.from_thresholds(list(range(100))).step(100)["active"] == 100
 for bad in (lambda: a.LangtonsAnt(8, 8, "RX"), lambda: a.RandomWalk(1, 4, 0), lambda: a.Ising(3, 4, 1.0, 0.0, 0), lambda: a.Voter(2, 3, 50, 0)):
     try:
         bad()
