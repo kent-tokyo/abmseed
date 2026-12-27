@@ -218,7 +218,7 @@ pub fn sobol_from_outputs(
 }
 
 /// Variance-based (Sobol) sensitivity analysis with a Saltelli design of `n`
-/// base points: `n * (k + 2)` model evaluations through [`abmseed::sweep`],
+/// base points: `n * (k + 2)` model evaluations through [`abmseed_core::sweep`],
 /// so the `parallel` feature runs them in parallel with identical results.
 /// Use after [`crate::morris`] has narrowed the parameters down.
 pub fn sobol(
@@ -242,7 +242,7 @@ fn evaluate(
     let n = design.base_points();
     let points = design.points();
     let indices: Vec<u64> = (0..points.len() as u64).collect();
-    let mut outputs = abmseed::sweep(&indices, |i| model(points[i as usize])).into_iter();
+    let mut outputs = abmseed_core::sweep(&indices, |i| model(points[i as usize])).into_iter();
     let f_a: Vec<_> = outputs.by_ref().take(n).collect();
     let f_b: Vec<_> = outputs.by_ref().take(n).collect();
     let f_ab: Vec<Vec<_>> = (0..space.len())
@@ -283,7 +283,7 @@ pub fn sobol_quasi(
         let summarize = |which: fn(&SobolIndex) -> f64| {
             let values: Vec<f64> = runs.iter().map(|run| which(&run[i])).collect();
             let mean = values.iter().sum::<f64>() / values.len() as f64;
-            let interval = abmseed::mean_t_interval(&values, 0.95)
+            let interval = abmseed_core::mean_t_interval(&values, 0.95)
                 .map_or((f64::NAN, f64::NAN), |t| (t.lower, t.upper));
             (mean, interval)
         };

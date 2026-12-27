@@ -4,6 +4,11 @@ Which abmseed features are available from Rust, Python and WebAssembly, and
 which package provides them. All three run the same Rust code, so a feature
 available in more than one place gives identical results for the same seed.
 
+The Rust column names the crate that holds each feature. The umbrella crate
+`abmseed` re-exports them: `abmseed-core` at its root, the others as
+`abmseed::models`, `market`, `calibration` and `housing` behind Cargo features of
+the same names.
+
 | | Rust (crates.io) | Python (`pip install abmseed`) | Wasm (`npm install abmseed-wasm`) |
 | --- | --- | --- | --- |
 | Deterministic random draws (`draw`, `sample`, batches) | `abmseed-core` | `random_draw`, `random_draws`, `random_sample`, `random_samples` | same names |
@@ -13,7 +18,7 @@ available in more than one place gives identical results for the same seed.
 | Langton's ant (multiple ants, `RL`-style rules) | `abmseed-models` | `LangtonsAnt` | same class |
 | Langton's ant on the unbounded plane | `abmseed-models` | `UnboundedAnt` | same class |
 | Two-state cellular automata (Life and other `B/S` rules) | `abmseed-models` | `CellularAutomaton` | same class |
-| Headings, boundary conditions, sparse grid, scalar field, trajectory and cycle detection | `abmseed` | — | — |
+| Headings, boundary conditions, sparse grid, scalar field, trajectory and cycle detection | `abmseed-core` | — | — |
 | Ant foraging with pheromone, Nagel-Schreckenberg traffic | `abmseed-models` | `AntForaging`, `Traffic` | same classes |
 | Sugarscape with tax, Minority Game, evolutionary two-strategy game | `abmseed-models` | `Sugarscape`, `MinorityGame`, `EvolutionaryGame` | same classes |
 | Sandpile, SIR/SIRS epidemic, preferential-attachment network | `abmseed-models` | `Sandpile`, `Epidemic`, `PreferentialAttachment` | same classes |
@@ -22,9 +27,9 @@ available in more than one place gives identical results for the same seed.
 | Exchange economy, posted-price market | `abmseed-models` | `Exchange`, `exchange`, `exchange_batch`, `Market`, `market` | `Exchange`, `exchange`, `Market`, `market` |
 | Multi-threaded steps for large grids | `abmseed-models` feature `parallel` | built in | single-threaded |
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |
-| Event queue, grids, graphs, continuous space | `abmseed` | `EventQueue`, `PeriodicGrid`, `Graph`, `DirectedGraph`, `PeriodicSpace2D` | same classes |
-| Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, `mean_t_interval`, `paired_t_interval`, … | same names (no `bootstrap_mean`) |
-| Parameter grids and one-at-a-time designs | `abmseed` | `ParameterGrid`, `OneAtATime`, `grid_search`, `rank_grid` | same names |
+| Event queue, grids, graphs, continuous space | `abmseed-core` | `EventQueue`, `PeriodicGrid`, `Graph`, `DirectedGraph`, `PeriodicSpace2D` | same classes |
+| Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed-core` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, `mean_t_interval`, `paired_t_interval`, … | same names (no `bootstrap_mean`) |
+| Parameter grids and one-at-a-time designs | `abmseed-core` | `ParameterGrid`, `OneAtATime`, `grid_search`, `rank_grid` | same names |
 | Parallel Schelling sweeps | `abmseed-models` | `schelling_sweep` | — |
 | Run records and replay envelopes | `abmseed-models` | `create_record`, `replay_record`, `create_envelope`, `replay_envelope`, `compare` | same names |
 | Experiments with custom Python models, pandas/Polars/Arrow tables | — | `abmseed.experiment`, `abmseed.table`, `abmseed.design` | — |

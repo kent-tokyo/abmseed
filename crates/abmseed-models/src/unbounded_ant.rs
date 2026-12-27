@@ -1,5 +1,5 @@
 //! Langton's ant on the unbounded plane.
-use abmseed::{Direction, Model, SparseGrid};
+use abmseed_core::{Direction, Model, SparseGrid};
 use serde::Serialize;
 
 /// The same rules as [`crate::LangtonsAnt`], but on a [`SparseGrid`], so ants

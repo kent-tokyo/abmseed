@@ -20,7 +20,7 @@ pub struct MorrisEffect {
 /// grid of `levels` levels (even, at least 2). Effects are per unit of the
 /// parameter's range, so parameters in different units are comparable.
 /// `model` returns a fixed-length vector of outputs; evaluations run
-/// through [`abmseed::sweep`]. Costs `trajectories * (k + 1)` evaluations.
+/// through [`abmseed_core::sweep`]. Costs `trajectories * (k + 1)` evaluations.
 pub fn morris(
     space: &ParameterSpace,
     trajectories: usize,
@@ -61,7 +61,7 @@ pub fn morris(
         }
     }
     let indices: Vec<u64> = (0..points.len() as u64).collect();
-    let outputs = abmseed::sweep(&indices, |i| model(&points[i as usize]));
+    let outputs = abmseed_core::sweep(&indices, |i| model(&points[i as usize]));
     let m = outputs.first().map_or(0, Vec::len);
     if m == 0 || outputs.iter().any(|o| o.len() != m) {
         return Err("model must return the same non-empty number of outputs every time");

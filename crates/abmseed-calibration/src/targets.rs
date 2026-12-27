@@ -196,7 +196,9 @@ impl TargetSet {
                     }
                 }
             }
-            let rmse = abmseed::error_metrics(&s, &o).map_err(str::to_string)?.rmse;
+            let rmse = abmseed_core::error_metrics(&s, &o)
+                .map_err(str::to_string)?
+                .rmse;
             let scale = o.iter().map(|x| x.abs()).sum::<f64>() / o.len() as f64;
             let value = if scale > 0.0 { rmse / scale } else { rmse };
             total += target.weight * value;

@@ -1,4 +1,8 @@
-//! Deterministic primitives shared by native and wasm32 simulations.
+//! Deterministic primitives, the [`Model`] trait, experiments and statistics
+//! shared by every abmseed crate, on native targets and wasm32.
+//!
+//! Applications normally depend on the `abmseed` crate, which re-exports this
+//! one together with the optional model, market, calibration and housing crates.
 #![forbid(unsafe_code)]
 use std::collections::BTreeMap;
 mod graph;
@@ -10,6 +14,33 @@ mod directed_graph;
 pub use directed_graph::DirectedGraph;
 mod space;
 pub use space::PeriodicSpace2D;
+mod calibration;
+mod correlation;
+mod experiment;
+mod model;
+mod online_statistics;
+mod parameter_grid;
+mod quantile;
+mod ranking;
+mod statistics;
+mod t_interval;
+pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
+pub use correlation::pearson_correlation;
+pub use experiment::{
+    ObservationPair, compare_interval, compare_models, paired_interval, sweep, sweep_parameters,
+};
+pub use model::Model;
+pub use online_statistics::OnlineStatistics;
+pub use parameter_grid::{
+    GridSearchError, GridSearchResult, OneAtATime, ParameterGrid, grid_search,
+};
+pub use quantile::quantiles;
+pub use ranking::{GridRanking, RankingError, ScoredParameters, rank_grid};
+pub use statistics::{
+    MeanInterval, PairedEffectSize, bootstrap_mean_interval, paired_bootstrap_interval,
+    paired_effect_size,
+};
+pub use t_interval::{TInterval, mean_t_interval, paired_t_interval};
 
 /// SplitMix64 finalizer. The random stream is part of the replay format.
 #[inline]

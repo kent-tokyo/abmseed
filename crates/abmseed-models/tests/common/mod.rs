@@ -36,13 +36,14 @@ impl Gen {
         }
     }
     pub fn u64(&mut self) -> u64 {
-        let value = abmseed::draw(self.seed, self.case, self.counter, GENERATOR_STREAM);
+        let value = abmseed_core::draw(self.seed, self.case, self.counter, GENERATOR_STREAM);
         self.counter += 1;
         value
     }
     /// Uniform in `0..bound`.
     pub fn below(&mut self, bound: u32) -> u32 {
-        let value = abmseed::sample(self.seed, self.case, self.counter, GENERATOR_STREAM, bound);
+        let value =
+            abmseed_core::sample(self.seed, self.case, self.counter, GENERATOR_STREAM, bound);
         self.counter += 1;
         value
     }

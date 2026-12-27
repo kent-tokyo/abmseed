@@ -1,5 +1,5 @@
 //! A synchronous, two-dimensional periodic flocking model.
-use abmseed::Model;
+use abmseed_core::Model;
 use serde::{Deserialize, Serialize};
 
 /// Boids grouped into square cells at least as wide as the interaction radius.

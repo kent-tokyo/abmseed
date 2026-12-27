@@ -30,8 +30,8 @@ Cargoワークスペースを次の構成にする。Rustの公開クレート�
 
 | パッケージ | 責務 |
 | --- | --- |
-| `abmseed-core` | 個体ID、乱数、時刻、同期更新、離散イベント、格子、トレース。OSのスレッド、ファイル、時計に依存させない |
-| `abmseed` | Rustの公開API。モデル定義、実験、統計、再実行を提供。ネイティブ向けの並列実行は `parallel` 機能で選べるようにする |
+| `abmseed-core` | `Model`、個体ID、乱数、時刻、同期更新、離散イベント、格子、実験、統計。ファイルや時計に依存させない。スレッドは `parallel` 機能を選んだ場合だけ使う |
+| `abmseed` | アンブレラクレート。`abmseed-core` を再エクスポートし、`models`・`market`・`calibration`・`housing` を同名のfeatureで追加する |
 | `abmseed-models` | 公開APIだけを使う分居・富の交換・市場の参照モデル。コアから個別モデルには依存しない |
 | `abmseed-wasm` | Rustの `wasm-bindgen` でブラウザに関数と状態を公開。Wasm、生成したESモジュールと型定義をnpm向けにまとめる |
 | `abmseed-py` | RustのPyO3でPythonモジュールを実装し、maturinでwheelを作る |

@@ -1,6 +1,6 @@
 //! Synchronous voter model on a periodic grid with the Moore neighborhood.
 use crate::rows::{around, columns, sum_rows_mut};
-use abmseed::{Grid, Model, RandomStream, sample};
+use abmseed_core::{Grid, Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream used to choose the neighbor each agent copies.

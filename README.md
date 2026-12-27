@@ -20,7 +20,7 @@ cargo run --release --locked -p abmseed-models --features parallel --example pai
 The paired experiment runs the Schelling model for 100 steps at satisfaction thresholds of 30% and 40%, using the same 100 initial grids in both conditions. The output includes the difference for each pair, the mean difference, a 95% interval based on 1,000 bootstrap resamples of whole pairs, and the first agent whose decision diverged in the pair with the largest absolute difference. Seeds are stored as decimal strings to preserve precision in JSON.
 
 ```rust
-use abmseed_models::{Model, Schelling};
+use abmseed::{Model, models::Schelling};
 
 fn main() -> Result<(), &'static str> {
     let mut town = Schelling::new(256, 256, 80, 30, 17)?;
@@ -36,20 +36,35 @@ The grid wraps in both directions. Each resident looks at the occupied cells amo
 ## Install
 
 ```sh
-cargo add abmseed-models        # Rust
-python -m pip install abmseed   # Python 3.10 or later
-npm install abmseed-wasm        # WebAssembly ES module
+cargo add abmseed --features models   # Rust
+python -m pip install abmseed         # Python 3.10 or later
+npm install abmseed-wasm              # WebAssembly ES module
 ```
+
+The Rust features need abmseed 0.7.0 or later. With 0.6.0, add `abmseed-models` and the other crates directly.
 
 Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each release on GitHub also includes the standalone demo and `SHA256SUMS`. See [Releasing abmseed](docs/releasing.md) for how packages are built and checked.
 
 ## Rust API
 
+`abmseed` is an umbrella crate, so one dependency covers the whole library. Its root has `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling. The rest is behind Cargo features, all off by default:
+
+| Feature | Module | Contents |
+| --- | --- | --- |
+| `models` | `abmseed::models` | Built-in models (`Schelling`, `Exchange`, `Market`, `Voter`, `Ising`, `Flock`, `Crowd` and others) and `compare` |
+| `market` | `abmseed::market` | General market engine |
+| `calibration` | `abmseed::calibration` | Sensitivity analysis, ABC-SMC and calibration |
+| `housing` | `abmseed::housing` | Housing-market model; also enables `market` and `calibration` |
+| `full` | all of the above | |
+| `parallel` | | Multi-threaded execution in every enabled module |
+
+The modules are separate crates that you can also depend on directly:
+
 | Package | Main features |
 | --- | --- |
-| abmseed | `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling |
-| abmseed-models | Built-in models (`Schelling`, `Exchange`, `Market`, `Voter`, `Ising`, `Flock`, `Crowd` and others) and `compare` |
-| abmseed-core | Deterministic random draws |
+| abmseed | Umbrella crate: re-exports the five crates listed next |
+| abmseed-core | `Model`, random draws, grids, graphs, scheduling, sweeps, and statistics |
+| abmseed-models | Built-in models |
 | abmseed-market | General market engine |
 | abmseed-calibration | Sensitivity analysis, ABC-SMC and calibration |
 | abmseed-housing | Housing-market model |

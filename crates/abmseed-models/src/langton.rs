@@ -1,6 +1,6 @@
 //! Langton's ant on a periodic grid, with multiple ants and `RL`-style rules.
 use crate::MAX_CELLS;
-use abmseed::{Grid, Model};
+use abmseed_core::{Grid, Model};
 use serde::{Deserialize, Serialize};
 
 /// Longest rule string, and therefore the largest number of cell colors.

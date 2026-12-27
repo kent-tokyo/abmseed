@@ -58,6 +58,13 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo test --locked
       - run: cargo test --workspace --all-features --locked
+      # The umbrella crate must build with each feature on its own.
+      - name: Check each abmseed feature separately
+        if: runner.os == 'Linux'
+        run: |
+          for feature in models market calibration housing parallel "models parallel"; do
+            cargo check --locked -p abmseed --features "$feature"
+          done
       - run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
       - name: Retain property-test failure evidence
         if: failure()
@@ -79,8 +86,8 @@ jobs:
         # dependencies from a local overlay, so a release cannot fail on packaging.
         if: runner.os == 'Linux'
         run: |
-          cargo package --locked -p abmseed-core -p abmseed -p abmseed-models \
-            -p abmseed-market -p abmseed-calibration -p abmseed-housing
+          cargo package --locked -p abmseed-core -p abmseed-models -p abmseed-market \
+            -p abmseed-calibration -p abmseed-housing -p abmseed
       - name: Cross-check Sobol indices with SciPy
         if: runner.os == 'Linux'
         run: |

@@ -255,7 +255,7 @@ pub fn run_scenarios(
     run: impl Fn(&Scenario, u64) -> Metrics + Sync + Send,
 ) -> Result<Vec<ScenarioRuns>, &'static str> {
     scenarios.iter().try_for_each(Scenario::validate)?;
-    let results = abmseed::sweep_parameters(scenarios, seeds, run);
+    let results = abmseed_core::sweep_parameters(scenarios, seeds, run);
     Ok(scenarios
         .iter()
         .zip(results)
@@ -335,8 +335,9 @@ pub fn compare(
         return Err("no seed reports the metric in both scenarios");
     }
     let differences: Vec<f64> = pairs.iter().map(|(b, t)| t - b).collect();
-    let (mean_difference, lower, upper) = abmseed::paired_interval(&differences, bootstrap_seed)
-        .ok_or("metric values must be finite")?;
+    let (mean_difference, lower, upper) =
+        abmseed_core::paired_interval(&differences, bootstrap_seed)
+            .ok_or("metric values must be finite")?;
     let n = pairs.len() as f64;
     Ok(Comparison {
         metric: metric.to_string(),

@@ -1,5 +1,5 @@
 //! Network growth by preferential attachment (Barabasi and Albert).
-use abmseed::{Model, sample};
+use abmseed_core::{Model, sample};
 use serde::Serialize;
 
 /// Random stream used to choose the nodes a newcomer links to.

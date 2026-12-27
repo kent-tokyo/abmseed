@@ -1,12 +1,12 @@
 //! Accuracy on problems with known answers; the tables in `docs/accuracy.md`.
 //!
 //! `cargo run --release -p abmseed-calibration --features parallel --example accuracy`
-use abmseed::{bootstrap_mean_interval, mean_t_interval};
 use abmseed_calibration::{
     AbcKernel, AbcOptions, CalibrationMethod, CalibrationOptions, Parameter, ParameterSpace,
     abc_smc, calibrate, sobol, sobol_quasi,
 };
 use abmseed_core::draw;
+use abmseed_core::{bootstrap_mean_interval, mean_t_interval};
 use std::f64::consts::{PI, TAU};
 
 fn unit(seed: u64, i: u32) -> f64 {

@@ -1,6 +1,6 @@
 //! Continuous double auction with the zero-intelligence traders of Gode and
 //! Sunder. Each buyer wants one unit and each seller has one unit.
-use abmseed::{Model, sample};
+use abmseed_core::{Model, sample};
 use serde::Serialize;
 
 /// Random streams: who quotes, the quoted price and the private values.

@@ -15,7 +15,7 @@
 //!
 //! The objective is any `Fn(&[f64]) -> f64`; models decide how parameters
 //! map onto their configuration and how many seeds to average. Candidate
-//! evaluations run through [`abmseed::sweep`], so the `parallel` feature
+//! evaluations run through [`abmseed_core::sweep`], so the `parallel` feature
 //! parallelizes them without changing results.
 #![forbid(unsafe_code)]
 
