@@ -16,6 +16,7 @@ abmseed-market.workspace = true
 rayon.workspace = true
 abmseed-models = { workspace = true, features = ["parallel"] }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
+numpy = "0.30"
 
 [lib]
 name = "abmseed"

@@ -28,7 +28,9 @@ GRAPH_API = {
     "DirectedGraph": {"remove_node", "shortest_path", "weakly_connected_components"},
 }
 
-PYTHON_ONLY = {"Crowd.from_data", "Schelling.snapshot_numpy", "self_check"}
+PYTHON_ONLY = {
+    "Crowd.from_data", "Schelling.snapshot_numpy", "Schelling.set_parallel", "self_check",
+}
 PROTOCOLS = {
     "EventQueue.__len__": "EventQueue.length",
     "OneAtATime.__next__": "OneAtATime.next_combination",
