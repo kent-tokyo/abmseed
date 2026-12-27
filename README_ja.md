@@ -20,7 +20,7 @@ cargo run --release --locked -p abmseed-models --features parallel --example pai
 分居モデルで転居の基準を30%と40%に変え、同じ初期配置100組から100ステップ進めます。結果には各組の差、平均差、ペア単位で1000回再標本化した95%区間、差が最大の試行で最初に行動が分かれた個体が含まれます。seedはJSONで精度を失わないよう十進文字列で保存します。
 
 ```rust
-use abmseed_models::{Model, Schelling};
+use abmseed::{Model, models::Schelling};
 
 fn main() -> Result<(), &'static str> {
     let mut town = Schelling::new(256, 256, 80, 30, 17)?;
@@ -36,20 +36,35 @@ fn main() -> Result<(), &'static str> {
 ## インストール
 
 ```sh
-cargo add abmseed-models        # Rust
-python -m pip install abmseed   # Python 3.10以降
-npm install abmseed-wasm        # WebAssemblyのESモジュール
+cargo add abmseed --features models   # Rust
+python -m pip install abmseed         # Python 3.10以降
+npm install abmseed-wasm              # WebAssemblyのESモジュール
 ```
+
+Rustのfeatureはabmseed 0.7.0以降で使えます。0.6.0では `abmseed-models` などのクレートを直接追加してください。
 
 wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています。GitHubの各リリースには、単体で動くデモと`SHA256SUMS`も含まれます。パッケージのビルドと検証の流れは[リリース手順](docs/releasing.md)を参照してください。
 
 ## Rust API
 
+`abmseed` はアンブレラクレートで、依存を1つ追加すればライブラリ全体を使えます。クレート直下には、自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約があります。それ以外はCargoのfeatureで選びます。既定ではすべて無効です。
+
+| feature | モジュール | 内容 |
+| --- | --- | --- |
+| `models` | `abmseed::models` | 組み込みモデル（`Schelling`、`Exchange`、`Market`、`Voter`、`Ising`、`Flock`、`Crowd` など）と `compare` |
+| `market` | `abmseed::market` | 汎用市場エンジン |
+| `calibration` | `abmseed::calibration` | 感度分析、ABC-SMC、較正 |
+| `housing` | `abmseed::housing` | 住宅市場モデル。`market` と `calibration` も有効になる |
+| `full` | 上記すべて | |
+| `parallel` | | 有効にした全モジュールのマルチスレッド実行 |
+
+各モジュールは独立したクレートなので、直接依存に追加することもできます。
+
 | パッケージ | 主な機能 |
 | --- | --- |
-| abmseed | 自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約 |
-| abmseed-models | 組み込みモデル（`Schelling`、`Exchange`、`Market`、`Voter`、`Ising`、`Flock`、`Crowd` など）と `compare` |
-| abmseed-core | 決定的な乱数 |
+| abmseed | アンブレラクレート。次の5クレートを再エクスポートする |
+| abmseed-core | `Model`、乱数、格子、グラフ、イベント予約、試行の反復、統計 |
+| abmseed-models | 組み込みモデル |
 | abmseed-market | 汎用市場エンジン |
 | abmseed-calibration | 感度分析、ABC-SMC、較正 |
 | abmseed-housing | 住宅市場モデル |

@@ -1,4 +1,4 @@
-use abmseed::{GridSearchError, RankingError, grid_search, rank_grid};
+use abmseed_core::{GridSearchError, RankingError, grid_search, rank_grid};
 
 #[test]
 fn best_candidate_matches_ranked_first_across_grid_shapes() {

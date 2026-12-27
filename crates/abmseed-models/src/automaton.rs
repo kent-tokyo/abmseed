@@ -1,7 +1,7 @@
 //! Synchronous outer-totalistic cellular automata such as Conway's Life.
 use crate::MAX_CELLS;
 use crate::rows::{around, columns, sum_rows_mut};
-use abmseed::{BoundaryCondition, Grid, Model, sample};
+use abmseed_core::{BoundaryCondition, Grid, Model, sample};
 use serde::Serialize;
 
 /// Random stream used to place the initial live cells.

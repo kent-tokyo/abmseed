@@ -1,6 +1,6 @@
 //! The spatial prisoner's dilemma of Nowak and May on a periodic grid.
 use crate::MAX_CELLS;
-use abmseed::{Grid, Model, sample};
+use abmseed_core::{Grid, Model, sample};
 use serde::Serialize;
 
 /// Random stream for the initial strategies.

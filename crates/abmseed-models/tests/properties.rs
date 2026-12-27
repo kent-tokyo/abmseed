@@ -8,7 +8,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 mod common;
 
-use abmseed::{draw, sample};
+use abmseed_core::{draw, sample};
 use abmseed_models::{
     Boid, Crowd, CrowdConfig, Event, Exchange, ExchangeCheckpoint, Flock, FlockCheckpoint,
     FlockConfig, Market, MarketStats, Model, Pedestrian, PedestrianState, Point, Schelling,

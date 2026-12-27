@@ -1,6 +1,6 @@
 //! Axelrod's model of the dissemination of culture on a grid with open
 //! boundaries and four neighbors.
-use abmseed::{Model, sample};
+use abmseed_core::{Model, sample};
 use serde::Serialize;
 
 /// Random streams: active site, neighbor, acceptance, copied feature and the

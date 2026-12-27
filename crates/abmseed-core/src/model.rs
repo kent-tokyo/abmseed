@@ -1,0 +1,184 @@
+//! The model trait shared by every abmseed crate.
+
+/// A simulation that owns its state. Replicas share no mutable data.
+pub trait Model {
+    type Output;
+    fn step(&mut self);
+    fn observe(&self) -> Self::Output;
+    fn run(&mut self, steps: u32) -> Self::Output {
+        for _ in 0..steps {
+            self.step();
+        }
+        self.observe()
+    }
+
+    /// Observe after each completed step, passing the one-based step number.
+    /// A zero-step run does not call the observer or change model state.
+    fn run_observed(&mut self, steps: u32, mut observer: impl FnMut(u32, Self::Output))
+    where
+        Self: Sized,
+    {
+        for step in 1..=steps {
+            self.step();
+            observer(step, self.observe());
+        }
+    }
+
+    /// Observe after each multiple of `interval` completed steps.
+    /// A zero interval is rejected before the model is changed. The last step
+    /// is observed only when it is a multiple of the interval.
+    fn run_sampled(
+        &mut self,
+        steps: u32,
+        interval: u32,
+        mut observer: impl FnMut(u32, Self::Output),
+    ) -> Result<(), &'static str>
+    where
+        Self: Sized,
+    {
+        if interval == 0 {
+            return Err("observation interval must be positive");
+        }
+        for step in 1..=steps {
+            self.step();
+            if step % interval == 0 {
+                observer(step, self.observe());
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Model;
+    use crate::{compare_interval, compare_models, paired_interval, sweep, sweep_parameters};
+    struct Constant(f64);
+    impl Model for Constant {
+        type Output = f64;
+        fn step(&mut self) {}
+        fn observe(&self) -> f64 {
+            self.0
+        }
+    }
+    #[test]
+    fn generic_comparison_preserves_pairs_and_excludes_missing() {
+        let pairs = compare_models(
+            &[3, 1, 3],
+            2,
+            |seed, treatment| Ok::<_, ()>(Constant(seed as f64 + f64::from(treatment))),
+            |v| if *v == 1.0 { None } else { Some(*v) },
+        )
+        .unwrap();
+        assert_eq!(pairs.iter().map(|p| p.seed).collect::<Vec<_>>(), [3, 1, 3]);
+        assert_eq!(
+            pairs.iter().map(|p| p.difference).collect::<Vec<_>>(),
+            [Some(1.0), None, Some(1.0)]
+        );
+        assert_eq!(compare_interval(&pairs, 7), Some((1.0, 1.0, 1.0)));
+        let failed = compare_models(
+            &[1, 2],
+            1,
+            |seed, _| {
+                if seed == 2 {
+                    Err("bad seed")
+                } else {
+                    Ok(Constant(0.0))
+                }
+            },
+            |v| Some(*v),
+        );
+        assert_eq!(failed.unwrap_err(), "bad seed");
+    }
+    #[test]
+    fn pairs_and_order() {
+        assert_eq!(paired_interval(&[], 4), None);
+        assert_eq!(paired_interval(&[0.5; 10], 4), Some((0.5, 0.5, 0.5)));
+        assert_eq!(sweep(&[3, 1, 3], |s| s + 1), [4, 2, 4]);
+    }
+
+    #[test]
+    fn parameter_sweep_preserves_both_orders_and_duplicates() {
+        let results = sweep_parameters(&[20, 10, 20], &[3, 1, 3], |p, s| (*p, s));
+        assert_eq!(
+            results,
+            vec![
+                vec![(20, 3), (20, 1), (20, 3)],
+                vec![(10, 3), (10, 1), (10, 3)],
+                vec![(20, 3), (20, 1), (20, 3)]
+            ]
+        );
+        assert!(sweep_parameters::<u32, u64>(&[], &[1], |_, s| s).is_empty());
+        assert_eq!(
+            sweep_parameters(&[1, 2], &[], |_, s| s),
+            vec![Vec::<u64>::new(), Vec::new()]
+        );
+    }
+
+    #[test]
+    fn interval_handles_large_finite_observations() {
+        let large = f64::MAX;
+        assert_eq!(
+            paired_interval(&[large, large], 0),
+            Some((large, large, large))
+        );
+        assert_eq!(
+            paired_interval(&[-large, -large], 0),
+            Some((-large, -large, -large))
+        );
+        let (mean, lower, upper) = paired_interval(&[large, large, -large], 3).unwrap();
+        assert!((mean / large - 1.0 / 3.0).abs() < 1e-15);
+        assert!(lower.is_finite() && upper.is_finite());
+        assert_eq!(paired_interval(&[f64::INFINITY], 0), None);
+    }
+    #[test]
+    fn observed_run_records_each_completed_step() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(5);
+        let mut observations = Vec::new();
+        counter.run_observed(0, |step, value| observations.push((step, value)));
+        assert_eq!(counter.observe(), 5);
+        counter.run_observed(3, |step, value| observations.push((step, value)));
+        assert_eq!(observations, [(1, 6), (2, 7), (3, 8)]);
+        assert_eq!(counter.observe(), 8);
+    }
+    #[test]
+    fn sampled_run_observes_requested_steps_and_rejects_zero_interval() {
+        struct Counter(u32);
+        impl Model for Counter {
+            type Output = u32;
+            fn step(&mut self) {
+                self.0 += 1;
+            }
+            fn observe(&self) -> u32 {
+                self.0
+            }
+        }
+        let mut counter = Counter(0);
+        let mut history = Vec::new();
+        assert!(
+            counter
+                .run_sampled(5, 0, |step, value| history.push((step, value)))
+                .is_err()
+        );
+        assert_eq!(counter.observe(), 0);
+        counter
+            .run_sampled(7, 3, |step, value| history.push((step, value)))
+            .unwrap();
+        assert_eq!(history, [(3, 3), (6, 6)]);
+        assert_eq!(counter.observe(), 7);
+        counter
+            .run_sampled(0, 1, |step, value| history.push((step, value)))
+            .unwrap();
+        assert_eq!(history.len(), 2);
+    }
+}

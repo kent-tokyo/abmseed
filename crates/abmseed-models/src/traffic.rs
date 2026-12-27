@@ -1,6 +1,6 @@
 //! Nagel-Schreckenberg traffic on a single-lane ring road.
 use crate::MAX_CELLS;
-use abmseed::{Model, RandomStream, sample};
+use abmseed_core::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream for the dawdling decision.

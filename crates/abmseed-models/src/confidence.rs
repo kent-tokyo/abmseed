@@ -1,6 +1,6 @@
 //! Bounded-confidence opinion dynamics of Deffuant and Weisbuch. Opinions are
 //! integers from 0 to [`OPINION_SCALE`], so their sum is conserved exactly.
-use abmseed::{Model, sample};
+use abmseed_core::{Model, sample};
 use serde::Serialize;
 
 /// Random streams: the two people who meet, and the initial opinions.

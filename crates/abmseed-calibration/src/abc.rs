@@ -334,7 +334,7 @@ fn normal(u1: f64, u2: f64) -> f64 {
 /// variance is twice the weighted posterior variance, and keeps proposals
 /// inside the bounds within the tolerance.
 ///
-/// Proposals are made in batches through [`abmseed::sweep`] and accepted in
+/// Proposals are made in batches through [`abmseed_core::sweep`] and accepted in
 /// proposal order, so the result is identical with or without the
 /// `parallel` feature. Every proposal has its own model seed.
 pub fn abc_smc(
@@ -359,7 +359,7 @@ pub fn abc_smc(
     let mut budget = options.max_simulations;
     let run = |generation: u64, proposals: &[Vec<f64>], first: u32| {
         let ids: Vec<u64> = (0..proposals.len() as u64).collect();
-        abmseed::sweep(&ids, |i| {
+        abmseed_core::sweep(&ids, |i| {
             let attempt = first + i as u32;
             let out = model(
                 &proposals[i as usize],

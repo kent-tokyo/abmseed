@@ -231,7 +231,7 @@ pub fn simulate(
 ) -> Result<Simulated, String> {
     check_horizon(periods.total_months())?;
     check_horizon(periods.count)?;
-    let runs = abmseed::sweep(seeds, |seed| -> Result<Simulated, String> {
+    let runs = abmseed_core::sweep(seeds, |seed| -> Result<Simulated, String> {
         let mut model = HousingMarket::new(config.clone(), scenario.clone(), seed)?;
         model.run(periods.total_months())?;
         Ok(series(config, model.observations(), periods))

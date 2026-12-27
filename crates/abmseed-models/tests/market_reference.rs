@@ -1,5 +1,5 @@
 //! A linear queue is slow but makes the time, priority and FIFO policy explicit.
-use abmseed::sample;
+use abmseed_core::sample;
 use abmseed_models::{Event, Market, MarketStats};
 
 fn order(seed: u64, now: u64, id: u32) -> (u64, Event) {

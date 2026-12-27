@@ -1,6 +1,6 @@
 [package]
 name = "abmseed-core"
-description = "Deterministic primitives for agent-based simulations"
+description = "Core of abmseed: the Model trait, deterministic random draws, grids, graphs, experiments, and statistics"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
@@ -11,3 +11,7 @@ keywords = ["agent-based", "simulation", "abm", "reproducible"]
 categories = ["simulation", "science"]
 
 [dependencies]
+rayon = { workspace = true, optional = true }
+
+[features]
+parallel = ["dep:rayon"]

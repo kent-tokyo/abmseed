@@ -26,7 +26,7 @@ fn traffic_matches_cell_by_cell_reference() {
                     .take_while(|d| !road[((p + d) % length) as usize])
                     .count() as u32;
                 let mut expected = (v + 1).min(vmax).min(free);
-                let draw = abmseed::sample(seed, tick, i as u32, 15, 100);
+                let draw = abmseed_core::sample(seed, tick, i as u32, 15, 100);
                 if expected > 0 && draw < u32::from(slow) {
                     expected -= 1;
                 }

@@ -1,6 +1,6 @@
 [package]
 name = "abmseed"
-description = "Reproducible agent-based simulation models and experiments"
+description = "Reproducible agent-based simulation: models, markets, calibration, and experiments in one crate"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
@@ -12,7 +12,32 @@ categories = ["simulation", "science"]
 
 [dependencies]
 abmseed-core.workspace = true
-rayon = { workspace = true, optional = true }
+abmseed-calibration = { workspace = true, optional = true }
+abmseed-housing = { workspace = true, optional = true }
+abmseed-market = { workspace = true, optional = true }
+abmseed-models = { workspace = true, optional = true }
 
 [features]
-parallel = ["dep:rayon"]
+# Each feature adds the module of the same name; none is on by default.
+calibration = ["dep:abmseed-calibration"]
+# The housing API uses market and calibration types, so it brings both modules.
+housing = ["dep:abmseed-housing", "calibration", "market"]
+market = ["dep:abmseed-market"]
+models = ["dep:abmseed-models"]
+full = ["calibration", "housing", "market", "models"]
+# Applies to every enabled module; results are identical either way.
+parallel = [
+    "abmseed-core/parallel",
+    "abmseed-calibration?/parallel",
+    "abmseed-housing?/parallel",
+    "abmseed-market?/parallel",
+    "abmseed-models?/parallel",
+]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[[test]]
+name = "umbrella"
+required-features = ["full"]
