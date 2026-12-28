@@ -3,6 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>abmseed | 住宅市場シミュレーター</title>
+<meta name="description" content="Interactive housing-market agent-based simulation in your browser: households, investors, credit and developers, built with the abmseed Rust library. 住宅市場のエージェントベースシミュレーション。">
+<link rel="canonical" href="https://kent-tokyo.github.io/abmseed/housing/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="abmseed | 住宅市場シミュレーター">
+<meta property="og:description" content="Interactive housing-market agent-based simulation in your browser: households, investors, credit and developers, built with the abmseed Rust library. 住宅市場のエージェントベースシミュレーション。">
+<meta property="og:url" content="https://kent-tokyo.github.io/abmseed/housing/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "abmseed | 住宅市場シミュレーター", "url": "https://kent-tokyo.github.io/abmseed/housing/", "description": "Interactive housing-market agent-based simulation in your browser: households, investors, credit and developers, built with the abmseed Rust library. 住宅市場のエージェントベースシミュレーション。", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0"}, "isBasedOn": {"@type": "SoftwareSourceCode", "name": "abmseed", "codeRepository": "https://github.com/kent-tokyo/abmseed", "programmingLanguage": ["Rust", "Python", "JavaScript"]}}</script>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1040px;padding:clamp(16px,4vw,42px);background:#faf9f5;color:#143435;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px monospace;letter-spacing:.08em;border-bottom:1px solid #bfcac5;padding-bottom:16px}
@@ -210,5 +217,6 @@ function housingApp(api) {
   set(defaults); show(); run();
 }
 </script>
+<section lang="en"><h2>About this simulator</h2><p>A sample agent-based housing-market model with regions, households, investors, credit and developers. Its defaults are illustrative and not fitted to real data. It is built with <a href="https://github.com/kent-tokyo/abmseed">abmseed</a>, a Rust library for Rust, Python and WebAssembly.</p></section>
 <script type="module">import init, {default_settings, simulate_json} from "./housing.js"; await init(); housingApp({default_settings, simulate_json});</script>
 </html>

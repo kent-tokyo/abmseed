@@ -8,6 +8,23 @@ requires-python = ">=3.10"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 dynamic = ["version"]
+description = "Agent-based modeling (ABM) and simulation library with a Rust engine: built-in models, paired experiments, calibration"
+readme = "README.md"
+keywords = ["agent-based-modeling", "abm", "simulation", "agent-based", "complex-systems", "social-simulation", "economics", "rust", "mesa"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Sociology",
+]
+
+[project.urls]
+Homepage = "https://abmseed.io"
+Repository = "https://github.com/kent-tokyo/abmseed"
+Documentation = "https://github.com/kent-tokyo/abmseed/blob/main/docs/README.md"
+Issues = "https://github.com/kent-tokyo/abmseed/issues"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8"]

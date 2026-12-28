@@ -3,6 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>abmseed | 分居モデル</title>
+<meta name="description" content="Interactive Schelling segregation model running in your browser with abmseed, a Rust agent-based modeling library for Rust, Python and WebAssembly. Schellingの分居モデルをブラウザで動かせます。">
+<link rel="canonical" href="https://kent-tokyo.github.io/abmseed/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="abmseed | 分居モデル">
+<meta property="og:description" content="Interactive Schelling segregation model running in your browser with abmseed, a Rust agent-based modeling library for Rust, Python and WebAssembly. Schellingの分居モデルをブラウザで動かせます。">
+<meta property="og:url" content="https://kent-tokyo.github.io/abmseed/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "abmseed | 分居モデル", "url": "https://kent-tokyo.github.io/abmseed/", "description": "Interactive Schelling segregation model running in your browser with abmseed, a Rust agent-based modeling library for Rust, Python and WebAssembly. Schellingの分居モデルをブラウザで動かせます。", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0"}, "isBasedOn": {"@type": "SoftwareSourceCode", "name": "abmseed", "codeRepository": "https://github.com/kent-tokyo/abmseed", "programmingLanguage": ["Rust", "Python", "JavaScript"]}}</script>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:940px;padding:clamp(16px,4vw,42px);background:#faf9f5;color:#143435;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header,.bar,aside,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -33,5 +40,6 @@ i{display:inline-block;width:.8em;height:.8em;background:#0c5e61}i+i{background:
 </main>
 <aside><span><i></i> 属性A　<i></i> 属性B　<i></i> 空き区画</span><span>96 × 96　入居率 80%　SEED 17</span><a href="gallery/" style="color:inherit">Model Gallery →</a><a href="housing/" style="color:inherit">住宅市場シミュレーター →</a></aside>
 <p>右の基準を変えると両方の街が初期状態に戻ります。近隣は周囲8区画で、平均からは隣人のいない住民を除きます。</p>
+<section lang="en"><h2>About this demo</h2><p>This is the Schelling segregation model: residents move when too few of their neighbors share their group, and two thresholds are compared from the same starting grid. It runs in your browser with <a href="https://github.com/kent-tokyo/abmseed">abmseed</a>, an open-source agent-based modeling (ABM) library written in Rust and usable from Rust, Python and WebAssembly. More: <a href="gallery/">Model Gallery</a>, <a href="housing/">housing-market simulator</a>.</p></section>
 <script type="module">import init, {mount} from "./abmseed.js"; await init(); mount();</script>
 </html>

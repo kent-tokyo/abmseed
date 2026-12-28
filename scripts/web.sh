@@ -10,11 +10,12 @@ done
 cargo build -p abmseed-housing-wasm --target wasm32-unknown-unknown --release --locked
 wasm-bindgen --target web --out-dir target/demo/housing --out-name housing \
   target/wasm32-unknown-unknown/release/abmseed_housing_wasm.wasm
-cp crates/abmseed-wasm/package.json LICENSE-MIT LICENSE-APACHE target/web/
+cp crates/abmseed-wasm/package.json crates/abmseed-wasm/README.md LICENSE-MIT LICENSE-APACHE target/web/
 cp crates/abmseed-wasm/index.html target/demo/
 mkdir -p target/demo/gallery
 cp crates/abmseed-wasm/gallery.html target/demo/gallery/index.html
 cp crates/abmseed-housing-wasm/index.html target/demo/housing/
+cp site/sitemap.xml site/llms.txt target/demo/
 
 # Use the same generated ES module inline so that file:// needs no server.
 # Arguments: page directory, module name, JavaScript run after initSync.

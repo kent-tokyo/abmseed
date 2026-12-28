@@ -4,7 +4,9 @@
 
 [English](README.md) · 日本語
 
-経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。
+abmseedは、経済・社会を対象とするエージェントベースモデリング（ABM、マルチエージェントシミュレーション）のライブラリです。Rustで書かれていて、Rust、Python、WebAssemblyから使えます。速くて再現できる実験をしたい研究者、学生、開発者向けで、同じseedなら3環境で同じ結果になります。Schellingの分居、Boids、SIR感染症、Sugarscape、ダブルオークションなどの[組み込みモデル](docs/models.md)と、対比較、感度分析、較正の機能があります。開発中のためAPIは変更されることがあります。
+
+[組み込みモデル（英語）](docs/models.md) · [Mesa・krABMagaとの比較（英語）](docs/comparison.md) · [Mesaからの移行（英語）](docs/mesa-migration.md) · [モデルギャラリー](https://kent-tokyo.github.io/abmseed/gallery/) · [abmseed.io](https://abmseed.io)
 
 4 vCPUのLinuxクラウドコンテナで256×256の分居モデルを100ステップ実行したところ、直列10回の中央値はabmseed 31.3 ms、krABMaga 0.6.2（独自の格子を使う版）487 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
 

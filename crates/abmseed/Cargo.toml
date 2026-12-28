@@ -1,13 +1,14 @@
 [package]
 name = "abmseed"
-description = "Reproducible agent-based simulation: models, markets, calibration, and experiments in one crate"
+description = "Agent-based modeling (ABM) and simulation: built-in models, markets, calibration, and reproducible experiments in one crate"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+homepage.workspace = true
 license.workspace = true
 publish = true
 readme = "../../README.md"
-keywords = ["agent-based", "simulation", "abm", "reproducible"]
+keywords = ["agent-based", "simulation", "abm", "modeling", "reproducible"]
 categories = ["simulation", "science"]
 
 [dependencies]

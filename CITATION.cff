@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: abmseed
+message: "If you use abmseed in research, please cite it using these metadata."
+type: software
+authors:
+  - name: kent-tokyo
+    website: "https://github.com/kent-tokyo"
+abstract: "Agent-based modeling and simulation library written in Rust, with Python and WebAssembly bindings."
+repository-code: "https://github.com/kent-tokyo/abmseed"
+url: "https://abmseed.io"
+license: "MIT OR Apache-2.0"
+keywords:
+  - agent-based modeling
+  - simulation
+  - Rust
+  - Python
+  - WebAssembly
