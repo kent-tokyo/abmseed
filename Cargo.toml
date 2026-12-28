@@ -7,6 +7,7 @@ resolver = "3"
 version = "0.6.0"
 edition = "2024"
 repository = "https://github.com/kent-tokyo/abmseed"
+homepage = "https://abmseed.io"
 license = "MIT OR Apache-2.0"
 publish = false
 

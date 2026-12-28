@@ -7,6 +7,8 @@ Package overview and quick start: [README](../README.md) · [日本語](../READM
 
 | Document | Contents | Lang |
 | --- | --- | --- |
+| [models.md](models.md) | Built-in models with Python snippets | EN |
+| [comparison.md](comparison.md) | abmseed compared with Mesa and krABMaga | EN |
 | [feature-matrix.md](feature-matrix.md) | Which features are available from Rust, Python and Wasm, and in which package | EN |
 | [mesa-migration.md](mesa-migration.md) | Porting a Mesa model to abmseed | EN |
 | [visualization.md](visualization.md) | Plots and animations with `abmseed.plot` | EN |

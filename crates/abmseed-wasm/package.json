@@ -1,15 +1,15 @@
 {
   "name": "abmseed-wasm",
   "version": "0.6.0",
-  "description": "WebAssembly bindings for abmseed, reproducible agent-based simulation models",
+  "description": "Agent-based modeling (ABM) and simulation in the browser: WebAssembly bindings for the abmseed Rust library",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kent-tokyo/abmseed.git",
     "directory": "crates/abmseed-wasm"
   },
-  "homepage": "https://github.com/kent-tokyo/abmseed",
-  "keywords": ["agent-based", "simulation", "abm", "wasm", "reproducible"],
+  "homepage": "https://abmseed.io",
+  "keywords": ["agent-based-modeling", "agent-based", "abm", "simulation", "wasm", "webassembly", "rust", "complex-systems", "reproducible"],
   "type": "module",
   "main": "./abmseed.js",
   "types": "./abmseed.d.ts",
