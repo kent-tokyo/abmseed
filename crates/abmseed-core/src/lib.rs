@@ -40,7 +40,9 @@ pub use statistics::{
     MeanInterval, PairedEffectSize, bootstrap_mean_interval, paired_bootstrap_interval,
     paired_effect_size,
 };
-pub use t_interval::{TInterval, mean_t_interval, paired_t_interval};
+pub use t_interval::{
+    TInterval, f_p_value, mean_t_interval, paired_t_interval, student_t_critical, student_t_p_value,
+};
 
 /// SplitMix64 finalizer. The random stream is part of the replay format.
 #[inline]

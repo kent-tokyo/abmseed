@@ -100,6 +100,34 @@ fn two_sided_critical(tail: f64, df: f64) -> f64 {
     high
 }
 
+/// Two-sided p-value `P(|T| > |t|)` of Student's t with `df` degrees of freedom.
+///
+/// Returns `None` for a NaN statistic or a non-positive `df`.
+pub fn student_t_p_value(t: f64, df: f64) -> Option<f64> {
+    if t.is_nan() || !(df > 0.0 && df.is_finite()) {
+        return None;
+    }
+    Some(incomplete_beta(df / 2.0, 0.5, df / (df + t * t)))
+}
+
+/// `t` with `P(-t <= T <= t) = confidence` for Student's t.
+pub fn student_t_critical(confidence: f64, df: f64) -> Option<f64> {
+    (0.0 < confidence && confidence < 1.0 && df > 0.0 && df.is_finite())
+        .then(|| two_sided_critical(1.0 - confidence, df))
+}
+
+/// Upper tail `P(F > f)` of the F distribution.
+pub fn f_p_value(f: f64, df1: f64, df2: f64) -> Option<f64> {
+    if f.is_nan() || !(df1 > 0.0 && df2 > 0.0 && df1.is_finite() && df2.is_finite()) {
+        return None;
+    }
+    Some(incomplete_beta(
+        df2 / 2.0,
+        df1 / 2.0,
+        df2 / (df2 + df1 * f.max(0.0)),
+    ))
+}
+
 /// Student t interval `mean ± t * s / sqrt(n)` with `n - 1` degrees of freedom.
 ///
 /// Returns `None` for fewer than two observations, non-finite values, a
@@ -188,6 +216,29 @@ mod tests {
                 "df {df} confidence {confidence}: {got} vs {expected}"
             );
         }
+    }
+
+    /// Reference values from `scipy.stats.t.sf` and `scipy.stats.f.sf`.
+    #[test]
+    fn tail_probabilities_match_scipy() {
+        for (got, expected) in [
+            (
+                student_t_p_value(2.5, 7.0).unwrap(),
+                0.040_992_218_585_752_89,
+            ),
+            (
+                f_p_value(4.0, 2.0, 10.0).unwrap(),
+                0.052_922_149_401_344_654,
+            ),
+        ] {
+            assert!(
+                ((got - expected) / expected).abs() < 1e-9,
+                "{got} vs {expected}"
+            );
+        }
+        assert_eq!(student_t_p_value(0.0, 3.0), Some(1.0));
+        assert!(student_t_p_value(f64::NAN, 3.0).is_none());
+        assert!(f_p_value(1.0, 0.0, 3.0).is_none());
     }
 
     #[test]

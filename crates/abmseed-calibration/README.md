@@ -23,6 +23,7 @@ assert!(indices[1].first > indices[0].first);
 
 Evaluations run through `abmseed_core::sweep`; the `parallel` feature runs them on
 Rayon threads with identical results. The same functions are available from
-Python as `abmseed.calibration`. Documentation:
+Python as `abmseed.calibration`. `ols`, `logit` and `partial_correlation`
+summarize experiment results (`abmseed.regression` in Python). Documentation:
 [docs/calibration.md](https://github.com/kent-tokyo/abmseed/blob/main/docs/calibration.md).
 Licensed under MIT or Apache-2.0.
