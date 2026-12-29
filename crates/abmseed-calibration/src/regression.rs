@@ -567,7 +567,7 @@ pub fn ols(
     } else {
         Vec::new()
     };
-    let r_squared = (tss > 0.0).then(|| 1.0 - rss / tss);
+    let r_squared = (tss > 0.0).then_some(1.0 - rss / tss);
     let adj_r_squared = r_squared.map(|r2| 1.0 - (1.0 - r2) * (n - groups) as f64 / df_residual);
     let slopes: Vec<usize> = (offset..size).collect();
     // A perfect fit has no error variance to test against.
