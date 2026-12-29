@@ -103,7 +103,7 @@ for effect in calibration.morris(centre_price, {"demand_scale": (0.8, 1.2),
     print(effect.parameter, round(effect.mu_star))
 ```
 
-`abmseed.calibration` also has `sobol`, `abc_smc` and `calibrate`. See [calibration](docs/calibration.md), [the housing model](docs/housing-model.md), and [which features are available from Rust, Python and Wasm](docs/feature-matrix.md).
+`abmseed.calibration` also has `sobol`, `abc_smc` and `calibrate`. `abmseed.regression` summarizes results with linear and logistic regression and partial (rank) correlation ([guide](docs/regression.md), Japanese). See [calibration](docs/calibration.md), [the housing model](docs/housing-model.md), and [which features are available from Rust, Python and Wasm](docs/feature-matrix.md).
 
 Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
 
