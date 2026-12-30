@@ -43,7 +43,7 @@ python -m pip install abmseed         # Python 3.10 or later
 npm install abmseed-wasm              # WebAssembly ES module
 ```
 
-The Rust features need abmseed 0.7.0 or later. With 0.6.0, add `abmseed-models` and the other crates directly.
+The Rust features need abmseed 0.7.0 or later. With 0.6.1 or earlier, add `abmseed-models` and the other crates directly.
 
 Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each release on GitHub also includes the standalone demo and `SHA256SUMS`. See [Releasing abmseed](docs/releasing.md) for how packages are built and checked.
 
