@@ -6,7 +6,7 @@ abmseed is before 1.0. This page says what you can rely on now.
 
 - A patch release (0.x.y to 0.x.y+1) fixes bugs. A fix can change a result that was wrong.
 - A minor release (0.x to 0.x+1) can change or remove APIs. Behavior changes are listed in the [release notes](https://github.com/kent-tokyo/abmseed/releases).
-- Pin the exact version for work you need to reproduce, for example `abmseed==0.7.0`.
+- Pin the exact version for work you need to reproduce, for example `abmseed==0.8.0`.
 
 The public API is the documented names of the Python package, the public items of the published Rust crates, and the exports of `abmseed-wasm`. Names starting with `_` are internal.
 
