@@ -1,0 +1,12 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "abmseed",
+  "description": "Agent-based modeling (ABM) and simulation library in Rust with Python and WebAssembly bindings: built-in models, paired experiments, sensitivity analysis and calibration.",
+  "folders": ["docs", "crates", "examples"],
+  "excludeFolders": ["docs/benchmarks", "docs/verification", "crates/benchmarks"],
+  "excludeFiles": ["competitive-roadmap.md", "abm-plan.md"],
+  "rules": [
+    "The same seed gives the same result from Rust, Python and WebAssembly; pass an explicit seed.",
+    "The API is still evolving, so pin the version in real projects."
+  ]
+}

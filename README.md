@@ -6,7 +6,7 @@ English · [日本語](README_ja.md)
 
 abmseed is an agent-based modeling (ABM) and simulation library for economic and social systems, written in Rust and usable from Rust, Python and WebAssembly. It is for researchers, students and developers who want fast, reproducible experiments: the same seed gives the same result in all three environments. It includes [built-in models](docs/models.md) such as Schelling segregation, Boids, SIR epidemics, Sugarscape and a double auction, plus paired comparisons, sensitivity analysis and calibration. The API is still evolving.
 
-[Built-in models](docs/models.md) · [Compared with Mesa and krABMaga](docs/comparison.md) · [Mesa migration guide](docs/mesa-migration.md) · [Model Gallery](https://kent-tokyo.github.io/abmseed/gallery/) · [abmseed.io](https://abmseed.io)
+[Built-in models](docs/models.md) · [Compared with Mesa, Agents.jl, NetLogo and krABMaga](docs/comparison.md) · [Benchmarks](docs/benchmarks.md) · [Mesa migration guide](docs/mesa-migration.md) · Guides: [Schelling in Python](docs/guides/schelling-python.md), [sensitivity analysis](docs/guides/sensitivity-analysis.md), [ABC calibration](docs/guides/calibration-abc.md) · [Model Gallery](https://kent-tokyo.github.io/abmseed/gallery/) · [abmseed.io](https://abmseed.io)
 
 On a 4 vCPU Linux cloud container, abmseed ran a 256×256 Schelling segregation model for 100 steps in 31.3 ms, compared with 487 ms for krABMaga 0.6.2 on its own grid. Both timings are medians of 10 serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 

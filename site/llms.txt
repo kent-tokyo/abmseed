@@ -5,10 +5,14 @@
 ## Documentation
 
 - [README](https://github.com/kent-tokyo/abmseed/blob/main/README.md): overview and quick start
-- [Built-in models](https://github.com/kent-tokyo/abmseed/blob/main/docs/models.md): every model with a Python snippet
-- [Comparison with Mesa and krABMaga](https://github.com/kent-tokyo/abmseed/blob/main/docs/comparison.md)
-- [Mesa migration guide](https://github.com/kent-tokyo/abmseed/blob/main/docs/mesa-migration.md)
-- [Feature matrix by language](https://github.com/kent-tokyo/abmseed/blob/main/docs/feature-matrix.md)
+- [Comparison with Mesa, Agents.jl, NetLogo and krABMaga](https://kent-tokyo.github.io/abmseed/docs/comparison/)
+- [Benchmarks](https://kent-tokyo.github.io/abmseed/docs/benchmarks/): measured speed, conditions and commands
+- [Built-in models](https://kent-tokyo.github.io/abmseed/docs/models/): every model with a Python snippet
+- [Mesa migration guide](https://kent-tokyo.github.io/abmseed/docs/mesa-migration/)
+- [Schelling segregation model in Python](https://kent-tokyo.github.io/abmseed/docs/schelling-python/)
+- [Sensitivity analysis (Morris, Sobol)](https://kent-tokyo.github.io/abmseed/docs/sensitivity-analysis/)
+- [Calibration with ABC-SMC](https://kent-tokyo.github.io/abmseed/docs/calibration-abc/)
+- [Feature matrix by language](https://kent-tokyo.github.io/abmseed/docs/feature-matrix/)
 
 ## Demos
 
