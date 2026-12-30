@@ -69,3 +69,12 @@ print(reg.partial_correlation(rows, "price", "sales", rank=True))
 ## 検証
 
 `crates/abmseed-calibration/tests/regression.rs` で、statsmodels 0.15 の値（`scripts/regression-reference.py`）との一致、固定効果とダミー変数の回帰の一致、クラスター標準誤差の区間の被覆率（40クラスターで94%）を確かめています。ロジットの HC1 と `ols` は同じく n/(n−k) を掛けます（statsmodels の Logit は掛けません）。
+
+`scripts/check-regression-statsmodels.py`（CI で実行）は、インストールした wheel を次の参照実装と照合します。
+
+- statsmodels 0.15: 乱数データ40組の OLS と logit（ダミー、交互作用、2乗、対数の項、3種類の標準誤差、同時 Wald 検定の統計量・自由度・p 値）、不均衡な地域×時点パネル10組の固定効果。
+- 偏相関と順位偏相関: 相関行列の逆行列から求めた値と SciPy の順位・p 値（60組）。
+- NIST StRD の悪条件データの認定値: Longley は係数13.5桁・標準誤差14.5桁、Wampler1 は9.1桁、Wampler2 は13.0桁が一致しました（Linux x86_64 で測定）。
+- logit の完全分離と準完全分離はエラー、分離に近いデータは statsmodels と一致。
+
+次数10の Filip は対象外です。
