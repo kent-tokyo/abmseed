@@ -15,13 +15,13 @@ for price in (1.0, 2.0, 3.0, 4.0):
         for seed in range(20):
             sales = 30 - 4 * price + (5 if policy == "subsidy" else 0) + seed_effect[seed] + r.gauss(0, 1)
             rows.append({"seed": seed, "price": price, "policy": policy, "sales": sales,
-                         "sold_out": sales + r.gauss(0, 3) < 20})
+                         "low_sales": sales + r.gauss(0, 3) < 20})
 
 fit = reg.ols(rows, "sales", ["price", reg.dummies("policy", base="none")], fixed_effects="seed")
 for line in fit.table():
     print(line)
 print(fit.marginal_effect("price", rows))
-print(reg.logit(rows, "sold_out", ["price"], cluster="seed").odds_ratios)
+print(reg.logit(rows, "low_sales", ["price"], cluster="seed").odds_ratios)
 print(reg.partial_correlation(rows, "price", "sales", rank=True))
 ```
 
