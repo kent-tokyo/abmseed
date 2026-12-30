@@ -8,10 +8,17 @@ For models written in Python. Keep agent state in NumPy arrays and pass whole ar
 | `count_neighbors(grid, state)` | neighbors equal to `state`, or non-zero when `state` is omitted |
 | `draws`, `samples` | the draws of `random_draw` / `random_sample` for an array of agent IDs |
 | `resolve(targets, priorities)` | one winner per contested target (highest priority, then lowest index) |
-| `move(cells, positions, targets, winners)` | move the winners in place, all or nothing |
+| `move(cells, positions, targets, winners)` | move the winners in place, all or nothing, in any agent order |
 | `AgentSet` | one array per attribute with stable IDs, `add` and `remove` |
 
 `boundary` is `"periodic"` (default) or `"open"`, and `neighborhood` is `"moore"` (default) or `"von_neumann"`. Arrays of the expected dtype are read without copying. Float arrays are rejected rather than truncated.
+
+## Rules
+
+- `move` checks everything against the grid as it was before the call. Every agent, moving or not, must be on its own occupied cell, and every winner must go to a distinct cell that was empty before the call. A cell that another agent leaves in the same call is not free, so the result does not depend on the order of the agents. To follow a vacated cell, call `move` again.
+- `AgentSet` counts are non-negative integers, and IDs stay below 2**32.
+- Columns keep their dtype. Assigning or adding a value that would change (1.9 into an integer column, 300 into `int8`, a longer string) raises `ValueError`. Rounding between floating point types is allowed, overflow is not.
+- `neighbor_counts`, `count_neighbors`, `draws` and `samples` release the GIL while computing on a copy of their input. `resolve` and `move` keep it: `resolve` was measurably slower with the extra copies, and `move` writes your arrays in place.
 
 ```python
 import numpy as np

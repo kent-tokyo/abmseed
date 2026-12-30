@@ -43,6 +43,54 @@ def _integers(values: Any, dtype: type, label: str) -> np.ndarray:
     return np.ascontiguousarray(array, dtype=dtype)
 
 
+def _count(value: Any, start: int = 0) -> int:
+    """A number of agents whose IDs, from ``start``, stay below 2**32."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)):
+        raise ValueError("count must be a non-negative integer")
+    if not 0 <= value <= 2**32 - start:
+        raise ValueError("count must be non-negative and keep agent IDs below 2**32")
+    return int(value)
+
+
+def _convert(value: Any, dtype: np.dtype, label: str) -> np.ndarray:
+    """``value`` as ``dtype``; refuses to truncate, wrap or cut off values.
+
+    Rounding between floating point types is allowed, but not overflow.
+    """
+    array = np.asarray(value)
+    if array.dtype == dtype or dtype == object:
+        return array.astype(dtype)
+    source, target = array.dtype.kind, dtype.kind
+    numbers = "biufc"
+    exact = True
+    if target in numbers and source in numbers:
+        if source == "c" and target != "c":
+            exact = False
+        else:
+            with np.errstate(all="ignore"):
+                out = array.astype(dtype, casting="unsafe")
+                if target in "fc" and source in "fc":
+                    exact = bool(np.all(np.isfinite(out) | ~np.isfinite(array)))
+                else:
+                    exact = bool(np.all(out.astype(array.dtype) == array))
+                    if source in "iu" and target in "iu":
+                        exact = exact and bool(np.all((out < 0) == (array < 0)))
+    elif (source in numbers) != (target in numbers):
+        exact = False
+    else:
+        try:
+            out = array.astype(dtype, casting="same_kind")
+        except TypeError:
+            exact = False
+        else:
+            exact = bool(np.all(out == array))
+    if not array.size:
+        return np.empty(array.shape, dtype)
+    if not exact:
+        raise ValueError(f"{label}: {array.dtype} values do not fit in {dtype} without changing")
+    return out
+
+
 def _grid(grid: Any) -> np.ndarray:
     array = np.asarray(grid)
     if array.ndim != 2 or array.dtype not in (np.uint8, np.bool_):
@@ -104,9 +152,11 @@ def move(cells: np.ndarray, positions: np.ndarray, targets: Any, winners: Any) -
     """Move the winners in place and return how many moved.
 
     ``cells`` (uint8, one-dimensional, such as ``grid.ravel()`` of a contiguous
-    grid) and ``positions`` (int64) are updated. Every move must go from an
-    occupied cell to a distinct empty one, or nothing changes and
-    ``ValueError`` is raised.
+    grid) and ``positions`` (int64) are updated. Every agent, moving or not,
+    must be on its own occupied cell, and every winner must go to a distinct
+    cell that was empty before the call (a cell that another agent leaves in
+    the same call does not count). Otherwise nothing changes and ``ValueError``
+    is raised, so the result does not depend on the order of the agents.
     """
     for array, dtype, label in ((cells, np.uint8, "cells"), (positions, np.int64, "positions")):
         if not (isinstance(array, np.ndarray) and array.dtype == dtype and array.ndim == 1
@@ -132,6 +182,7 @@ class AgentSet:
     """
 
     def __init__(self, count: int = 0, **columns: Any):
+        count = _count(count)
         self._ids = np.arange(count, dtype=np.int64)
         self._next = count
         self._columns = {name: self._column(value, count) for name, value in columns.items()}
@@ -160,23 +211,27 @@ class AgentSet:
         return self._columns[name]
 
     def __setitem__(self, name: str, value: Any) -> None:
-        """Set every agent's value (a scalar is repeated), adding the column if new."""
-        new = self._column(value, len(self))
+        """Set every agent's value (a scalar is repeated), adding the column if new.
+
+        An existing column keeps its dtype, and values that would change on
+        conversion raise ``ValueError``.
+        """
         old = self._columns.get(name)
         if old is None:
-            self._columns[name] = new
+            self._columns[name] = self._column(value, len(self))
         elif old is not value:
-            old[...] = new
+            old[...] = np.broadcast_to(_convert(value, old.dtype, name), old.shape)
 
     def add(self, count: int, **columns: Any) -> np.ndarray:
         """Append ``count`` agents, giving a value for every column; returns their IDs."""
         if set(columns) != set(self._columns):
             raise ValueError(f"give exactly these columns: {sorted(self._columns)}")
+        count = _count(count, self._next)
         added = {}
         for name, value in columns.items():
             old = self._columns[name]
-            new = np.broadcast_to(np.asarray(value), (count, *old.shape[1:]))
-            added[name] = np.concatenate([old, new.astype(old.dtype, casting="same_kind")])
+            new = np.broadcast_to(_convert(value, old.dtype, name), (count, *old.shape[1:]))
+            added[name] = np.concatenate([old, new])
         ids = np.arange(self._next, self._next + count, dtype=np.int64)
         self._columns = added
         self._ids = np.concatenate([self._ids, ids])

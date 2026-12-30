@@ -97,6 +97,105 @@ rejects(agents.add, 1, wealth=0)
 rejects(agents.remove, [True])
 
 
+# A cell left in the same call is not free, whatever the order of the agents.
+for order in ([0, 1], [1, 0]):
+    cells = np.array([1, 2, 0], np.uint8)
+    positions = np.array([0, 1])[order]
+    targets = np.array([1, 2])[order]
+    rejects(bulk.move, cells, positions, targets, np.array([True, True]))
+    assert cells.tolist() == [1, 2, 0] and positions.tolist() == np.array([0, 1])[order].tolist()
+# Positions are checked for every agent, moving or not.
+for positions in ([0, 0], [0, 2], [0, 9], [0, -1]):
+    cells = np.array([1, 2, 0, 0], np.uint8)
+    rejects(bulk.move, cells, np.array(positions), [3, 3], np.array([True, False]))
+    assert cells.tolist() == [1, 2, 0, 0]
+
+
+def reference_move(cells, positions, targets, winners):
+    """The rules of bulk.move, written the slow way."""
+    size = len(cells)
+    if not all(0 <= p < size and cells[p] for p in positions):
+        return None
+    if len(set(positions)) != len(positions):
+        return None
+    goals = [t for t, w in zip(targets, winners) if w]
+    if not all(0 <= t < size and not cells[t] for t in goals) or len(set(goals)) != len(goals):
+        return None
+    cells, positions = list(cells), list(positions)
+    for agent, target in enumerate(targets):
+        if winners[agent]:
+            cells[target], cells[positions[agent]] = cells[positions[agent]], 0
+            positions[agent] = target
+    return cells, positions
+
+
+outcomes = set()
+for trial in range(3000):
+    size = int(generator.integers(1, 12))
+    cells = generator.integers(0, 3, size, dtype=np.uint8)
+    occupied = np.flatnonzero(cells)
+    count = int(generator.integers(0, len(occupied) + 1))
+    positions = generator.permutation(occupied)[:count].astype(np.int64)
+    if count and trial % 7 == 0:
+        positions[0] = generator.integers(-1, size + 1)
+    targets = generator.integers(-1, size + 1, count)
+    winners = generator.random(count) < 0.5
+    expected = reference_move(cells.tolist(), positions.tolist(), targets.tolist(), winners.tolist())
+    order = generator.permutation(count)
+    for p, t, w in ((positions, targets, winners), (positions[order], targets[order], winners[order])):
+        got_cells, got_positions = cells.copy(), p.copy()
+        if expected is None:
+            rejects(bulk.move, got_cells, got_positions, t, w)
+            assert np.array_equal(got_cells, cells) and np.array_equal(got_positions, p)
+        else:
+            assert bulk.move(got_cells, got_positions, t, w) == w.sum()
+            assert got_cells.tolist() == expected[0]
+            back = np.argsort(order) if p is not positions else slice(None)
+            assert got_positions[back].tolist() == expected[1]
+    outcomes.add(expected is None)
+assert outcomes == {True, False}
+
+# Counts are non-negative integers and a failed add changes nothing.
+for count in (-1, 1.5, True, "2", 2**32 + 1):
+    rejects(bulk.AgentSet, count)
+agents = bulk.AgentSet(3)
+for count in (-1, 1.5, False, 2**32 - 2):
+    rejects(agents.add, count)
+assert agents.add(np.int64(2)).tolist() == [3, 4] and agents.ids.tolist() == [0, 1, 2, 3, 4]
+
+# IDs stay unique and ascending, and are never reused.
+agents, seen = bulk.AgentSet(5), set(range(5))
+for _ in range(300):
+    if generator.random() < 0.5:
+        new = agents.add(int(generator.integers(0, 6))).tolist()
+        assert not seen.intersection(new)
+        seen.update(new)
+    else:
+        agents.remove(generator.random(len(agents)) < 0.3)
+    assert np.all(np.diff(agents.ids) > 0) and set(agents.ids.tolist()) <= seen
+
+# Attribute values are never truncated, wrapped or cut off.
+agents = bulk.AgentSet(2, small=np.int8(1), total=np.uint64(1), name="ab", real=np.float32(1),
+                       flag=True)
+for column, value in [("small", 300), ("small", 1.9), ("small", np.nan), ("total", -1),
+                      ("name", "abc"), ("name", 5), ("small", "5"), ("real", 1e300),
+                      ("real", 1j), ("real", 2**24 + 1), ("flag", 2)]:
+    before = agents[column].copy()
+    rejects(agents.__setitem__, column, value)
+    assert np.array_equal(agents[column], before), column
+    values = dict(small=1, total=1, name="a", real=1, flag=False)
+    values[column] = value
+    rejects(agents.add, 1, **values)
+    assert len(agents) == 2 and len(agents["small"]) == 2
+agents["small"] = 2.0
+agents["total"] = np.array([3, 4])
+agents["real"] = 0.1
+agents.add(1, small=-128, total=0, name="z", real=np.inf, flag=0)
+assert agents["small"].tolist() == [2, 2, -128] and agents["small"].dtype == np.int8
+assert agents["total"].tolist() == [3, 4, 0] and agents["name"].tolist() == ["ab", "ab", "z"]
+agents.add(0, small=[], total=[], name=[], real=[], flag=[])
+assert len(agents) == 3
+
 # A model written with bulk operations reproduces the built-in Schelling model.
 def bulk_schelling(grid, threshold, seed, steps, town):
     cells = grid.ravel()
