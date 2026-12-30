@@ -23,7 +23,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://abmseed.io"
 Repository = "https://github.com/kent-tokyo/abmseed"
-Documentation = "https://github.com/kent-tokyo/abmseed/blob/main/docs/README.md"
+Documentation = "https://kent-tokyo.github.io/abmseed/docs/overview/"
 Issues = "https://github.com/kent-tokyo/abmseed/issues"
 
 [project.optional-dependencies]

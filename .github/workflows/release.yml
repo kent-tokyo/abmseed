@@ -253,6 +253,18 @@ jobs:
             fi
           done
 
+  docs:
+    # The stable documentation pages show the newest release.
+    needs: [check, github-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh workflow run pages.yml --ref main
+
   npm:
     needs: [check, github-release]
     runs-on: ubuntu-24.04

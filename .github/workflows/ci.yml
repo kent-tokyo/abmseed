@@ -141,6 +141,8 @@ jobs:
           "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install --no-deps target/wheels/*.whl
           "$RUNNER_TEMP/abmseed-numpy/bin/python" tests/python_numpy.py
           "$RUNNER_TEMP/abmseed-numpy/bin/python" scripts/check-doc-snippets.py docs/python-bulk.md
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" -m pip install 'scipy==1.18.1' 'statsmodels==0.15.0'
+          "$RUNNER_TEMP/abmseed-numpy/bin/python" scripts/check-regression-statsmodels.py
       - name: Install the pinned wasm-bindgen CLI
         run: sh scripts/install-wasm-bindgen-ci.sh
       - run: ./scripts/web.sh

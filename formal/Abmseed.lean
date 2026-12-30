@@ -14,3 +14,4 @@ import Abmseed.Auction
 import Abmseed.Attachment
 import Abmseed.Culture
 import Abmseed.Social
+import Abmseed.Bulk

@@ -1,6 +1,10 @@
 """Render the English documentation pages and the sitemap for GitHub Pages.
 
-Usage: python scripts/build-docs.py target/demo
+Usage: python scripts/build-docs.py target/demo [release-tag]
+
+docs/<page>/ shows the page as of the release tag (the newest v* tag if not
+given) and docs/latest/<page>/ as of the working tree. A page that the release
+does not have yet is shown from the working tree, marked as unreleased.
 """
 import html
 import json
@@ -17,6 +21,7 @@ SITE = "https://kent-tokyo.github.io/abmseed/"
 REPO = "https://github.com/kent-tokyo/abmseed"
 # Markdown source -> (path under docs/ on the site, meta description)
 PAGES = {
+    "docs/README.md": ("overview", "Index of the abmseed guides, model specifications and analysis modules."),
     "docs/comparison.md": ("comparison", "Choosing an agent-based modeling library: abmseed compared with Mesa, Agents.jl, NetLogo and krABMaga."),
     "docs/benchmarks.md": ("benchmarks", "Measured speed of abmseed against krABMaga, Mesa, mesa-frames and NumPy, with conditions and commands."),
     "docs/models.md": ("models", "Built-in agent-based models in abmseed, each with a short Python example."),
@@ -35,18 +40,32 @@ APP_PAGES = {
 STYLE = """body{font:16px/1.65 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1rem;color:#1d2321;background:#fff}
 a{color:#17655b}pre{background:#f3f5f4;padding:.8rem;overflow-x:auto}code{font-size:.92em}
 table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #cdd5d2;padding:.35rem .6rem;text-align:left}
+.notice{border:1px solid #cdd5d2;padding:.4rem .8rem;font-size:.9rem}
 nav,footer{font-size:.9rem}footer{margin-top:3rem;border-top:1px solid #cdd5d2;padding-top:.8rem}
 @media(prefers-color-scheme:dark){body{color:#e4e9e7;background:#141817}a{color:#6fc7b9}pre{background:#202624}td,th,footer{border-color:#3a4442}}"""
 
 
-def modified(paths):
+def git(*arguments):
+    return subprocess.run(["git", *arguments], cwd=ROOT, check=True, capture_output=True,
+                          text=True, encoding="utf-8").stdout
+
+
+def modified(paths, ref="HEAD"):
     """Date of the last commit that touched any of the paths (needs full history)."""
-    out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *paths],
-                         cwd=ROOT, check=True, capture_output=True, text=True)
-    return out.stdout.strip()
+    return git("log", "-1", "--format=%cs", ref, "--", *paths).strip()
 
 
-def rewrite(source, target):
+def kind_of(path, ref):
+    """"blob", "tree" or None for a repository path, at ``ref`` or on disk."""
+    if ref is None:
+        target = ROOT / path
+        return "tree" if target.is_dir() else "blob" if target.exists() else None
+    found = subprocess.run(["git", "cat-file", "-t", f"{ref}:{path}"], cwd=ROOT,
+                           capture_output=True, text=True)
+    return found.stdout.strip() if found.returncode == 0 else None
+
+
+def rewrite(source, target, ref):
     """Turn a repository-relative link into a site or GitHub link."""
     if re.match(r"(https?:|mailto:|#)", target):
         return target
@@ -54,21 +73,38 @@ def rewrite(source, target):
     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
     if resolved in PAGES:
         return f"../{PAGES[resolved][0]}/{mark}{anchor}"
-    if resolved.startswith("..") or not (ROOT / resolved).exists():
+    kind = None if resolved.startswith("..") else kind_of(resolved, ref)
+    if kind is None:
         raise SystemExit(f"{source}: broken link {target}")
-    kind = "tree" if (ROOT / resolved).is_dir() else "blob"
-    return f"{REPO}/{kind}/main/{resolved}{mark}{anchor}"
+    return f"{REPO}/{kind}/{ref or 'main'}/{resolved}{mark}{anchor}"
 
 
-def render(source):
+def render(source, release, latest):
+    """The HTML of one page and the date it last changed.
+
+    ``latest`` pages come from the working tree. Stable pages come from the
+    ``release`` tag, or from the working tree if the release lacks them.
+    """
     slug, description = PAGES[source]
-    text = (ROOT / source).read_text(encoding="utf-8")
+    ref = None if latest or kind_of(source, release) is None else release
+    text = (ROOT / source).read_text(encoding="utf-8") if ref is None else git("show", f"{ref}:{source}")
     title = re.search(r"^# (.+)$", text, re.MULTILINE).group(1).replace("`", "")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
     body = re.sub(r'href="([^"]*)"',
-                  lambda m: f'href="{html.escape(rewrite(source, html.unescape(m.group(1))))}"', body)
+                  lambda m: f'href="{html.escape(rewrite(source, html.unescape(m.group(1)), ref))}"', body)
+    root = "../../../" if latest else "../../"
+    if latest:
+        notice = ("Development version (main branch): may describe unreleased features. "
+                  f'<a href="{root}docs/{slug}/">Release {release[1:]} version</a>')
+    elif ref is None:
+        notice = f"Not yet released: this page is newer than release {release[1:]}."
+    else:
+        notice = (f'Release {release[1:]}. <a href="{root}docs/latest/{slug}/">'
+                  "Development version</a>")
     url = f"{SITE}docs/{slug}/"
-    date = modified([source])
+    date = modified([source], ref or "HEAD")
+    # A latest page is a preview: search engines should index the stable one.
+    robots = '<meta name="robots" content="noindex">\n' if latest else ""
     data = [
         {"@context": "https://schema.org", "@type": "TechArticle", "headline": title,
          "description": description, "url": url, "dateModified": date, "inLanguage": "en",
@@ -86,7 +122,7 @@ def render(source):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{t} · abmseed</title>
+{robots}<title>{t} · abmseed</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article">
@@ -98,34 +134,39 @@ def render(source):
 <style>{STYLE}</style>
 </head>
 <body>
-<nav><a href="../../">abmseed</a> · <a href="{REPO}">GitHub</a> · <a href="https://abmseed.io">abmseed.io</a></nav>
+<nav><a href="{root}">abmseed</a> · <a href="{REPO}">GitHub</a> · <a href="https://abmseed.io">abmseed.io</a></nav>
 <main>
+<p class="notice">{notice}</p>
 {body}
 </main>
 <footer>
-<p>Last updated {date}. <a href="{REPO}/blob/main/{source}">Source of this page</a></p>
+<p>Last updated {date}. <a href="{REPO}/blob/{ref or 'main'}/{source}">Source of this page</a></p>
 <p>{nav}</p>
 </footer>
 </body>
 </html>
-"""
+""", date
 
 
-def main(out):
+def main(out, release=None):
     out = Path(out)
+    release = release or git("tag", "--list", "v*", "--sort=-v:refname").split()[0]
     urls = [(SITE + path, modified(files)) for path, files in APP_PAGES.items()]
     for source, (slug, _) in PAGES.items():
-        page = out / "docs" / slug / "index.html"
-        page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render(source), encoding="utf-8")
-        urls.append((f"{SITE}docs/{slug}/", modified([source])))
+        for latest in (False, True):
+            text, date = render(source, release, latest)
+            page = out / "docs" / ("latest" if latest else "") / slug / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(text, encoding="utf-8")
+            if not latest:
+                urls.append((f"{SITE}docs/{slug}/", date))
     entries = "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls)
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries + "</urlset>\n",
         encoding="utf-8")
-    print(f"{len(PAGES)} pages and sitemap.xml written to {out}")
+    print(f"{len(PAGES)} pages (release {release} and latest) and sitemap.xml written to {out}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])
