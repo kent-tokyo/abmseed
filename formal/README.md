@@ -1,8 +1,8 @@
 # Lean による形式証明
 
-**English summary.** This Lake project proves 40 theorems about the [abmseed](../README.md) agent-based models in Lean 4, with no Mathlib dependency and no `sorry`: wealth and inventory conservation, Schelling segregation move resolution, posted and bargained prices, loan repayment, the voter-model martingale, unbiased range sampling, traffic without collisions, torus neighborhoods, and reversibility of Langton's ant. `check-axioms.sh` builds the proofs and rejects non-standard axioms. The proofs cover the mathematical specifications, not the Rust code itself, which is compared with test vectors generated from the same Lean definitions. TLA+ specifications are in [`tla/`](tla). The rest of this page is in Japanese.
+**English summary.** This Lake project proves 60 theorems about the [abmseed](../README.md) agent-based models in Lean 4, with no Mathlib dependency and no `sorry`: wealth and inventory conservation, Schelling segregation move resolution, posted and bargained prices, loan repayment, the voter-model martingale, unbiased range sampling, traffic without collisions, torus neighborhoods, reversibility of Langton's ant, the abelian property of the sandpile, threshold cascades, double-auction price limits, preferential attachment, and absorbing states of further models. `check-axioms.sh` builds the proofs and rejects non-standard axioms. The proofs cover the mathematical specifications, not the Rust code itself, which is compared with test vectors generated from the same Lean definitions. TLA+ specifications are in [`tla/`](tla). The rest of this page is in Japanese.
 
-[数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則・融資、乱数の範囲変換、交通、格子の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
+[数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則・融資、乱数の範囲変換、交通、格子、砂山、しきい値連鎖、ダブルオークション、優先的選択、文化の伝播、空間ジレンマ、群集行動、感染症の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
 
 ```sh
 # elan をインストール済みなら
@@ -35,6 +35,15 @@ formal/check-axioms.sh
 | 20 | 境界処理の結果は格子の中 | `Lattice.resolve_range` | `BoundaryCondition::resolve` | `lean_vectors.rs`（core） |
 | 21 | トーラスの8近傍は範囲内で、自分を含めず相異なり、対称 | `Lattice.neighbors_range`、`neighbors_nodup`、`neighbors_symm` | `Grid::neighbors` | 同上 |
 | 22 | ラングトンのアリの1手は戻せる（可逆） | `Lattice.unstep_step` | `LangtonsAnt::step` | `lean_vectors.rs`（models） |
+| 23 | 砂山: 崩しは盤上の砂と失われた砂の合計を変えない | `Sandpile.topple_conserves` | `Sandpile::drop_grain`（`sandpile.rs`） | `lean_vectors.rs`（models） |
+| 24 | 砂山のアーベル性: 安定状態に至る順序は、どれも同じ崩し回数と同じ状態（失われた砂を含む）になる | `Sandpile.stabilization_unique` | 同上 | 同上 |
+| 25–28 | しきい値連鎖: 参加者は減らない、静止と不動点は同値、最小不動点に到達、n ステップ以内に静止 | `Cascade.step_mono`、`settled_iff_fixed`、`run_le_settled`、`settled_after` | `ThresholdCascade::step`（`cascade.rs`） | 同上 |
+| 29–30 | ダブルオークション: 買値は売値より常に低い。予算制約があれば成約価格は原価以上、評価額以下 | `Auction.buy_not_crossed`、`sell_not_crossed`、`buy_within`、`sell_within` | `DoubleAuction::step`（`auction.rs`） | 同上 |
+| 31–32 | 優先的選択: 次数は端点の一覧での出現回数（一様に引けば次数に比例）、次数の合計は辺の数の2倍 | `Attachment.counted_add`、`degrees_sum` | `PreferentialAttachment::step`（`preferential.rs`） | 同上 |
+| 33 | 文化の伝播: 1回の交流は何も変えないか、共通の特徴を1つ増やす。共通が0か全部なら変化しない | `Culture.interact_shared`、`interact_frozen` | `CulturalDissemination::step`（`culture.rs`） | 同上 |
+| 34 | 空間ジレンマ: 近傍が一様なら戦略は変わらない | `Social.imitate_uniform` | `SpatialDilemma::step`（`dilemma.rs`） | 同上 |
+| 35 | 群集行動: 自発的な変化がなければ全員一致は吸収状態で、1の数が増える組と減る組は同数 | `Social.herding_consensus`、`herding_balanced` | `Herding::step`（`herding.rs`） | `economic_models.rs` |
+| 36 | 感染症: 状態は3つに閉じ、感染者がいなければ新規感染はない | `Social.infect_lt`、`infect_none` | `Epidemic::step`（`epidemic.rs`） | `math_models.rs` |
 
 補助として `Exchange.recipient_lt`・`recipient_ne`（受取人 $k + [k \ge i]$ が範囲内で自分以外）、`Schelling.swap_target`（移動した個体の値が移動先に入る）も証明している。
 
@@ -51,7 +60,7 @@ formal/check-vectors.sh --write  # 定義を変えたら再生成する
 | --- | --- |
 | `abmseed-core/tests/lean_vectors.txt` | `sample`（SplitMix64 を含む）、境界処理、8近傍 |
 | `abmseed-market/tests/lean_vectors.txt` | 掲示価格・交渉価格、値下げ、買い手の価格改定、返済予定、借入上限 |
-| `abmseed-models/tests/lean_vectors.txt` | 交通モデルとラングトンのアリの軌跡 |
+| `abmseed-models/tests/lean_vectors.txt` | 交通、ラングトンのアリ、砂山、しきい値連鎖、ダブルオークション、優先的選択、文化の伝播、空間ジレンマの軌跡 |
 
 照合は固定した入力に対するもので、全入力の一致を証明するものではない。
 
@@ -70,7 +79,9 @@ Lean の証明はモデルの数学的仕様に対するもので、Rust 実装�
 - 融資の `u64`・`u128` のあふれ（実装はエラーを返す）
 - トーラス上の近隣数の計算（3×3 全配置の試験で確認）
 - イベントキューの取り出し順序（参照キューとの照合で確認）
-- Flock・Crowd・Random Walk・Ising・Percolation の性質
+- Flock・Crowd・Random Walk・Ising・Percolation・BoundedConfidence の性質
+- 群集行動と感染症の浮動小数の確率（定理 35・36 は乱数の結果を任意とした遷移について述べる）
+- ダブルオークションの最大余剰（全数の割り当てとの照合で確認）
 
 ## TLA+ によるモデル検査
 
@@ -82,11 +93,11 @@ formal/check-tla.sh
 
 | 仕様 | 対象 | 確かめる性質 |
 | --- | --- | --- |
-| `Release.tla` | `release.yml`・`pypi.yml` の途中失敗とやり直し | `SHA256SUMS` が添付物と一致する、PyPI のファイルは添付物と同じ、やり直せば全レジストリへの公開が終わる |
+| `Release.tla` | `release.yml`（3つの公開ジョブは並列）と `pypi.yml` の途中失敗とやり直し | `SHA256SUMS` が添付物と一致する、PyPI のファイルは添付物と同じ、PyPI ジョブの成功は公開済みを意味する、失敗したジョブの再実行だけでも全レジストリへの公開が終わる |
 | `EventQueue.tla` | `Schedule` と離散イベント版 `Market` | 過去のイベントが残らない、参加中の買い手の予約は1件、在庫保存、同時刻は入荷が先、`run_until` が境界まで処理しきる |
 | `Ledger.tla` | 住宅市場（`HousingMarket`）と `SearchMarket` の台帳 | 住戸は「所有・未建設・保留・売出中」のどれか1つにある、市場の出品と売り手の記録が一致する、全件を見る掲示価格の買い手は成立可能な出品を逃さない |
 
-`Release_old_checksums` と `Release_old_retry` は修正前の手順で、TLC が反例を出すことを CI で確かめる。反例は「やり直しで再ビルドした成果物と古い `SHA256SUMS` が混ざる」「PyPI が一部だけ公開された状態を公開済みとみなす」の2つ。
+`Release_old_checksums`、`Release_old_retry`、`Release_no_wait` は修正前の手順で、TLC が反例を出すことを CI で確かめる。反例は順に「やり直しで再ビルドした成果物と古い `SHA256SUMS` が混ざる」「PyPI が一部だけ公開された状態を公開済みとみなす」「PyPI ジョブが `pypi.yml` の結果を待たないため、失敗したジョブを再実行しても PyPI に公開されない」の3つ。`Release_rerun_only` は、修正後は再実行だけで公開が終わることを確かめる。
 
 `Ledger_keep_sold`（売れた出品を市場に残す）と `Ledger_drop_expired`（期限切れの住戸を持ち主に戻さない）は、わざと壊した手順で TLC が反例を出すことを確かめる。
 

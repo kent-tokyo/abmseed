@@ -31,6 +31,10 @@ run Release Release 0
 # The workflows before the fixes: the model must still find each fault.
 run Release Release_old_checksums 12
 run Release Release_old_retry 13
+# Re-running only the failed jobs must finish too. It could not while the
+# PyPI job did not wait for pypi.yml.
+run Release Release_rerun_only 0
+run Release Release_no_wait 13
 run EventQueue EventQueue 0
 # A sold listing left on the market, or an expired one not returned, is found.
 run Ledger Ledger 0
