@@ -5,6 +5,12 @@ on:
       - 'examples/tutorials/**'
       - 'examples/research/*.ipynb'
       - 'docs/mesa-migration.md'
+      - 'docs/models.md'
+      - 'docs/guides/**'
+      - 'scripts/build-docs.py'
+      - 'docs/comparison.md'
+      - 'docs/benchmarks.md'
+      - 'docs/feature-matrix.md'
       - 'scripts/run-notebooks.py'
       - 'scripts/check-doc-snippets.py'
       - 'crates/abmseed/**'
@@ -21,6 +27,12 @@ on:
       - 'examples/tutorials/**'
       - 'examples/research/*.ipynb'
       - 'docs/mesa-migration.md'
+      - 'docs/models.md'
+      - 'docs/guides/**'
+      - 'scripts/build-docs.py'
+      - 'docs/comparison.md'
+      - 'docs/benchmarks.md'
+      - 'docs/feature-matrix.md'
       - 'scripts/run-notebooks.py'
       - 'scripts/check-doc-snippets.py'
       - 'crates/abmseed/**'
@@ -62,6 +74,13 @@ jobs:
       - run: python -m pip check
       - name: Run the Python blocks of the migration guide
         run: python scripts/check-doc-snippets.py docs/mesa-migration.md
+      - name: Run the Python blocks of the guides
+        run: python scripts/check-doc-snippets.py docs/models.md docs/guides/*.md
+      - name: Render the documentation pages and check their links
+        run: |
+          python -m venv "$RUNNER_TEMP/docs-venv"
+          "$RUNNER_TEMP/docs-venv/bin/python" -m pip install markdown==3.10.2
+          "$RUNNER_TEMP/docs-venv/bin/python" scripts/build-docs.py "$RUNNER_TEMP/docs-site"
       - name: Execute the notebooks
         env:
           MPLBACKEND: Agg

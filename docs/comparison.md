@@ -1,15 +1,18 @@
-# abmseed compared with Mesa and krABMaga
+# Mesa alternatives: abmseed, Agents.jl, NetLogo and krABMaga compared
 
-This page helps you choose a library for agent-based modeling (ABM). It covers only what we could check: the projects' own documentation and the measurements in [measurements.md](measurements.md) (2026-12-25, abmseed `840da47`).
+Which agent-based modeling (ABM) library should you use? In short: **Mesa** if you write models in Python and want a large ecosystem and interactive visualization, **Agents.jl** if you work in Julia, **NetLogo** for teaching or for modeling without a general-purpose language, **krABMaga** for Rust with distributed model exploration, and **abmseed** if you need the same seed to give the same result in Rust, Python and the browser, or paired experiments on built-in models.
+
+This page covers only what we could check: the projects' own documentation (read on 2026-12-30) and the measurements in [benchmarks.md](benchmarks.md) (2026-12-25, abmseed `840da47`).
 
 ## At a glance
 
-| | abmseed | [Mesa](https://mesa.readthedocs.io/stable/overview.html) | [krABMaga](https://docs.rs/crate/krabmaga/latest) |
-| --- | --- | --- | --- |
-| Language you write models in | Rust or Python | Python | Rust |
-| Runs from | Rust, Python, WebAssembly (same results for the same seed) | Python | Rust; WebAssembly visualization |
-| Visualization | `abmseed.plot` (matplotlib) and browser demos | SolaraViz, interactive in the browser | Bevy-based |
-| Data collection and sweeps | `abmseed.experiment`, paired comparisons with bootstrap intervals, Sobol, Morris, ABC-SMC | `DataCollector`, `batch_run` | Model exploration, including genetic search and MPI distribution |
+| | abmseed | [Mesa](https://mesa.readthedocs.io/stable/overview.html) | [Agents.jl](https://juliadynamics.github.io/Agents.jl/dev/) | [NetLogo](https://docs.netlogo.org/whatis) | [krABMaga](https://docs.rs/crate/krabmaga/latest) |
+| --- | --- | --- | --- | --- | --- |
+| Language you write models in | Rust or Python | Python | Julia | NetLogo | Rust |
+| Runs from | Rust, Python, WebAssembly (same results for the same seed) | Python | Julia | Desktop application (Java virtual machine) and command line | Rust; WebAssembly visualization |
+| Visualization | `abmseed.plot` (matplotlib) and browser demos | SolaraViz, interactive in the browser | Makie-based plots, video and interactive apps | Built-in interactive views and plots | Bevy-based |
+| Data collection and sweeps | `abmseed.experiment`, paired comparisons with bootstrap intervals, Sobol, Morris, ABC-SMC | `DataCollector`, `batch_run` | Collection into a `DataFrame`, batch and distributed runs | BehaviorSpace, including parallel runs | Model exploration, including genetic search and MPI distribution |
+| License | MIT or Apache-2.0 | Apache-2.0 | MIT | GPL-2.0 or later (commercial licenses available) | MIT |
 
 ## Choose abmseed when
 
@@ -21,6 +24,8 @@ This page helps you choose a library for agent-based modeling (ABM). It covers o
 ## Choose something else when
 
 - You want the largest ecosystem, example collection and interactive visualization in Python: choose Mesa.
+- You work in Julia, or need map-based (OpenStreetMap) spaces: look at Agents.jl.
+- You teach modeling or prefer an environment with its own language and interface: look at NetLogo.
 - You want distributed model exploration over MPI or a game-engine visualization in Rust: look at krABMaga.
 - You need a stable API. abmseed is still changing.
 - You need a validated model for real-world forecasting. The built-in models are for study and experiments.
@@ -38,7 +43,7 @@ A custom model written in Python runs at Python speed unless it uses the array o
 | 256×256, 200 runs, 4 parallel (single sample) | 1.66 s | 978 s, Mesa 3.5.3 (4 processes) |
 | 256×256, 200 runs, 4 threads (median of 10) | 1.63 s | 19.7 s, NumPy |
 
-See [measurements.md](measurements.md) (Japanese) for the method, raw data and commands to reproduce them.
+Agents.jl and NetLogo were not measured in this run. See [benchmarks.md](benchmarks.md) for the method, raw data and commands to reproduce them.
 
 ## Porting a Mesa model
 
