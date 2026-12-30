@@ -3,6 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>abmseed | Model Gallery</title>
+<meta name="description" content="Run agent-based models in your browser: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic jams, Game of Life and more, powered by the abmseed Rust library. エージェントベースモデルをブラウザで実行できます。">
+<link rel="canonical" href="https://kent-tokyo.github.io/abmseed/gallery/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="abmseed | Model Gallery">
+<meta property="og:description" content="Run agent-based models in your browser: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic jams, Game of Life and more, powered by the abmseed Rust library. エージェントベースモデルをブラウザで実行できます。">
+<meta property="og:url" content="https://kent-tokyo.github.io/abmseed/gallery/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "abmseed | Model Gallery", "url": "https://kent-tokyo.github.io/abmseed/gallery/", "description": "Run agent-based models in your browser: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic jams, Game of Life and more, powered by the abmseed Rust library. エージェントベースモデルをブラウザで実行できます。", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0"}, "isBasedOn": {"@type": "SoftwareSourceCode", "name": "abmseed", "codeRepository": "https://github.com/kent-tokyo/abmseed", "programmingLanguage": ["Rust", "Python", "JavaScript"]}}</script>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:940px;padding:clamp(16px,4vw,42px);background:#faf9f5;color:#143435;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px monospace;letter-spacing:.08em;border-bottom:1px solid #bfcac5;padding-bottom:16px}
@@ -32,6 +39,7 @@ footer{border-top:1px solid #bfcac5;margin-top:24px;padding-top:12px;font-size:1
 </div>
 </main>
 <footer>すべての計算は abmseed（Rust）を WebAssembly にしたものがブラウザの中で実行します。<a href="../housing/">住宅市場シミュレーター →</a></footer>
+<section lang="en"><h2>Agent-based models in this gallery</h2><p>Each model runs in your browser with <a href="https://github.com/kent-tokyo/abmseed">abmseed</a>, an open-source agent-based modeling (ABM) library written in Rust and usable from Rust, Python and WebAssembly.</p><ul><li>Langton's ant</li><li>Boids flocking</li><li>Schelling segregation</li><li>Ant foraging with pheromone</li><li>Nagel-Schreckenberg traffic jams</li><li>Conway's Game of Life</li><li>Sugarscape wealth distribution</li><li>Minority Game</li><li>Evolutionary game</li><li>Abelian sandpile</li><li>SIR / SIRS epidemic</li><li>Preferential attachment network</li><li>Axelrod culture</li><li>Bounded confidence opinion formation</li><li>Threshold cascade</li><li>Double auction</li><li>Investor herding</li><li>Spatial prisoner's dilemma</li></ul></section>
 <script type="module">
 import init, {LangtonsAnt, Flock, Schelling, AntForaging, Traffic, CellularAutomaton, Sugarscape, MinorityGame, EvolutionaryGame, Sandpile, Epidemic, PreferentialAttachment, CulturalDissemination, BoundedConfidence, ThresholdCascade, DoubleAuction, Herding, SpatialDilemma} from "../abmseed.js";
 await init();

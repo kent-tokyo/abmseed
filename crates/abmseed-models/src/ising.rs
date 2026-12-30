@@ -1,5 +1,5 @@
 //! Two-dimensional Ising model with heat-bath (Glauber) dynamics.
-use abmseed::{Model, RandomStream, draw};
+use abmseed_core::{Model, RandomStream, draw};
 use serde::Serialize;
 
 /// Random stream for spin updates.

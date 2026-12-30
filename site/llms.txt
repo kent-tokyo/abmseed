@@ -1,0 +1,16 @@
+# abmseed
+
+> Agent-based modeling (ABM) and simulation library written in Rust, usable from Rust (`cargo add abmseed`), Python (`pip install abmseed`) and WebAssembly (`npm install abmseed-wasm`). The same seed gives the same result in all three. The API is still evolving.
+
+## Documentation
+
+- [README](https://github.com/kent-tokyo/abmseed/blob/main/README.md): overview and quick start
+- [Built-in models](https://github.com/kent-tokyo/abmseed/blob/main/docs/models.md): every model with a Python snippet
+- [Comparison with Mesa and krABMaga](https://github.com/kent-tokyo/abmseed/blob/main/docs/comparison.md)
+- [Mesa migration guide](https://github.com/kent-tokyo/abmseed/blob/main/docs/mesa-migration.md)
+- [Feature matrix by language](https://github.com/kent-tokyo/abmseed/blob/main/docs/feature-matrix.md)
+
+## Demos
+
+- [Model Gallery](https://kent-tokyo.github.io/abmseed/gallery/)
+- [Interactive experiments](https://abmseed.io)

@@ -42,7 +42,7 @@ mod traffic;
 mod unbounded_ant;
 mod voter;
 
-pub use abmseed::{
+pub use abmseed_core::{
     BoundaryCondition, Cycle, DirectedGraph, Direction, Field2D, Graph, Grid, GridSearchError,
     Model, OneAtATime, OnlineStatistics, ParameterGrid, PeriodicSpace2D, RankingError, Schedule,
     SparseGrid, TInterval, Ticket, Trajectory, bootstrap_mean_interval, compare_interval,

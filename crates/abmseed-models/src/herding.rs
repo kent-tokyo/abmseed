@@ -1,7 +1,7 @@
 //! Kirman's ant model of herding between two opinions, such as optimism and
 //! pessimism among investors.
 use crate::{MAX_CELLS, unit_interval};
-use abmseed::{Model, draw, sample};
+use abmseed_core::{Model, draw, sample};
 use serde::Serialize;
 
 /// Random streams: who reconsiders, who they meet and what they decide.

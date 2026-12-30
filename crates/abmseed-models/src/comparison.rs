@@ -1,6 +1,6 @@
 //! Paired comparison of two Schelling thresholds on shared seeds.
 use crate::{Schelling, Stats};
-use abmseed::{Model, paired_interval, sweep};
+use abmseed_core::{Model, paired_interval, sweep};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]

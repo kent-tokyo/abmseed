@@ -7,18 +7,20 @@ name = "abmseed"
 version = "0.6.1"
 dependencies = [
  "abmseed-core",
- "rayon",
 ]
 
 [[package]]
 name = "abmseed-core"
 version = "0.6.1"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "abmseed-models"
 version = "0.6.1"
 dependencies = [
- "abmseed",
+ "abmseed-core",
  "rayon",
  "serde",
  "serde_json",

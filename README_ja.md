@@ -4,7 +4,9 @@
 
 [English](README.md) · 日本語
 
-経済・社会のエージェントベースモデルをRustで書き、同じ計算をネイティブ、WebAssembly、Pythonから実行するライブラリです。開発中のためAPIは変更されることがあります。
+abmseedは、経済・社会を対象とするエージェントベースモデリング（ABM、マルチエージェントシミュレーション）のライブラリです。Rustで書かれていて、Rust、Python、WebAssemblyから使えます。速くて再現できる実験をしたい研究者、学生、開発者向けで、同じseedなら3環境で同じ結果になります。Schellingの分居、Boids、SIR感染症、Sugarscape、ダブルオークションなどの[組み込みモデル](docs/models.md)と、対比較、感度分析、較正の機能があります。開発中のためAPIは変更されることがあります。
+
+[組み込みモデル（英語）](docs/models.md) · [Mesa・krABMagaとの比較（英語）](docs/comparison.md) · [Mesaからの移行（英語）](docs/mesa-migration.md) · [モデルギャラリー](https://kent-tokyo.github.io/abmseed/gallery/) · [abmseed.io](https://abmseed.io)
 
 4 vCPUのLinuxクラウドコンテナで256×256の分居モデルを100ステップ実行したところ、直列10回の中央値はabmseed 31.3 ms、krABMaga 0.6.2（独自の格子を使う版）487 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
 
@@ -20,7 +22,7 @@ cargo run --release --locked -p abmseed-models --features parallel --example pai
 分居モデルで転居の基準を30%と40%に変え、同じ初期配置100組から100ステップ進めます。結果には各組の差、平均差、ペア単位で1000回再標本化した95%区間、差が最大の試行で最初に行動が分かれた個体が含まれます。seedはJSONで精度を失わないよう十進文字列で保存します。
 
 ```rust
-use abmseed_models::{Model, Schelling};
+use abmseed::{Model, models::Schelling};
 
 fn main() -> Result<(), &'static str> {
     let mut town = Schelling::new(256, 256, 80, 30, 17)?;
@@ -36,20 +38,35 @@ fn main() -> Result<(), &'static str> {
 ## インストール
 
 ```sh
-cargo add abmseed-models        # Rust
-python -m pip install abmseed   # Python 3.10以降
-npm install abmseed-wasm        # WebAssemblyのESモジュール
+cargo add abmseed --features models   # Rust
+python -m pip install abmseed         # Python 3.10以降
+npm install abmseed-wasm              # WebAssemblyのESモジュール
 ```
+
+Rustのfeatureはabmseed 0.7.0以降で使えます。0.6.0では `abmseed-models` などのクレートを直接追加してください。
 
 wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています。GitHubの各リリースには、単体で動くデモと`SHA256SUMS`も含まれます。パッケージのビルドと検証の流れは[リリース手順](docs/releasing.md)を参照してください。
 
 ## Rust API
 
+`abmseed` はアンブレラクレートで、依存を1つ追加すればライブラリ全体を使えます。クレート直下には、自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約があります。それ以外はCargoのfeatureで選びます。既定ではすべて無効です。
+
+| feature | モジュール | 内容 |
+| --- | --- | --- |
+| `models` | `abmseed::models` | 組み込みモデル（`Schelling`、`Exchange`、`Market`、`Voter`、`Ising`、`Flock`、`Crowd` など）と `compare` |
+| `market` | `abmseed::market` | 汎用市場エンジン |
+| `calibration` | `abmseed::calibration` | 感度分析、ABC-SMC、較正 |
+| `housing` | `abmseed::housing` | 住宅市場モデル。`market` と `calibration` も有効になる |
+| `full` | 上記すべて | |
+| `parallel` | | 有効にした全モジュールのマルチスレッド実行 |
+
+各モジュールは独立したクレートなので、直接依存に追加することもできます。
+
 | パッケージ | 主な機能 |
 | --- | --- |
-| abmseed | 自作モデル向けの `Model`、試行順を保つ `sweep`、`paired_interval`、格子、乱数、イベント予約 |
-| abmseed-models | 組み込みモデル（`Schelling`、`Exchange`、`Market`、`Voter`、`Ising`、`Flock`、`Crowd` など）と `compare` |
-| abmseed-core | 決定的な乱数 |
+| abmseed | アンブレラクレート。次の5クレートを再エクスポートする |
+| abmseed-core | `Model`、乱数、格子、グラフ、イベント予約、試行の反復、統計 |
+| abmseed-models | 組み込みモデル |
 | abmseed-market | 汎用市場エンジン |
 | abmseed-calibration | 感度分析、ABC-SMC、較正 |
 | abmseed-housing | 住宅市場モデル |
@@ -68,7 +85,7 @@ Mesa から移行する場合は [Mesa 移行ガイド（英語）](docs/mesa-mi
 
 格子、エージェント、時系列、アニメーションを matplotlib で描くには `abmseed[plot]` をインストールし、[描画ガイド（英語）](docs/visualization.md) を参照してください。
 
-感度分析（Morris・Sobol）、ABC-SMC、パラメータ較正、住宅市場モデルも Python から使えます（`abmseed.calibration`、`abmseed.housing`）。使い方は [較正と感度分析](docs/calibration.md) と [住宅市場モデル](docs/housing-model.md)、Rust・Python・Wasm で使える機能は [機能対応表（英語）](docs/feature-matrix.md) を参照してください。
+感度分析（Morris・Sobol）、ABC-SMC、パラメータ較正、住宅市場モデルも Python から使えます（`abmseed.calibration`、`abmseed.housing`）。実験結果の重回帰、固定効果、ロジット、偏相関は `abmseed.regression`（[回帰分析](docs/regression.md)）です。使い方は [較正と感度分析](docs/calibration.md) と [住宅市場モデル](docs/housing-model.md)、Rust・Python・Wasm で使える機能は [機能対応表（英語）](docs/feature-matrix.md) を参照してください。
 
 Python 3.10 以降を使います。仮想環境内で PyPI からインストールします。
 
@@ -150,6 +167,7 @@ node tests/wasm_smoke.mjs
 
 - [ドキュメント索引](docs/README.md): ガイド、モデル仕様、解析モジュールの一覧
 - [ベンチマークと他ライブラリとの比較](docs/measurements.md)
+- [Lean 4の証明とTLA+の仕様](formal/README.md): 保存則、価格規則、返済、交通、格子に関する40の定理を、`sorry`を使わずLean本体だけで証明しています。証明の対象は仕様で、Rust実装は同じLeanの定義から作ったテストベクトルと照合します
 - [検証状況カタログ](docs/verification-catalog.md): 組み込みモデルごとの仕様、参照実装との照合、全数検査、[Leanの証明](formal/README.md)、Rust・Python・Wasmの一致、理論値との比較と、検証していない範囲
 
 ## 連続空間の群れモデル（試作）

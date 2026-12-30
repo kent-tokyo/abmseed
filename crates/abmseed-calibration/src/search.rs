@@ -77,7 +77,7 @@ fn evaluate(
     objective: &(impl Fn(&[f64]) -> f64 + Sync + Send),
 ) -> Vec<Evaluation> {
     let indices: Vec<u64> = (0..points.len() as u64).collect();
-    let losses = abmseed::sweep(&indices, |i| objective(&points[i as usize]));
+    let losses = abmseed_core::sweep(&indices, |i| objective(&points[i as usize]));
     points
         .into_iter()
         .zip(losses)

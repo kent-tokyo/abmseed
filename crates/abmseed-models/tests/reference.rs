@@ -116,7 +116,7 @@ fn traced_moves_reconstruct_multiple_steps_and_preserve_ids() {
 // vacancies, resolves competition, and applies all moves simultaneously.
 #[test]
 fn independent_transition_matches_full_trajectories() {
-    use abmseed::{draw, sample};
+    use abmseed_core::{draw, sample};
     use std::cmp::Reverse;
     for (width, height) in [(3, 3), (3, 8), (9, 3), (5, 7)] {
         for density in [20, 75, 100] {

@@ -1,5 +1,5 @@
 //! Ants that carry food to a nest and mark the way with pheromone.
-use abmseed::{BoundaryCondition, Field2D, Model, sample};
+use abmseed_core::{BoundaryCondition, Field2D, Model, sample};
 use serde::Serialize;
 
 /// Random stream for the direction an ant takes.

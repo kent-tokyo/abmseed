@@ -1,5 +1,5 @@
 //! The Minority Game of Challet and Zhang.
-use abmseed::{Model, RandomStream, sample};
+use abmseed_core::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random streams: tie breaks and initial strategy tables.

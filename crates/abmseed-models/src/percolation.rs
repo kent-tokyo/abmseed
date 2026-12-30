@@ -1,6 +1,6 @@
 //! Site percolation on a square lattice, opened one site at a time
 //! (Newman-Ziff). After k steps the open set is a uniformly random k-subset.
-use abmseed::{Model, sample};
+use abmseed_core::{Model, sample};
 use serde::Serialize;
 
 /// Random stream for the opening order.

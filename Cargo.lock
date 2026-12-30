@@ -6,15 +6,17 @@ version = 4
 name = "abmseed"
 version = "0.6.1"
 dependencies = [
+ "abmseed-calibration",
  "abmseed-core",
- "rayon",
+ "abmseed-housing",
+ "abmseed-market",
+ "abmseed-models",
 ]
 
 [[package]]
 name = "abmseed-calibration"
 version = "0.6.1"
 dependencies = [
- "abmseed",
  "abmseed-core",
  "serde",
  "serde_json",
@@ -23,6 +25,9 @@ dependencies = [
 [[package]]
 name = "abmseed-core"
 version = "0.6.1"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "abmseed-games"
@@ -35,7 +40,6 @@ dependencies = [
 name = "abmseed-housing"
 version = "0.6.1"
 dependencies = [
- "abmseed",
  "abmseed-calibration",
  "abmseed-core",
  "abmseed-market",
@@ -58,7 +62,6 @@ dependencies = [
 name = "abmseed-market"
 version = "0.6.1"
 dependencies = [
- "abmseed",
  "abmseed-core",
  "serde",
  "serde_json",
@@ -68,7 +71,7 @@ dependencies = [
 name = "abmseed-models"
 version = "0.6.1"
 dependencies = [
- "abmseed",
+ "abmseed-core",
  "rayon",
  "serde",
  "serde_json",

@@ -1,5 +1,5 @@
 //! Independent simple symmetric random walks on the integer lattice Z^d.
-use abmseed::{Model, RandomStream, sample};
+use abmseed_core::{Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random stream used to choose each walker's step.

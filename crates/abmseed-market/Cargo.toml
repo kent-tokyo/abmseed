@@ -12,13 +12,12 @@ keywords = ["agent-based", "simulation", "market", "matching", "reproducible"]
 categories = ["simulation", "science", "finance"]
 
 [dependencies]
-abmseed.workspace = true
 abmseed-core.workspace = true
 serde.workspace = true
 
 [features]
 # Run scenario replicas in parallel; results are identical either way.
-parallel = ["abmseed/parallel"]
+parallel = ["abmseed-core/parallel"]
 
 [dev-dependencies]
 serde_json.workspace = true

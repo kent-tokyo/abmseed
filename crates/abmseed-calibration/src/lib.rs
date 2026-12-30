@@ -12,16 +12,19 @@
 //!   Saltelli design; [`sobol_from_outputs`] matches
 //!   `scipy.stats.sobol_indices`.
 //! - [`abc_smc`] samples an approximate posterior with ABC-SMC.
+//! - [`ols`], [`logit`] and [`partial_correlation`] summarize how parameters
+//!   moved an outcome across runs.
 //!
 //! The objective is any `Fn(&[f64]) -> f64`; models decide how parameters
 //! map onto their configuration and how many seeds to average. Candidate
-//! evaluations run through [`abmseed::sweep`], so the `parallel` feature
+//! evaluations run through [`abmseed_core::sweep`], so the `parallel` feature
 //! parallelizes them without changing results.
 #![forbid(unsafe_code)]
 
 mod abc;
 mod morris;
 mod qmc;
+mod regression;
 mod search;
 mod sobol;
 mod sobol_directions;
@@ -30,6 +33,10 @@ mod targets;
 
 pub use abc::{AbcGeneration, AbcKernel, AbcOptions, AbcResult, Particle, abc_smc};
 pub use morris::{MorrisEffect, morris};
+pub use regression::{
+    Covariance, Fit, PartialCorrelation, RegressionOptions, WaldTest, critical_value, logit, ols,
+    partial_correlation, wald_test,
+};
 pub use search::{CalibrationMethod, CalibrationOptions, CalibrationResult, Evaluation, calibrate};
 pub use sobol::{SobolDesign, SobolIndex, sobol, sobol_from_outputs, sobol_quasi};
 pub use space::{Parameter, ParameterSpace};

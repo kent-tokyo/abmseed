@@ -4,7 +4,9 @@
 
 English · [日本語](README_ja.md)
 
-abmseed is a Rust library for agent-based models of economic and social systems. Write a model in Rust and run the same simulation natively, in WebAssembly, or from Python. The API is still evolving.
+abmseed is an agent-based modeling (ABM) and simulation library for economic and social systems, written in Rust and usable from Rust, Python and WebAssembly. It is for researchers, students and developers who want fast, reproducible experiments: the same seed gives the same result in all three environments. It includes [built-in models](docs/models.md) such as Schelling segregation, Boids, SIR epidemics, Sugarscape and a double auction, plus paired comparisons, sensitivity analysis and calibration. The API is still evolving.
+
+[Built-in models](docs/models.md) · [Compared with Mesa and krABMaga](docs/comparison.md) · [Mesa migration guide](docs/mesa-migration.md) · [Model Gallery](https://kent-tokyo.github.io/abmseed/gallery/) · [abmseed.io](https://abmseed.io)
 
 On a 4 vCPU Linux cloud container, abmseed ran a 256×256 Schelling segregation model for 100 steps in 31.3 ms, compared with 487 ms for krABMaga 0.6.2 on its own grid. Both timings are medians of 10 serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 
@@ -20,7 +22,7 @@ cargo run --release --locked -p abmseed-models --features parallel --example pai
 The paired experiment runs the Schelling model for 100 steps at satisfaction thresholds of 30% and 40%, using the same 100 initial grids in both conditions. The output includes the difference for each pair, the mean difference, a 95% interval based on 1,000 bootstrap resamples of whole pairs, and the first agent whose decision diverged in the pair with the largest absolute difference. Seeds are stored as decimal strings to preserve precision in JSON.
 
 ```rust
-use abmseed_models::{Model, Schelling};
+use abmseed::{Model, models::Schelling};
 
 fn main() -> Result<(), &'static str> {
     let mut town = Schelling::new(256, 256, 80, 30, 17)?;
@@ -36,20 +38,35 @@ The grid wraps in both directions. Each resident looks at the occupied cells amo
 ## Install
 
 ```sh
-cargo add abmseed-models        # Rust
-python -m pip install abmseed   # Python 3.10 or later
-npm install abmseed-wasm        # WebAssembly ES module
+cargo add abmseed --features models   # Rust
+python -m pip install abmseed         # Python 3.10 or later
+npm install abmseed-wasm              # WebAssembly ES module
 ```
+
+The Rust features need abmseed 0.7.0 or later. With 0.6.0, add `abmseed-models` and the other crates directly.
 
 Wheels are available for macOS arm64, Linux x86_64, and Windows x64. Each release on GitHub also includes the standalone demo and `SHA256SUMS`. See [Releasing abmseed](docs/releasing.md) for how packages are built and checked.
 
 ## Rust API
 
+`abmseed` is an umbrella crate, so one dependency covers the whole library. Its root has `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling. The rest is behind Cargo features, all off by default:
+
+| Feature | Module | Contents |
+| --- | --- | --- |
+| `models` | `abmseed::models` | Built-in models (`Schelling`, `Exchange`, `Market`, `Voter`, `Ising`, `Flock`, `Crowd` and others) and `compare` |
+| `market` | `abmseed::market` | General market engine |
+| `calibration` | `abmseed::calibration` | Sensitivity analysis, ABC-SMC and calibration |
+| `housing` | `abmseed::housing` | Housing-market model; also enables `market` and `calibration` |
+| `full` | all of the above | |
+| `parallel` | | Multi-threaded execution in every enabled module |
+
+The modules are separate crates that you can also depend on directly:
+
 | Package | Main features |
 | --- | --- |
-| abmseed | `Model` for custom models, order-preserving `sweep`, `paired_interval`, grids, random sampling, and event scheduling |
-| abmseed-models | Built-in models (`Schelling`, `Exchange`, `Market`, `Voter`, `Ising`, `Flock`, `Crowd` and others) and `compare` |
-| abmseed-core | Deterministic random draws |
+| abmseed | Umbrella crate: re-exports the five crates listed next |
+| abmseed-core | `Model`, random draws, grids, graphs, scheduling, sweeps, and statistics |
+| abmseed-models | Built-in models |
 | abmseed-market | General market engine |
 | abmseed-calibration | Sensitivity analysis, ABC-SMC and calibration |
 | abmseed-housing | Housing-market model |
@@ -86,7 +103,7 @@ for effect in calibration.morris(centre_price, {"demand_scale": (0.8, 1.2),
     print(effect.parameter, round(effect.mu_star))
 ```
 
-`abmseed.calibration` also has `sobol`, `abc_smc` and `calibrate`. See [calibration](docs/calibration.md), [the housing model](docs/housing-model.md), and [which features are available from Rust, Python and Wasm](docs/feature-matrix.md).
+`abmseed.calibration` also has `sobol`, `abc_smc` and `calibrate`. `abmseed.regression` summarizes results with linear and logistic regression and partial (rank) correlation ([guide](docs/regression.md), Japanese). See [calibration](docs/calibration.md), [the housing model](docs/housing-model.md), and [which features are available from Rust, Python and Wasm](docs/feature-matrix.md).
 
 Use Python 3.10 or later. Install abmseed from PyPI in a virtual environment.
 
@@ -152,6 +169,14 @@ See [the JavaScript majority-grid example](examples/web/majority_grid.mjs) for a
 
 `target/demo/gallery/` is the Model Gallery: Langton's ant, Boids, Schelling, ant foraging, traffic jams, the Game of Life, Sugarscape, the Minority Game, an evolutionary game, a sandpile, an epidemic, a growing network, the spread of culture, opinion formation, a threshold cascade, a double auction, investor herding and a spatial prisoner's dilemma with adjustable parameters. It is published at <https://kent-tokyo.github.io/abmseed/gallery/>.
 
+## FAQ
+
+**Is abmseed a replacement for Mesa?** For some uses. It suits paired experiments, reproducibility and speed with built-in models. Mesa has a larger ecosystem and interactive visualization. See the [comparison](docs/comparison.md).
+
+**Can I write my own model in Python?** Yes. Give `abmseed.experiment` a Python class with `step` and `metrics`. Python code runs at Python speed unless it uses [`abmseed.bulk`](docs/python-bulk.md).
+
+**Are the models validated against real data?** No. They are for study and experiments. The [verification catalog](docs/verification-catalog.md) lists what has and has not been checked for each model.
+
 ## Verification and project status
 
 ```sh
@@ -166,6 +191,7 @@ The last two commands check the built wheel and WebAssembly module against the R
 
 - [Documentation index](docs/README.md): every guide, model specification and analysis module
 - [Benchmarks and comparisons (Japanese)](docs/measurements.md)
+- [Lean 4 proofs and TLA+ specifications](formal/README.md): 40 theorems without `sorry`, using core Lean only, on conservation laws, pricing rules, loan repayment, traffic and lattice geometry. They prove properties of the specifications; the Rust code is checked against test vectors generated from the same Lean definitions
 - [Verification catalog (Japanese)](docs/verification-catalog.md): for each built-in model, the specification, reference-implementation checks, exhaustive checks, [Lean proofs](formal/README.md), Rust/Python/Wasm agreement, and comparisons with theory, with experiment records and what is not verified
 
 ## Continuous-space flocking prototype

@@ -132,6 +132,7 @@ mod analytic;
 mod bulk;
 mod flock;
 mod random;
+mod regression;
 mod schelling;
 use flock::Flock;
 use schelling::Schelling;
@@ -202,6 +203,7 @@ use crowd::Crowd;
 fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     games::register(module)?;
     calibration::register(module)?;
+    regression::register(module)?;
     housing::register(module)?;
     analytic::register(module)?;
     bulk::register(module)?;

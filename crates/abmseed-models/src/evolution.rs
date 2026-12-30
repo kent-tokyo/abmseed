@@ -1,6 +1,6 @@
 //! Imitation dynamics with mutation for a symmetric two-strategy game in a
 //! well-mixed population.
-use abmseed::{Model, RandomStream};
+use abmseed_core::{Model, RandomStream};
 use serde::Serialize;
 
 /// Random streams: model to imitate, imitation decision and mutation.

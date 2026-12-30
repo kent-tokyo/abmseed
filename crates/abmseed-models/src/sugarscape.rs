@@ -1,5 +1,5 @@
 //! A compact Sugarscape with a wealth tax and redistribution.
-use abmseed::{Grid, Model, draw, sample};
+use abmseed_core::{Grid, Model, draw, sample};
 use serde::Serialize;
 
 /// Random streams: activation order, initial placement and traits, tie breaks.

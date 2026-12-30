@@ -12,7 +12,6 @@ keywords = ["agent-based", "housing", "real-estate", "simulation", "market"]
 categories = ["simulation", "science", "finance"]
 
 [dependencies]
-abmseed.workspace = true
 abmseed-calibration.workspace = true
 abmseed-core.workspace = true
 abmseed-market.workspace = true
@@ -22,4 +21,4 @@ serde.workspace = true
 serde_json.workspace = true
 
 [features]
-parallel = ["abmseed/parallel", "abmseed-calibration/parallel", "abmseed-market/parallel"]
+parallel = ["abmseed-core/parallel", "abmseed-calibration/parallel", "abmseed-market/parallel"]

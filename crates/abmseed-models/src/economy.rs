@@ -1,4 +1,4 @@
-use abmseed::{Model, RandomStream, Schedule, Ticket, sample};
+use abmseed_core::{Model, RandomStream, Schedule, Ticket, sample};
 use serde::{Deserialize, Serialize};
 
 /// Marks an agent that sends nothing; ids stay below `MAX_CELLS`.

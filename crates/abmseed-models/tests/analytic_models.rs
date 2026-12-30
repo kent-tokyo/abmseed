@@ -13,7 +13,7 @@
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 mod common;
 
-use abmseed::{draw, sample};
+use abmseed_core::{draw, sample};
 use abmseed_models::{Ising, Model, Percolation, RandomWalk, Voter};
 use common::{Gen, check};
 use std::collections::VecDeque;

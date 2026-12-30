@@ -1,6 +1,6 @@
 //! Every short sequence of `Market` operations against a linear reference queue.
 //! The same operations are model-checked in `formal/tla/EventQueue.tla`.
-use abmseed::sample;
+use abmseed_core::sample;
 use abmseed_models::{Event, Market, MarketStats};
 
 const BUYERS: u32 = 2;

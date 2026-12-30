@@ -1,4 +1,4 @@
-use abmseed::{Grid, Model, RandomStream, draw, sample};
+use abmseed_core::{Grid, Model, RandomStream, draw, sample};
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "external-scheduler")]

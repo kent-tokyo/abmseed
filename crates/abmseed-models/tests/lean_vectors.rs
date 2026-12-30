@@ -1,6 +1,6 @@
 //! Compares the implementation with vectors computed by the Lean definitions
 //! that `formal/` proves theorems about (`formal/Vectors.lean`).
-use abmseed::Model;
+use abmseed_core::Model;
 use abmseed_models::{Ant, LangtonsAnt, Traffic};
 
 #[test]

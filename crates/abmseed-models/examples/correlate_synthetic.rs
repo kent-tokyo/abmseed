@@ -1,6 +1,6 @@
 //! Compare model trajectories against a synthetic reference series.
 //! Run with `cargo run -p abmseed-models --example correlate_synthetic`.
-use abmseed::pearson_correlation;
+use abmseed_core::pearson_correlation;
 use abmseed_models::{Model, Schelling};
 
 fn trajectory(threshold: u8, seed: u64) -> Result<Vec<f64>, &'static str> {

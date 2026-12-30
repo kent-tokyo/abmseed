@@ -12,12 +12,12 @@ keywords = ["agent-based", "simulation", "abm", "reproducible"]
 categories = ["simulation", "science"]
 
 [dependencies]
-abmseed.workspace = true
+abmseed-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 rayon = { workspace = true, optional = true }
 
 [features]
-parallel = ["abmseed/parallel", "dep:rayon"]
+parallel = ["abmseed-core/parallel", "dep:rayon"]
 external-scheduler = []
 profiling = []

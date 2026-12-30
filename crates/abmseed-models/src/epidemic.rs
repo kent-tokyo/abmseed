@@ -1,6 +1,6 @@
 //! Stochastic SIR / SIRS epidemic on a periodic grid with the Moore neighborhood.
 use crate::{MAX_CELLS, unit_interval};
-use abmseed::{Grid, Model, RandomStream, sample};
+use abmseed_core::{Grid, Model, RandomStream, sample};
 use serde::Serialize;
 
 /// Random streams: state transitions and initial placement.
