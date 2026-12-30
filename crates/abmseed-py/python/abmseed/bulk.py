@@ -27,7 +27,8 @@ import numpy as np
 from . import abmseed as _native
 
 __all__ = [
-    "AgentSet", "count_neighbors", "draws", "move", "neighbor_counts", "resolve", "samples",
+    "AgentSet", "count_neighbors", "draws", "move", "neighbor_counts", "radius_neighbors",
+    "resolve", "samples", "transition", "weighted_samples",
 ]
 
 
@@ -167,6 +168,46 @@ def move(cells: np.ndarray, positions: np.ndarray, targets: Any, winners: Any) -
         raise ValueError("winners must be a one-dimensional boolean array")
     return _native._bulk_move(cells, positions, _integers(targets, np.int64, "targets"),
                               np.ascontiguousarray(mask))
+
+
+def _floats(values: Any, ndim: int, label: str) -> np.ndarray:
+    array = np.asarray(values)
+    if array.ndim != ndim or (array.size and array.dtype.kind not in "iuf"):
+        raise ValueError(f"{label} must be a {ndim}-dimensional array of real numbers")
+    return np.ascontiguousarray(array, dtype=np.float64)
+
+
+def radius_neighbors(points: Any, radius: float, *,
+                     size: tuple[float, float] | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """``(offsets, indices)`` of the points within ``radius`` of each point.
+
+    ``points`` has shape ``(n, 2)``. The neighbors of point ``i`` are
+    ``indices[offsets[i]:offsets[i + 1]]``, ascending, without ``i`` itself.
+    Distances equal to the radius count. With ``size=(width, height)`` the
+    plane wraps around, and each side must be at least twice the radius.
+    """
+    points = _floats(points, 2, "points")
+    period = None if size is None else (float(size[0]), float(size[1]))
+    return _native._bulk_radius_neighbors(points, float(radius), period)
+
+
+def weighted_samples(seed: int, tick: int, ids: Any, stream: int, weights: Any) -> np.ndarray:
+    """A reproducible index into ``weights`` for each agent ID, drawn in
+    proportion to the weights."""
+    return _native._bulk_weighted_samples(
+        _floats(weights, 1, "weights"), seed, tick, _integers(ids, np.int64, "ids"), stream)
+
+
+def transition(states: Any, matrix: Any, seed: int, tick: int, ids: Any,
+               stream: int) -> np.ndarray:
+    """The next state of each agent of a Markov chain.
+
+    Row ``states[i]`` of the square ``matrix`` holds the probabilities of the
+    next state of agent ``i`` and must sum to 1.
+    """
+    return _native._bulk_transition(
+        _integers(states, np.int64, "states"), _floats(matrix, 2, "matrix"), seed, tick,
+        _integers(ids, np.int64, "ids"), stream)
 
 
 class AgentSet:

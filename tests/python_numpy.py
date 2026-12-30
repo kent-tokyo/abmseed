@@ -196,6 +196,62 @@ assert agents["total"].tolist() == [3, 4, 0] and agents["name"].tolist() == ["ab
 agents.add(0, small=[], total=[], name=[], real=[], flag=[])
 assert len(agents) == 3
 
+# radius_neighbors matches comparing every pair.
+def all_pairs(points, radius, size):
+    out = []
+    for i, p in enumerate(points):
+        d = np.abs(points - p)
+        if size is not None:
+            d = np.abs(points % size - p % size)
+            d = np.minimum(d, np.asarray(size) - d)
+        near = np.flatnonzero((d * d).sum(axis=1) <= radius * radius)
+        out.append(near[near != i].tolist())
+    return out
+
+
+for trial in range(300):
+    count = int(generator.integers(0, 40))
+    radius = float(generator.uniform(0.1, 4))
+    size = None
+    if trial % 2:
+        size = (float(generator.uniform(2, 6)) * radius, float(generator.uniform(2, 6)) * radius)
+    points = generator.uniform(-10, 10, (count, 2))
+    if trial % 5 == 0:
+        points = np.round(points)  # ties and points on the radius
+        radius = float(round(radius)) + 1
+        size = None if size is None else (4 * radius, 5 * radius)
+    offsets, indices = bulk.radius_neighbors(points, radius, size=size)
+    got = [indices[offsets[i]:offsets[i + 1]].tolist() for i in range(count)]
+    assert offsets.shape == (count + 1,) and got == all_pairs(points, radius, size), trial
+for bad in [dict(points=[[0.0, np.nan]], radius=1), dict(points=[[0.0, 0.0]], radius=0),
+            dict(points=[0.0, 0.0], radius=1), dict(points=[[0.0, 0.0]], radius=1, size=(1.0, 5.0))]:
+    rejects(bulk.radius_neighbors, **bad)
+
+
+# weighted_samples and transition follow the documented draw.
+def uniform(ids):
+    return (bulk.draws(4, 5, ids, 6) >> np.uint64(11)) * 2.0**-53
+
+
+ids = np.arange(5000)
+for weights in ([1.0], [0, 2, 0, 1, 0], generator.random(1000)):
+    total = np.cumsum(np.asarray(weights, float))
+    expected = np.searchsorted(total, uniform(ids) * total[-1], side="right")
+    got = bulk.weighted_samples(4, 5, ids, 6, weights)
+    assert np.array_equal(got, expected) and np.all(np.asarray(weights)[got] > 0)
+matrix = np.array([[0.2, 0.0, 0.8], [0.0, 1.0, 0.0], [0.5, 0.5, 0.0]])
+states = generator.integers(0, 3, len(ids))
+total = matrix.cumsum(axis=1)[states]
+expected = (total <= (uniform(ids) * total[:, -1])[:, None]).sum(axis=1)
+assert np.array_equal(bulk.transition(states, matrix, 4, 5, ids, 6), expected)
+assert bulk.transition([], matrix, 4, 5, [], 6).size == 0
+for weights in ([], [0, 0], [-1, 2], [np.nan], [np.inf], [[1]]):
+    rejects(bulk.weighted_samples, 4, 5, ids, 6, weights)
+for bad_states, bad_matrix in [([3], matrix), ([-1], matrix), ([0, 0], matrix),
+                               ([0], [[0.5, 0.4], [0, 1]]), ([0], [[1.5, -0.5], [0, 1]]),
+                               ([0], [[1.0, 0.0]])]:
+    rejects(bulk.transition, bad_states, bad_matrix, 4, 5, [0], 6)
+
 # A model written with bulk operations reproduces the built-in Schelling model.
 def bulk_schelling(grid, threshold, seed, steps, town):
     cells = grid.ravel()

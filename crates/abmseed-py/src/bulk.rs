@@ -115,7 +115,7 @@ fn _bulk_count_neighbors<'py>(
     PyArray1::from_vec(py, out).reshape([height, width])
 }
 
-fn agent_ids(ids: &[i64]) -> PyResult<Vec<u32>> {
+pub(crate) fn agent_ids(ids: &[i64]) -> PyResult<Vec<u32>> {
     ids.iter()
         .map(|&id| u32::try_from(id))
         .collect::<Result<_, _>>()
