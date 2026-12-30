@@ -1,5 +1,7 @@
 # Lean による形式証明
 
+**English summary.** This Lake project proves 40 theorems about the [abmseed](../README.md) agent-based models in Lean 4, with no Mathlib dependency and no `sorry`: wealth and inventory conservation, Schelling segregation move resolution, posted and bargained prices, loan repayment, the voter-model martingale, unbiased range sampling, traffic without collisions, torus neighborhoods, and reversibility of Langton's ant. `check-axioms.sh` builds the proofs and rejects non-standard axioms. The proofs cover the mathematical specifications, not the Rust code itself, which is compared with test vectors generated from the same Lean definitions. TLA+ specifications are in [`tla/`](tla). The rest of this page is in Japanese.
+
 [数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則・融資、乱数の範囲変換、交通、格子の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
 
 ```sh
