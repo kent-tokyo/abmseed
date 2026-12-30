@@ -63,3 +63,8 @@ import Abmseed
 #print axioms Abmseed.Social.herding_balanced
 #print axioms Abmseed.Social.infect_lt
 #print axioms Abmseed.Social.infect_none
+#print axioms Abmseed.Bulk.applyMoves_perm
+#print axioms Abmseed.Bulk.count_valid
+#print axioms Abmseed.Bulk.good_new
+#print axioms Abmseed.Bulk.good_add
+#print axioms Abmseed.Bulk.good_remove

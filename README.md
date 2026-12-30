@@ -195,7 +195,7 @@ The last two commands check the built wheel and WebAssembly module against the R
 
 - [Documentation index](docs/README.md): every guide, model specification and analysis module. These files describe the main branch; [the web pages](https://kent-tokyo.github.io/abmseed/docs/overview/) describe the latest release
 - [Benchmarks and comparisons (Japanese)](docs/measurements.md)
-- [Lean 4 proofs and TLA+ specifications](formal/README.md): 60 theorems without `sorry`, using core Lean only, on conservation laws, pricing rules, loan repayment, traffic, lattice geometry, the sandpile, threshold cascades and auctions. They prove properties of the specifications; the Rust code is checked against test vectors generated from the same Lean definitions
+- [Lean 4 proofs and TLA+ specifications](formal/README.md): 65 theorems without `sorry`, using core Lean only, on conservation laws, pricing rules, loan repayment, traffic, lattice geometry, the sandpile, threshold cascades and auctions. They prove properties of the specifications; the Rust code is checked against test vectors generated from the same Lean definitions
 - [Verification catalog (Japanese)](docs/verification-catalog.md): for each built-in model, the specification, reference-implementation checks, exhaustive checks, [Lean proofs](formal/README.md), Rust/Python/Wasm agreement, and comparisons with theory, with experiment records and what is not verified
 
 ## Continuous-space flocking prototype

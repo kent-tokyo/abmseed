@@ -1,6 +1,6 @@
 # Lean による形式証明
 
-**English summary.** This Lake project proves 60 theorems about the [abmseed](../README.md) agent-based models in Lean 4, with no Mathlib dependency and no `sorry`: wealth and inventory conservation, Schelling segregation move resolution, posted and bargained prices, loan repayment, the voter-model martingale, unbiased range sampling, traffic without collisions, torus neighborhoods, reversibility of Langton's ant, the abelian property of the sandpile, threshold cascades, double-auction price limits, preferential attachment, and absorbing states of further models. `check-axioms.sh` builds the proofs and rejects non-standard axioms. The proofs cover the mathematical specifications, not the Rust code itself, which is compared with test vectors generated from the same Lean definitions. TLA+ specifications are in [`tla/`](tla). The rest of this page is in Japanese.
+**English summary.** This Lake project proves 65 theorems about the [abmseed](../README.md) agent-based models in Lean 4, with no Mathlib dependency and no `sorry`: wealth and inventory conservation, Schelling segregation move resolution, posted and bargained prices, loan repayment, the voter-model martingale, unbiased range sampling, traffic without collisions, torus neighborhoods, reversibility of Langton's ant, the abelian property of the sandpile, threshold cascades, double-auction price limits, preferential attachment, order-independent bulk moves and unique agent ids, and absorbing states of further models. `check-axioms.sh` builds the proofs and rejects non-standard axioms. The proofs cover the mathematical specifications, not the Rust code itself, which is compared with test vectors generated from the same Lean definitions. TLA+ specifications are in [`tla/`](tla). The rest of this page is in Japanese.
 
 [数学的仕様書](../docs/model-specifications.md)のうち、Exchange・Schelling・Market・Voter と、[市場エンジン](../docs/market-engine.md)の価格規則・融資、乱数の範囲変換、交通、格子、砂山、しきい値連鎖、ダブルオークション、優先的選択、文化の伝播、空間ジレンマ、群集行動、感染症の中心となる性質を Lean 4 で証明する。Lean 本体（`lean-toolchain` で固定）だけを使い、Mathlib などの外部依存はない。
 
@@ -44,6 +44,9 @@ formal/check-axioms.sh
 | 34 | 空間ジレンマ: 近傍が一様なら戦略は変わらない | `Social.imitate_uniform` | `SpatialDilemma::step`（`dilemma.rs`） | 同上 |
 | 35 | 群集行動: 自発的な変化がなければ全員一致は吸収状態で、1の数が増える組と減る組は同数 | `Social.herding_consensus`、`herding_balanced` | `Herding::step`（`herding.rs`） | `economic_models.rs` |
 | 36 | 感染症: 状態は3つに閉じ、感染者がいなければ新規感染はない | `Social.infect_lt`、`infect_none` | `Epidemic::step`（`epidemic.rs`） | `math_models.rs` |
+| 37 | bulk の移動: 開始時の盤面で検査を通る移動は、どの順に適用しても同じ盤面になる | `Bulk.applyMoves_perm` | `_bulk_move`（`bulk.rs`） | `python_numpy.py` |
+| 38 | bulk の移動: 各値（空きを含む）のセル数は変わらない | `Bulk.count_valid` | 同上 | 同上 |
+| 39 | `AgentSet`: ID は一意で昇順のまま、追加で過去の ID を再利用しない | `Bulk.good_new`、`good_add`、`good_remove` | `AgentSet`（`bulk.py`） | 同上 |
 
 補助として `Exchange.recipient_lt`・`recipient_ne`（受取人 $k + [k \ge i]$ が範囲内で自分以外）、`Schelling.swap_target`（移動した個体の値が移動先に入る）も証明している。
 
