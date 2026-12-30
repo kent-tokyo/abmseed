@@ -12,7 +12,7 @@ the same names.
 | | Rust (crates.io) | Python (`pip install abmseed`) | Wasm (`npm install abmseed-wasm`) |
 | --- | --- | --- | --- |
 | Deterministic random draws (`draw`, `sample`, batches) | `abmseed-core` | `random_draw`, `random_draws`, `random_sample`, `random_samples` | same names |
-| Bulk array operations for Python models | `abmseed-py` | `abmseed.bulk` ([guide](python-bulk.md)) | no |
+| Bulk array operations, neighbor search and sampling for Python models | `abmseed-py` | `abmseed.bulk` ([guide](python-bulk.md)) | no |
 | Schelling, Flock, Crowd | `abmseed-models` | `Schelling`, `Flock`, `Crowd` | same classes |
 | Voter, Ising, RandomWalk, Percolation | `abmseed-models` | `Voter`, `Ising`, `RandomWalk`, `Percolation` | same classes |
 | Langton's ant (multiple ants, `RL`-style rules) | `abmseed-models` | `LangtonsAnt` | same class |

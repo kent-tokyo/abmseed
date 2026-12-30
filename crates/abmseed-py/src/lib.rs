@@ -130,6 +130,7 @@ use parameters::{OneAtATime, grid_search, rank_grid};
 
 mod analytic;
 mod bulk;
+mod bulk_more;
 mod flock;
 mod random;
 mod regression;
@@ -207,6 +208,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     housing::register(module)?;
     analytic::register(module)?;
     bulk::register(module)?;
+    bulk_more::register(module)?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<Schelling>()?;
     module.add_class::<Exchange>()?;

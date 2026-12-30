@@ -9,6 +9,9 @@ For models written in Python. Keep agent state in NumPy arrays and pass whole ar
 | `draws`, `samples` | the draws of `random_draw` / `random_sample` for an array of agent IDs |
 | `resolve(targets, priorities)` | one winner per contested target (highest priority, then lowest index) |
 | `move(cells, positions, targets, winners)` | move the winners in place, all or nothing, in any agent order |
+| `radius_neighbors(points, radius, size=None)` | the points within `radius` of each 2D point, as `(offsets, indices)`; `size` wraps the plane |
+| `weighted_samples(seed, tick, ids, stream, weights)` | a reproducible index per agent, in proportion to the weights |
+| `transition(states, matrix, seed, tick, ids, stream)` | the next state per agent from a transition probability matrix |
 | `AgentSet` | one array per attribute with stable IDs, `add` and `remove` |
 
 `boundary` is `"periodic"` (default) or `"open"`, and `neighborhood` is `"moore"` (default) or `"von_neumann"`. Arrays of the expected dtype are read without copying. Float arrays are rejected rather than truncated.
@@ -44,7 +47,23 @@ for tick in range(10):
     assert cells.tobytes() == town.snapshot()
 ```
 
+## Grouping: use NumPy
+
+There is no grouping operation here. `np.bincount` for sums and counts and `np.minimum.at` / `np.maximum.at` were within a factor of 2 of a Rust loop, so sums over groups or over graph neighbors stay in NumPy.
+
 ## Speed
+
+`comparison/python/bulk_ops.py` compares the neighbor search and sampling with the fastest NumPy versions we wrote and checks that the results are equal. On a 4-vCPU Linux cloud container (2026-12-30, best of 7):
+
+| Operation | Size | NumPy | `abmseed.bulk` | Ratio |
+| --- | --- | ---: | ---: | ---: |
+| Neighbor search, radius 3 | 100,000 points | 205.9 ms | 40.0 ms | 5.2 |
+| Weighted samples, 10 weights | 1,000,000 agents | 35.2 ms | 12.3 ms | 2.9 |
+| Weighted samples, 1,000 weights | 1,000,000 agents | 88.1 ms | 17.1 ms | 5.2 |
+| Transition, 3 states | 1,000,000 agents | 45.3 ms | 12.3 ms | 3.7 |
+| Transition, 20 states | 1,000,000 agents | 119.5 ms | 14.5 ms | 8.2 |
+
+`weighted_samples` with a million different weights is limited by memory access and was only 1.6 times faster.
 
 `comparison/python/bulk_schelling.py` times the same user-written Schelling model with NumPy only and with these operations, and checks both against the built-in model. On a 4-vCPU Linux cloud container (2026-12-27, 100 steps, medians):
 
