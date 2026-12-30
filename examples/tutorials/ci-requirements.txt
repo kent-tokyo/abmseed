@@ -1,5 +1,6 @@
 # CI installs the wheel built from the checkout, then these.
 mesa==3.5.4
+modelly-abm==1.5.2
 pandas==3.1.2
 polars==2.2.0
 pyarrow==26.0.1

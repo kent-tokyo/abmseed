@@ -5,6 +5,8 @@
 | [01_first_experiment.ipynb](01_first_experiment.ipynb) | Run the built-in Schelling model, load results into pandas, sweep a parameter, compare two conditions on the same seeds, save and resume a run |
 | [02_custom_agents.ipynb](02_custom_agents.ipynb) | Write your own agent class, use keyed random draws, run an experiment, analyze it with pandas and Polars, compare candidates pair by pair |
 | [03_from_mesa.ipynb](03_from_mesa.ipynb) | Port the Mesa Boltzmann wealth model and check that every value matches, then replace `batch_run` |
+| [04_mesa_bulk.ipynb](04_mesa_bulk.ipynb) | Keep a Mesa model and replace its agent loops with `abmseed.bulk` ([Colab](https://colab.research.google.com/github/kent-tokyo/abmseed/blob/main/examples/tutorials/04_mesa_bulk.ipynb)) |
+| [05_modelly_bulk.ipynb](05_modelly_bulk.ipynb) | The same with a Modelly model ([Colab](https://colab.research.google.com/github/kent-tokyo/abmseed/blob/main/examples/tutorials/05_modelly_bulk.ipynb)) |
 
 The [Mesa migration guide](../../docs/mesa-migration.md) covers the same ground as a reference.
 

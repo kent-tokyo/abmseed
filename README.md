@@ -181,6 +181,10 @@ See [the JavaScript majority-grid example](examples/web/majority_grid.mjs) for a
 
 **Are the models validated against real data?** No. They are for study and experiments. The [verification catalog](docs/verification-catalog.md) lists what has and has not been checked for each model.
 
+## Citing and compatibility
+
+Cite abmseed with [CITATION.cff](CITATION.cff) and name the version you ran. [Compatibility and versioning](docs/stability.md) says what stays stable between releases.
+
 ## Verification and project status
 
 ```sh

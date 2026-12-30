@@ -11,6 +11,10 @@ on:
       - 'docs/comparison.md'
       - 'docs/benchmarks.md'
       - 'docs/feature-matrix.md'
+      - 'docs/python-bulk.md'
+      - 'docs/python-regression.md'
+      - 'docs/stability.md'
+      - 'docs/README.md'
       - 'scripts/run-notebooks.py'
       - 'scripts/check-doc-snippets.py'
       - 'crates/abmseed/**'
@@ -33,6 +37,10 @@ on:
       - 'docs/comparison.md'
       - 'docs/benchmarks.md'
       - 'docs/feature-matrix.md'
+      - 'docs/python-bulk.md'
+      - 'docs/python-regression.md'
+      - 'docs/stability.md'
+      - 'docs/README.md'
       - 'scripts/run-notebooks.py'
       - 'scripts/check-doc-snippets.py'
       - 'crates/abmseed/**'
@@ -76,7 +84,7 @@ jobs:
       - name: Run the Python blocks of the migration guide
         run: python scripts/check-doc-snippets.py docs/mesa-migration.md
       - name: Run the Python blocks of the guides
-        run: python scripts/check-doc-snippets.py docs/models.md docs/guides/*.md
+        run: python scripts/check-doc-snippets.py docs/models.md docs/python-regression.md docs/guides/*.md
       - name: Render the documentation pages and check their links
         run: |
           python -m venv "$RUNNER_TEMP/docs-venv"
