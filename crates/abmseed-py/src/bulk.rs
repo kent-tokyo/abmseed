@@ -1,7 +1,9 @@
 //! Array operations for user-written models. The public API is `abmseed.bulk`.
 //!
-//! Inputs are NumPy arrays read in place; the GIL is kept while they are
-//! borrowed, so no other Python thread can change them during a call.
+//! Inputs are NumPy arrays read with the GIL held, so no other Python thread
+//! can change them while they are read. Functions that only need a copy of
+//! their input release the GIL to compute; `_bulk_move` writes in place and
+//! keeps it.
 use super::{m, value};
 use numpy::{
     PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray1, PyReadonlyArray2, PyReadwriteArray1,
@@ -75,10 +77,13 @@ fn _bulk_neighbor_counts<'py>(
 ) -> PyResult<Counts<'py>> {
     let (width, height) = shape(&grid, periodic)?;
     let pad = padded(grid.as_slice()?, width, height, periodic);
-    let mut same = vec![0; width * height];
-    let mut occupied = vec![0; width * height];
-    tally(&pad, width, moore, &mut same, |own, v| own != 0 && v == own);
-    tally(&pad, width, moore, &mut occupied, |_, v| v != 0);
+    let (same, occupied) = py.detach(|| {
+        let mut same = vec![0; width * height];
+        let mut occupied = vec![0; width * height];
+        tally(&pad, width, moore, &mut same, |own, v| own != 0 && v == own);
+        tally(&pad, width, moore, &mut occupied, |_, v| v != 0);
+        (same, occupied)
+    });
     Ok((
         PyArray1::from_vec(py, same).reshape([height, width])?,
         PyArray1::from_vec(py, occupied).reshape([height, width])?,
@@ -99,11 +104,14 @@ fn _bulk_count_neighbors<'py>(
         return error("state 0 needs a periodic grid: the border is filled with zeros");
     }
     let pad = padded(grid.as_slice()?, width, height, periodic);
-    let mut out = vec![0; width * height];
-    match state {
-        Some(state) => tally(&pad, width, moore, &mut out, |_, v| v == state),
-        None => tally(&pad, width, moore, &mut out, |_, v| v != 0),
-    }
+    let out = py.detach(|| {
+        let mut out = vec![0; width * height];
+        match state {
+            Some(state) => tally(&pad, width, moore, &mut out, |_, v| v == state),
+            None => tally(&pad, width, moore, &mut out, |_, v| v != 0),
+        }
+        out
+    });
     PyArray1::from_vec(py, out).reshape([height, width])
 }
 
@@ -124,10 +132,8 @@ fn _bulk_draws<'py>(
     stream: u32,
 ) -> PyResult<Bound<'py, PyArray1<u64>>> {
     let ids = agent_ids(ids.as_slice()?)?;
-    Ok(PyArray1::from_vec(
-        py,
-        m::draw_many(seed, tick, &ids, stream),
-    ))
+    let draws = py.detach(|| m::draw_many(seed, tick, &ids, stream));
+    Ok(PyArray1::from_vec(py, draws))
 }
 
 /// `abmseed.random_sample` for every ID.
@@ -141,7 +147,7 @@ fn _bulk_samples<'py>(
     bound: u32,
 ) -> PyResult<Bound<'py, PyArray1<u32>>> {
     let ids = agent_ids(ids.as_slice()?)?;
-    let samples = value(m::sample_many(seed, tick, &ids, stream, bound))?;
+    let samples = value(py.detach(|| m::sample_many(seed, tick, &ids, stream, bound)))?;
     Ok(PyArray1::from_vec(py, samples))
 }
 
@@ -196,7 +202,9 @@ fn resolve_winners(targets: &[i64], priorities: &[u64]) -> Vec<bool> {
 }
 
 /// Move the winning agents' values from `positions` to `targets`, updating
-/// both arrays. Nothing changes if any move is invalid.
+/// both arrays. Every move is checked against the grid as it was before the
+/// call, so the result does not depend on the order of the agents. Nothing
+/// changes if anything is invalid.
 #[pyfunction]
 fn _bulk_move(
     mut cells: PyReadwriteArray1<'_, u8>,
@@ -209,26 +217,30 @@ fn _bulk_move(
     if targets.len() != positions.len() || winners.len() != positions.len() {
         return error("positions, targets and winners must have the same length");
     }
+    let length = cells.len();
+    let cell = |i: i64| usize::try_from(i).ok().filter(|&i| i < length);
+    // Cells already claimed: by an agent standing there, or as a destination.
+    let mut claimed = vec![false; length];
+    for &position in positions.iter() {
+        let Some(at) = cell(position) else {
+            return error("a position is outside the grid");
+        };
+        if cells[at] == 0 || std::mem::replace(&mut claimed[at], true) {
+            return error("every agent must be on its own occupied cell");
+        }
+    }
     let mut moves = Vec::new();
     for agent in (0..positions.len()).filter(|&a| winners[a]) {
-        let cell = |i: i64| usize::try_from(i).ok().filter(|&i| i < cells.len());
-        let (Some(from), Some(to)) = (cell(positions[agent]), cell(targets[agent])) else {
-            return error("a position or target is outside the grid");
+        let Some(to) = cell(targets[agent]) else {
+            return error("a target is outside the grid");
         };
-        moves.push((agent, from, to));
-    }
-    // Apply while checking, and undo on the first conflict.
-    for done in 0..moves.len() {
-        let (_, from, to) = moves[done];
-        if cells[from] == 0 || cells[to] != 0 {
-            for &(_, from, to) in moves[..done].iter().rev() {
-                cells.swap(from, to);
-            }
-            return error("every move must go from an occupied cell to a distinct empty cell");
+        if cells[to] != 0 || std::mem::replace(&mut claimed[to], true) {
+            return error("every move must go to a distinct cell that is empty before the call");
         }
-        cells.swap(from, to);
+        moves.push((agent, to));
     }
-    for &(agent, _, to) in &moves {
+    for &(agent, to) in &moves {
+        cells.swap(positions[agent] as usize, to);
         positions[agent] = to as i64;
     }
     Ok(moves.len())
