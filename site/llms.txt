@@ -13,6 +13,9 @@
 - [Sensitivity analysis (Morris, Sobol)](https://kent-tokyo.github.io/abmseed/docs/sensitivity-analysis/)
 - [Calibration with ABC-SMC](https://kent-tokyo.github.io/abmseed/docs/calibration-abc/)
 - [Feature matrix by language](https://kent-tokyo.github.io/abmseed/docs/feature-matrix/)
+- [abmseed.bulk](https://kent-tokyo.github.io/abmseed/docs/python-bulk/): array operations for Python models
+- [abmseed.regression](https://kent-tokyo.github.io/abmseed/docs/python-regression/): regression on simulation results
+- [Compatibility and citation](https://kent-tokyo.github.io/abmseed/docs/stability/)
 
 - [MCP server](https://github.com/kent-tokyo/abmseed/tree/main/mcp): run the models from an AI assistant
 

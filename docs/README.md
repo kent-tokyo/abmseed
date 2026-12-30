@@ -15,6 +15,7 @@ Package overview and quick start: [README](../README.md) · [日本語](../READM
 | [guides/calibration-abc.md](guides/calibration-abc.md) | Calibration with ABC-SMC | EN |
 | [feature-matrix.md](feature-matrix.md) | Which features are available from Rust, Python and Wasm, and in which package | EN |
 | [mesa-migration.md](mesa-migration.md) | Porting a Mesa model to abmseed | EN |
+| [stability.md](stability.md) | Versioning, reproducibility, compatibility and citation | EN |
 | [visualization.md](visualization.md) | Plots and animations with `abmseed.plot` | EN |
 | [../examples/tutorials](../examples/tutorials/README.md) | Jupyter tutorials | EN |
 | [../examples/research](../examples/research/README.md) | Repeated games and a paired experiment | EN |
@@ -40,6 +41,7 @@ Package overview and quick start: [README](../README.md) · [日本語](../READM
 | Document | Module |
 | --- | --- |
 | [python-bulk.md](python-bulk.md) | `abmseed.bulk` |
+| [python-regression.md](python-regression.md) | `abmseed.regression` |
 | [python-agent-registry.md](python-agent-registry.md) | `abmseed.agents` |
 | [python-parameter-design.md](python-parameter-design.md) | `abmseed.design` |
 | [python-result-tables.md](python-result-tables.md) | `abmseed.table` |
