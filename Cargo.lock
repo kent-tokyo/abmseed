@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abmseed"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-calibration",
  "abmseed-core",
@@ -15,7 +15,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-calibration"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-core",
  "serde",
@@ -24,21 +24,21 @@ dependencies = [
 
 [[package]]
 name = "abmseed-core"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "abmseed-games"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-core",
 ]
 
 [[package]]
 name = "abmseed-housing"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-calibration",
  "abmseed-core",
@@ -49,7 +49,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-housing-wasm"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-housing",
  "abmseed-market",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-market"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-core",
  "serde",
@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-models"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-core",
  "rayon",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-py"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-calibration",
  "abmseed-games",
@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "abmseed-wasm"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed-models",
  "js-sys",
@@ -113,7 +113,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "benchmarks"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "abmseed",
  "abmseed-housing",

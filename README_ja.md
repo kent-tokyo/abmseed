@@ -43,7 +43,7 @@ python -m pip install abmseed         # Python 3.10以降
 npm install abmseed-wasm              # WebAssemblyのESモジュール
 ```
 
-Rustのfeatureはabmseed 0.7.0以降で使えます。0.6.0では `abmseed-models` などのクレートを直接追加してください。
+Rustのfeatureはabmseed 0.7.0以降で使えます。0.6.1以前では `abmseed-models` などのクレートを直接追加してください。
 
 wheelはmacOS arm64、Linux x86_64、Windows x64向けに配布しています。GitHubの各リリースには、単体で動くデモと`SHA256SUMS`も含まれます。パッケージのビルドと検証の流れは[リリース手順](docs/releasing.md)を参照してください。
 
