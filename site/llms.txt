@@ -14,6 +14,8 @@
 - [Calibration with ABC-SMC](https://kent-tokyo.github.io/abmseed/docs/calibration-abc/)
 - [Feature matrix by language](https://kent-tokyo.github.io/abmseed/docs/feature-matrix/)
 
+- [MCP server](https://github.com/kent-tokyo/abmseed/tree/main/mcp): run the models from an AI assistant
+
 ## Demos
 
 - [Model Gallery](https://kent-tokyo.github.io/abmseed/gallery/)
