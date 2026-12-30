@@ -169,6 +169,10 @@ See [the JavaScript majority-grid example](examples/web/majority_grid.mjs) for a
 
 `target/demo/gallery/` is the Model Gallery: Langton's ant, Boids, Schelling, ant foraging, traffic jams, the Game of Life, Sugarscape, the Minority Game, an evolutionary game, a sandpile, an epidemic, a growing network, the spread of culture, opinion formation, a threshold cascade, a double auction, investor herding and a spatial prisoner's dilemma with adjustable parameters. It is published at <https://kent-tokyo.github.io/abmseed/gallery/>.
 
+## MCP server
+
+[`mcp/`](mcp/README.md) lets an AI assistant run the built-in models through the Model Context Protocol.
+
 ## FAQ
 
 **Is abmseed a replacement for Mesa?** For some uses. It suits paired experiments, reproducibility and speed with built-in models. Mesa has a larger ecosystem and interactive visualization. See the [comparison](docs/comparison.md).

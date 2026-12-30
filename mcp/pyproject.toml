@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "abmseed-mcp"
+version = "0.1.0"
+description = "MCP server that runs abmseed agent-based simulation models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+dependencies = ["abmseed>=0.6.1", "mcp>=2,<3"]
+
+[project.urls]
+Repository = "https://github.com/kent-tokyo/abmseed"
+
+[project.scripts]
+abmseed-mcp = "abmseed_mcp:main"
+
+[tool.hatch.build.targets.wheel]
+include = ["abmseed_mcp.py"]
