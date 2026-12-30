@@ -192,6 +192,7 @@ jobs:
     # PyPI Trusted Publishing is registered for pypi.yml, so dispatch it.
     needs: [check, github-release]
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       actions: write
     env:
@@ -199,8 +200,25 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       # Always dispatched: a version that exists on PyPI may still be missing
-      # files, and pypi.yml skips the ones already there.
-      - run: gh workflow run pypi.yml --ref main -f tag="$RELEASE_TAG" -f publish=true
+      # files, and pypi.yml skips the ones already there. The job waits for
+      # that run, so that "Re-run failed jobs" dispatches it again after a
+      # failure (formal/tla/Release.tla).
+      - name: Run pypi.yml and wait for it
+        run: |
+          run_id=$(gh api -X POST "repos/$GH_REPO/actions/workflows/pypi.yml/dispatches" \
+            -f ref=main -f "inputs[tag]=$RELEASE_TAG" -f 'inputs[publish]=true' \
+            -F return_run_details=true --jq .workflow_run_id)
+          echo "https://github.com/$GH_REPO/actions/runs/$run_id"
+          while true; do
+            # A failed status request is retried; the job timeout bounds this.
+            state=$(gh api "repos/$GH_REPO/actions/runs/$run_id" \
+              --jq '.status + " " + (.conclusion // "")') || state=unknown
+            case "$state" in
+              "completed success") exit 0 ;;
+              completed*) echo "pypi.yml ended: $state" >&2; exit 1 ;;
+            esac
+            sleep 20
+          done
 
   crates:
     needs: [check, github-release]

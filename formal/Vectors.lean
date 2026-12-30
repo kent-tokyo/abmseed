@@ -197,6 +197,172 @@ def antLines : List String :=
       ++ ants.flatMap shown ++ final.2.flatMap shown
       ++ (List.range (w * h)).map fun i => num (final.1 i))
 
+/-- `Sandpile`: grains dropped where `sample` says, toppled until stable. -/
+partial def settle (w h : Nat) (t : Sandpile.Table) (cells : Array Nat) (avalanche : Nat)
+    (area : Array Bool) : Sandpile.Table × Nat × Array Bool :=
+  match cells.back? with
+  | none => (t, avalanche, area)
+  | some c =>
+    let cells := cells.pop
+    if t.h c < 4 then settle w h t cells avalanche area
+    else
+      let x := c % w
+      let y := c / w
+      let near := [(decide (0 < x), c - 1), (decide (x + 1 < w), c + 1), (decide (0 < y), c - w),
+        (decide (y + 1 < h), c + w)]
+      let found := (near.filter fun p => p.1).map Prod.snd
+      let next := Sandpile.topple (w * h) (fun _ j => if found.contains j then 1 else 0) c t
+      -- Freeze the heights: a chain of closures would grow with every toppling.
+      let frozen := (Array.range (w * h)).map next.h
+      let next : Sandpile.Table := ⟨fun i => frozen[i]!, next.lost⟩
+      settle w h next (cells.push c ++ found.toArray) (avalanche + 1) (area.set! c true)
+
+def sandpileLines : List String :=
+  (List.range 40).map fun c =>
+    let w := 1 + pick c 81 6
+    let h := 1 + pick c 82 6
+    let seed := pick c 83 (2 ^ 64)
+    let steps := 1 + pick c 84 120
+    let start : Sandpile.Table := ⟨fun _ => 0, 0⟩
+    let (table, avalanche, area) := (List.range steps).foldl
+      (fun (s : Sandpile.Table × Nat × Array Bool) t =>
+        let cell := sample seed t 0 20 (w * h)
+        let dropped : Sandpile.Table :=
+          ⟨fun i => s.1.h i + (if i = cell then 1 else 0), s.1.lost⟩
+        let frozen := (Array.range (w * h)).map dropped.h
+        settle w h ⟨fun i => frozen[i]!, dropped.lost⟩ #[cell] 0 (Array.replicate (w * h) false))
+      (start, 0, #[])
+    line (["sandpile", num w, num h, num seed, num steps, num table.lost, num avalanche,
+      num (area.toList.filter id).length] ++ (List.range (w * h)).map fun i => num (table.h i))
+
+def cascadeLines : List String :=
+  (List.range 60).map fun c =>
+    let n := 1 + pick c 91 24
+    let low := pick c 92 (n / 4 + 1)
+    let high := low + pick c 93 (n - low + 1)
+    let seed := pick c 94 (2 ^ 64)
+    let steps := pick c 95 (n + 2)
+    let t := (Array.range n).map fun i => low + sample seed 0 i 25 (high - low + 1)
+    let a := (List.range steps).foldl
+      (fun (a : Array Bool) _ =>
+        let next := Cascade.step n (fun i => t[i]!) (fun i => a[i]!)
+        (Array.range n).map next)
+      (Array.replicate n false)
+    line (["cascade", num n, num low, num high, num seed, num steps]
+      ++ a.toList.map fun b => num (if b then 1 else 0))
+
+def auctionLines : List String :=
+  (List.range 60).map fun c =>
+    let buyers := 1 + pick c 101 8
+    let sellers := 1 + pick c 102 8
+    let maxPrice := 1 + pick c 103 100
+    let budget := c % 3 != 0
+    let seed := pick c 104 (2 ^ 64)
+    let steps := 1 + pick c 105 200
+    let limits := (Array.range (buyers + sellers)).map fun i =>
+      1 + sample seed 0 i 226 maxPrice
+    let start := (Auction.empty, List.range (buyers + sellers))
+    let final := (List.range steps).foldl
+      (fun (s : Auction.Book × List Nat) tick =>
+        if s.2.isEmpty then s else
+        let trader := s.2.getD (sample seed tick 0 26 s.2.length) 0
+        let price := fun low high => low + sample seed tick 0 126 (high - low + 1)
+        let book := if trader < buyers then
+            Auction.buy s.1 trader (price 1 (if budget then limits[trader]! else maxPrice))
+          else
+            Auction.sell s.1 trader (price (if budget then limits[trader]! else 1) maxPrice)
+        let waiting := match book.trades with
+          | (b, a, _) :: _ =>
+            if book.trades.length > s.1.trades.length then s.2.filter fun t => t != b && t != a
+            else s.2
+          | [] => s.2
+        (book, waiting))
+      start
+    let trades := final.1.trades.reverse
+    let surplus := trades.foldl
+      (fun (acc : Int) t => acc + Int.ofNat limits[t.1]! - Int.ofNat limits[t.2.1]!) 0
+    line (["auction", num buyers, num sellers, num maxPrice, num (if budget then 1 else 0),
+      num seed, num steps, toString surplus] ++ trades.map fun t => num t.2.2)
+
+partial def targetsOf (ends : Array Nat) (seed tick m attempt : Nat) (found : List Nat) :
+    List Nat :=
+  if found.length = m then found else
+  let target := ends[sample seed tick attempt 22 ends.size]!
+  targetsOf ends seed tick m (attempt + 1)
+    (if found.contains target then found else found ++ [target])
+
+def attachmentLines : List String :=
+  (List.range 40).map fun c =>
+    let m := 1 + pick c 111 4
+    let nodes := m + 1 + pick c 112 30
+    let seed := pick c 113 (2 ^ 64)
+    let clique := (List.range (m + 1)).flatMap fun a =>
+      (List.range' (a + 1) (m - a)).flatMap fun b => [a, b]
+    let start : Attachment.Net := ⟨clique, fun v => if v ≤ m then m else 0⟩
+    let grown := (List.range (nodes - (m + 1))).foldl
+      (fun (g : Attachment.Net) tick =>
+        Attachment.add g (m + 1 + tick) (targetsOf g.ends.toArray seed tick m 0 [])) start
+    line (["attachment", num nodes, num m, num seed] ++ (List.range nodes).map (num ∘ grown.deg)
+      ++ grown.ends.map num)
+
+def cultureLines : List String :=
+  (List.range 40).map fun c =>
+    let w := 2 + pick c 121 4
+    let h := 1 + pick c 122 4
+    let features := 1 + pick c 123 5
+    let traits := 2 + pick c 124 4
+    let seed := pick c 125 (2 ^ 64)
+    let steps := 1 + pick c 126 12
+    let n := w * h
+    let start := (Array.range (n * features)).map fun i => sample seed 0 i 423 traits
+    let final := (List.range (steps * n)).foldl
+      (fun (v : Array Nat) k =>
+        let tick := k / n
+        let event := k % n
+        let site := sample seed tick event 23 n
+        let x := site % w
+        let y := site / w
+        let near := [(decide (0 < x), site - 1), (decide (x + 1 < w), site + 1), (decide (0 < y), site - w),
+          (decide (y + 1 < h), site + w)]
+        let found := (near.filter fun p => p.1).map Prod.snd
+        let other := found.getD (sample seed tick event 123 found.length) 0
+        let of := fun s => (List.range features).map fun f => v[s * features + f]!
+        let a := of site
+        let b := of other
+        let same := Culture.shared a b
+        if same = features then v else
+        let accept := sample seed tick event 223 features
+        let pick := sample seed tick event 323 (features - same)
+        let a' := (Culture.interact a b accept pick).toArray
+        (List.range features).foldl (fun v f => v.set! (site * features + f) a'[f]!) v)
+      start
+    line (["culture", num w, num h, num features, num traits, num seed, num steps]
+      ++ final.toList.map num)
+
+def dilemmaLines : List String :=
+  (List.range 40).map fun c =>
+    let w := 3 + pick c 131 5
+    let h := 3 + pick c 132 5
+    let cooperators := pick c 133 101
+    let temptation := 100 + pick c 134 200
+    let seed := pick c 135 (2 ^ 64)
+    let steps := 1 + pick c 136 10
+    let n := w * h
+    let start := (Array.range n).map fun i =>
+      if sample seed 0 i 28 100 ≥ cooperators then 1 else 0
+    let around := fun cell =>
+      (Lattice.neighbors w h (cell % w) (cell / w)).map (fun p => p.2 * w + p.1) ++ [cell]
+    let final := (List.range steps).foldl
+      (fun (s : Array Nat) _ =>
+        let scores := (Array.range n).map fun cell =>
+          let cooperating := ((around cell).filter fun i => s[i]! = 0).length
+          cooperating * (if s[cell]! = 0 then 100 else temptation)
+        (Array.range n).map fun cell =>
+          Social.imitate s[cell]! ((around cell).map fun i => (s[i]!, scores[i]!)))
+      start
+    line (["dilemma", num w, num h, num cooperators, num temptation, num seed, num steps]
+      ++ final.toList.map num)
+
 def write (dir name : String) (lines : List String) : IO Unit :=
   IO.FS.writeFile (dir ++ "/" ++ name)
     ("# Generated by formal/Vectors.lean (formal/check-vectors.sh --write). Do not edit.\n"
@@ -206,4 +372,5 @@ def main (args : List String) : IO Unit := do
   let dir := args.headD "."
   write dir "core.txt" (sampleLines ++ boundaryLines ++ neighborLines)
   write dir "market.txt" (priceLines ++ loanLines ++ creditLines)
-  write dir "models.txt" (trafficLines ++ antLines)
+  write dir "models.txt" (trafficLines ++ antLines ++ sandpileLines ++ cascadeLines
+    ++ auctionLines ++ attachmentLines ++ cultureLines ++ dilemmaLines)

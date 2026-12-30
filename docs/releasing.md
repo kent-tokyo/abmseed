@@ -9,7 +9,7 @@ The [Release workflow](../.github/workflows/release.yml) then:
 
 - builds and checks the macOS arm64, manylinux x86_64, and Windows x64 wheels, the Python source archive, the npm package, and the standalone demo,
 - creates the GitHub release with `SHA256SUMS`,
-- publishes to PyPI by dispatching [`pypi.yml`](../.github/workflows/pypi.yml), which verifies the release checksums first,
+- publishes to PyPI by dispatching [`pypi.yml`](../.github/workflows/pypi.yml), which verifies the release checksums first, and waits for that run so that a failed upload fails the Release run (re-running the failed jobs dispatches it again),
 - publishes `abmseed-core`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, `abmseed-housing`, and `abmseed` to crates.io (in dependency order) and `abmseed-wasm` to npm, skipping versions that already exist,
 - installs every package from its public registry with [`verify-published.yml`](../.github/workflows/verify-published.yml) and compares results with the tagged Rust source.
 

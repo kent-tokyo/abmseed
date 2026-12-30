@@ -28,15 +28,15 @@
 | Voter | ✓ | ✓ | ✓ | ✓（期待値の保存・吸収） | ✓ | ✓ |
 | Ising | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | Percolation | ✓ | ✓ | ✓ | — | ✓ | ✓ |
-| Sandpile | ✓ | — | ✓ | — | ✓ | ✓ |
-| Epidemic | ✓ | — | ✓ | — | ✓ | ✓ |
-| PreferentialAttachment | ✓ | — | — | — | ✓ | ✓ |
-| CulturalDissemination | ✓ | — | — | — | ✓ | ✓ |
+| Sandpile | ✓ | — | ✓ | ✓（砂の保存・順序非依存） | ✓ | ✓ |
+| Epidemic | ✓ | — | ✓ | ✓（流行の終息・状態の範囲） | ✓ | ✓ |
+| PreferentialAttachment | ✓ | — | — | ✓（次数と辺の端点） | ✓ | ✓ |
+| CulturalDissemination | ✓ | — | — | ✓（共通特徴の増加） | ✓ | ✓ |
 | BoundedConfidence | ✓ | — | — | — | ✓ | ✓ |
-| ThresholdCascade | ✓ | — | ✓ | — | ✓ | — |
-| DoubleAuction | ✓ | — | ✓ | — | ✓ | — |
-| Herding | ✓ | — | ✓ | — | ✓ | ✓ |
-| SpatialDilemma | ✓ | ✓ | — | — | ✓ | ✓ |
+| ThresholdCascade | ✓ | — | ✓ | ✓（最小不動点・停止） | ✓ | — |
+| DoubleAuction | ✓ | — | ✓ | ✓（板・予算制約） | ✓ | — |
+| Herding | ✓ | — | ✓ | ✓（吸収・偏りなし） | ✓ | ✓ |
+| SpatialDilemma | ✓ | ✓ | — | ✓（一様な近傍） | ✓ | ✓ |
 
 — は未検証。下の各節に、検証した性質と試験・定理の対応、検証していない範囲を記す。
 
@@ -159,6 +159,8 @@
 | 2×2 の再帰状態数 | `math_models.rs::sandpile_recurrent_states_match_the_matrix_tree_count` |
 | アーベル性と砂の保存 | `math_models.rs::sandpile_is_abelian_and_conserves_grains` |
 | 平均雪崩サイズ | `math_models.rs::sandpile_mean_avalanche_matches_dhar` |
+| 砂の保存、崩す順序によらない安定状態と崩し回数 | `Sandpile.topple_conserves`、`Sandpile.stabilization_unique` |
+| Lean の定義と同じ軌跡 | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: 雪崩サイズ分布の臨界指数。
 
@@ -170,6 +172,7 @@
 | --- | --- |
 | Reed–Frost の最終規模分布 | `math_models.rs::epidemic_final_size_matches_reed_frost` |
 | 状態の順序と人数の保存 | `math_models.rs::epidemic_counts_and_waning_are_consistent` |
+| 3状態が閉じている、感染者がいなければ新規感染なし | `Social.infect_lt`、`Social.infect_none` |
 
 検証していない範囲: 大きな格子での流行の閾値、SIRS の定常状態。
 
@@ -181,6 +184,8 @@
 | --- | --- |
 | $m=1$ の次数分布の期待値 | `math_models.rs::preferential_attachment_degrees_follow_the_exact_recursion` |
 | 単純グラフと次数の合計 | `math_models.rs::preferential_attachment_builds_a_simple_graph` |
+| 次数は端点の一覧での出現回数、次数の合計 | `Attachment.counted_add`、`Attachment.degrees_sum` |
+| Lean の定義と同じネットワーク | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: $m>1$ の次数分布の冪指数。
 
@@ -192,6 +197,8 @@
 | --- | --- |
 | 2セルの合意確率 | `social_models.rs::two_sites_agree_exactly_when_they_start_with_a_shared_trait` |
 | 吸収状態 | `social_models.rs::culture_freezes_when_no_bond_is_active` |
+| 1回の交流で共通の特徴が1つ増えるか変化なし | `Culture.shared_set`、`Culture.interact_shared`、`Culture.interact_frozen` |
+| Lean の定義と同じ軌跡 | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: 格子全体の相転移点 $q_c$。
 
@@ -214,6 +221,8 @@
 | --- | --- |
 | Granovetter の例 | `social_models.rs::granovetter_one_changed_threshold_stops_the_riot` |
 | 最小不動点 | `social_models.rs::cascade_ends_at_the_least_fixed_point_for_every_small_society` |
+| 参加者は減らない、静止と不動点が同値、最小不動点に n ステップ以内で到達 | `Cascade.step_mono`、`Cascade.settled_iff_fixed`、`Cascade.run_le_settled`、`Cascade.settled_after` |
+| Lean の定義と同じ状態 | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: ネットワーク上の伝播（全員が全体を見る場合だけを扱う）。
 
@@ -225,6 +234,8 @@
 | --- | --- |
 | 最大余剰 | `economic_models.rs::auction_maximum_surplus_matches_exhaustive_matching` |
 | 予算制約の効果 | `economic_models.rs::budget_constrained_zero_intelligence_traders_are_efficient` |
+| 板は交差しない、予算制約下の取引は原価と評価額の間 | `Auction.buy_not_crossed`、`Auction.sell_not_crossed`、`Auction.buy_within`、`Auction.sell_within` |
+| Lean の定義と同じ取引 | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: 価格の時系列の性質。人間の実験との比較。
 
@@ -235,6 +246,7 @@
 | 性質 | 試験・定理 |
 | --- | --- |
 | 厳密な分布 | `economic_models.rs::herding_follows_the_exact_birth_death_chain` |
+| 自発的な変化がなければ全員一致は吸収状態、増える組と減る組は同数 | `Social.herding_consensus`、`Social.herding_balanced` |
 
 検証していない範囲: 大きな $N$ の定常分布の形。
 
@@ -246,6 +258,8 @@
 | --- | --- |
 | 素朴な実装との一致 | `economic_models.rs::dilemma_matches_the_reference_update` |
 | 協力者の割合 | `economic_models.rs::dilemma_cooperation_settles_near_the_nowak_may_value` |
+| 近傍が一様なら戦略は変わらない | `Social.imitate_uniform` |
+| Lean の定義と同じ軌跡 | `lean_vectors.rs::models_match_lean` |
 
 検証していない範囲: 他の $b$ の範囲、非同期更新。
 
@@ -286,5 +300,5 @@ CI（Linux x86_64）は記録を再計算し、コミット済みのファイル
 
 - 乱数関数 `draw`・`sample` の統計的品質は、既知のベクトルとの一致（`random_vectors.rs`）だけを確かめ、検定はしていない。
 - 統計的比較は固定 seed での1回の評価である。seed を変えた長時間の探索はしていない。
-- Lean の証明はモデルの数学的仕様に対するもので、Rust 実装との対応は試験で確かめる（[formal/README.md](../formal/README.md#証明していない範囲)）。価格規則・融資・乱数・格子・交通・ラングトンのアリは、Lean の定義から生成したベクトルとも照合する（[formal/README.md](../formal/README.md#lean-の定義と-rust-の照合)）。
+- Lean の証明はモデルの数学的仕様に対するもので、Rust 実装との対応は試験で確かめる（[formal/README.md](../formal/README.md#証明していない範囲)）。価格規則・融資・乱数・格子・交通・ラングトンのアリと、砂山・しきい値連鎖・ダブルオークション・優先的選択・文化の伝播・空間ジレンマは、Lean の定義から生成したベクトルとも照合する（[formal/README.md](../formal/README.md#lean-の定義と-rust-の照合)）。
 - `abmseed-market`・`abmseed-housing` などの応用クレートは、このカタログの対象外。各設計文書（[market-engine.md](market-engine.md)、[housing-model.md](housing-model.md)）を参照。
