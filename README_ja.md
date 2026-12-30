@@ -165,7 +165,7 @@ node tests/wasm_smoke.mjs
 
 最後の2本はビルド済みのwheelとWasmをRustの実行結果と照合します。PythonとJavaScriptは利用例とテスト、生成された接続コードに使っています。モデル、実験、ブラウザの盤面描画はRustで実装しています。
 
-- [ドキュメント索引](docs/README.md): ガイド、モデル仕様、解析モジュールの一覧
+- [ドキュメント索引](docs/README.md): ガイド、モデル仕様、解析モジュールの一覧。これらは main の文書です。最新リリースの内容は [Web ページ](https://kent-tokyo.github.io/abmseed/docs/overview/)（英語）で公開しています
 - [ベンチマークと他ライブラリとの比較](docs/measurements.md)
 - [Lean 4の証明とTLA+の仕様](formal/README.md): 保存則、価格規則、返済、交通、格子、砂山、しきい値連鎖、オークションなどに関する60の定理を、`sorry`を使わずLean本体だけで証明しています。証明の対象は仕様で、Rust実装は同じLeanの定義から作ったテストベクトルと照合します
 - [検証状況カタログ](docs/verification-catalog.md): 組み込みモデルごとの仕様、参照実装との照合、全数検査、[Leanの証明](formal/README.md)、Rust・Python・Wasmの一致、理論値との比較と、検証していない範囲

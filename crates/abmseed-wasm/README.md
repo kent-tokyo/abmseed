@@ -20,8 +20,8 @@ Seeds are `BigInt` values. The build runs on one thread. For long simulations, c
 
 The same seed gives the same result in native Rust, [Python](https://pypi.org/project/abmseed/) and WebAssembly.
 
-- [Built-in models](https://github.com/kent-tokyo/abmseed/blob/main/docs/models.md)
+- [Built-in models](https://kent-tokyo.github.io/abmseed/docs/models/)
 - [Model Gallery demo](https://kent-tokyo.github.io/abmseed/gallery/)
-- [Feature matrix](https://github.com/kent-tokyo/abmseed/blob/main/docs/feature-matrix.md)
+- [Feature matrix](https://kent-tokyo.github.io/abmseed/docs/feature-matrix/)
 
 License: MIT or Apache-2.0.

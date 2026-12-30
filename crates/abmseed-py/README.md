@@ -2,7 +2,7 @@
 
 abmseed is an agent-based modeling (ABM) and simulation library written in Rust, with Python bindings. Use it to run models of social and economic systems, compare conditions on matching random seeds, and calibrate parameters. The API is still evolving.
 
-- Built-in models: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic, voter, Ising, Minority Game, double auction and [more](https://github.com/kent-tokyo/abmseed/blob/main/docs/models.md)
+- Built-in models: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic, voter, Ising, Minority Game, double auction and [more](https://kent-tokyo.github.io/abmseed/docs/models/)
 - Your own models in Python: experiments, parameter sweeps and pandas or Polars output
 - Analysis: paired bootstrap intervals, Morris and Sobol sensitivity analysis, ABC-SMC and calibration, linear and logistic regression with fixed effects and cluster-robust errors
 - The same Rust code also runs natively and in [WebAssembly](https://www.npmjs.com/package/abmseed-wasm)
@@ -31,9 +31,9 @@ print(ab.compare(64, 64, 80, [30, 40], list(range(20)), 50)["mean_and_ci95"])
 
 ## Documentation
 
-- [Built-in models](https://github.com/kent-tokyo/abmseed/blob/main/docs/models.md)
-- [abmseed compared with Mesa and krABMaga](https://github.com/kent-tokyo/abmseed/blob/main/docs/comparison.md)
-- [Migrating from Mesa](https://github.com/kent-tokyo/abmseed/blob/main/docs/mesa-migration.md)
+- [Built-in models](https://kent-tokyo.github.io/abmseed/docs/models/)
+- [abmseed compared with Mesa and krABMaga](https://kent-tokyo.github.io/abmseed/docs/comparison/)
+- [Migrating from Mesa](https://kent-tokyo.github.io/abmseed/docs/mesa-migration/)
 - [Jupyter tutorials](https://github.com/kent-tokyo/abmseed/tree/main/examples/tutorials)
 - [Model Gallery in the browser](https://kent-tokyo.github.io/abmseed/gallery/)
 - [Source and issues](https://github.com/kent-tokyo/abmseed)

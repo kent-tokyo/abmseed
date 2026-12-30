@@ -11,6 +11,7 @@ The [Release workflow](../.github/workflows/release.yml) then:
 - creates the GitHub release with `SHA256SUMS`,
 - publishes to PyPI by dispatching [`pypi.yml`](../.github/workflows/pypi.yml), which verifies the release checksums first, and waits for that run so that a failed upload fails the Release run (re-running the failed jobs dispatches it again),
 - publishes `abmseed-core`, `abmseed-models`, `abmseed-market`, `abmseed-calibration`, `abmseed-housing`, and `abmseed` to crates.io (in dependency order) and `abmseed-wasm` to npm, skipping versions that already exist,
+- redeploys the [documentation pages](https://kent-tokyo.github.io/abmseed/docs/overview/) with [`pages.yml`](../.github/workflows/pages.yml), which shows the new release at `docs/<page>/` and `main` at `docs/latest/<page>/`,
 - installs every package from its public registry with [`verify-published.yml`](../.github/workflows/verify-published.yml) and compares results with the tagged Rust source.
 
 `verify-published.yml` also runs weekly against the latest release and can be started by hand for any version. To retry a failed release, re-run the failed jobs, or start the Release workflow by hand with the existing tag. A retry never replaces an asset that is already attached to the GitHub release; it rewrites `SHA256SUMS` from the attached assets and uploads to PyPI only the files that are missing there. [`formal/tla/Release.tla`](../formal/tla/Release.tla) checks these retry rules.
