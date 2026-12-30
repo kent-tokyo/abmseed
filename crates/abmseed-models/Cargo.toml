@@ -4,6 +4,7 @@ description = "Built-in agent-based models for abmseed"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+homepage.workspace = true
 license.workspace = true
 publish = true
 readme = "../../README.md"

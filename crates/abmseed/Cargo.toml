@@ -4,6 +4,7 @@ description = "Reproducible agent-based simulation models and experiments"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+homepage.workspace = true
 license.workspace = true
 publish = true
 readme = "../../README.md"

@@ -4,6 +4,7 @@ description = "Sample housing-market model built on abmseed-market: regions, hou
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+homepage.workspace = true
 license.workspace = true
 publish = true
 readme = "README.md"
