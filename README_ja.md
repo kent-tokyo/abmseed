@@ -167,6 +167,7 @@ node tests/wasm_smoke.mjs
 
 - [ドキュメント索引](docs/README.md): ガイド、モデル仕様、解析モジュールの一覧
 - [ベンチマークと他ライブラリとの比較](docs/measurements.md)
+- [Lean 4の証明とTLA+の仕様](formal/README.md): 保存則、価格規則、返済、交通、格子、砂山、しきい値連鎖、オークションなどに関する60の定理を、`sorry`を使わずLean本体だけで証明しています。証明の対象は仕様で、Rust実装は同じLeanの定義から作ったテストベクトルと照合します
 - [検証状況カタログ](docs/verification-catalog.md): 組み込みモデルごとの仕様、参照実装との照合、全数検査、[Leanの証明](formal/README.md)、Rust・Python・Wasmの一致、理論値との比較と、検証していない範囲
 
 ## 連続空間の群れモデル（試作）
