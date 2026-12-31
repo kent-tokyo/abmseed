@@ -19,7 +19,7 @@ impl ScheduledTown {
     }
     pub fn begin(&mut self) {
         assert_eq!(self.pending, 0);
-        self.town.prepare();
+        self.town.recount();
         self.pending = self.population();
         // Valid cell IDs and NONE never equal the unscheduled sentinel.
         self.town.proposals.fill(NONE - 1);

@@ -36,6 +36,7 @@
 | 満足した個体は移動を希望しない。移動先は直前に空いていたセル | `schelling_exhaustive.rs`、`reference.rs` |
 | 同じ初期盤面と seed から同じ軌跡。途中のチェックポイントから再開しても同じ | `properties.rs` |
 | 並列実行（1・2・4スレッド）でも直列と同じ軌跡 | `reference.rs`、`schelling.rs` |
+| 変化した場所だけの更新が全体の計算と毎ステップ一致 | `schelling.rs` |
 
 ## Exchange 資産交換モデル
 

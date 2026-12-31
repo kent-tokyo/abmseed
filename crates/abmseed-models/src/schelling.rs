@@ -1,4 +1,4 @@
-use abmseed_core::{Grid, Model, RandomStream, draw, sample};
+use abmseed_core::{Grid, Model, RandomStream, sample};
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "external-scheduler")]
@@ -16,6 +16,15 @@ const PARALLEL_CELLS: usize = 1 << 19;
 /// Cells or agents handled by one parallel task.
 #[cfg(feature = "parallel")]
 const CHUNK: usize = 8192;
+/// Steps start to track changes, instead of scanning every agent, once at most
+/// one agent in this many wants to move. Measured; see docs/performance.md.
+const TRACK_SHARE: usize = 32;
+/// The same when the scan would use several threads, because tracked steps do not.
+#[cfg(feature = "parallel")]
+const PARALLEL_TRACK_SHARE: usize = 100;
+/// Vacant cells are merged instead of listed again when at most one cell in
+/// this many changed hands.
+const MERGE_SHARE: usize = 1024;
 
 /// Write the indices of the empty `cells`, counted from `first`, to `out`,
 /// which holds exactly one slot per empty cell. The write is unconditional
@@ -75,9 +84,20 @@ pub struct Schelling {
     threshold: u8,
     vacant: Vec<u32>,
     proposals: Vec<u32>,
+    /// During a step, the agent that currently wins each empty cell; otherwise
+    /// `NONE`. If `tracked`, occupied cells hold the agent in them.
     winners: Vec<u32>,
-    /// `[group 1, occupied]` neighbor counts per cell, rebuilt every step.
+    /// `[group 1, occupied]` neighbor counts per cell at the start of the last step.
     around: Vec<[u8; 2]>,
+    /// Whether `around`, `vacant`, `wanting`, `moved` and `winners` describe the
+    /// last step completely, so that the next step can update them.
+    tracked: bool,
+    /// Agents whose proposal is not `NONE`, in any order, if `tracked`.
+    wanting: Vec<u32>,
+    /// `(from, to)` of each agent that moved in the last step, if `tracked`.
+    moved: Vec<(u32, u32)>,
+    /// Buffer for merging changes into `vacant`.
+    spare: Vec<u32>,
     moves: u32,
     #[cfg(feature = "parallel")]
     parallel: bool,
@@ -184,6 +204,10 @@ impl Schelling {
             around: Vec::new(),
             proposals: vec![NONE; positions.len()],
             winners: vec![NONE; cells.len()],
+            tracked: false,
+            wanting: Vec::new(),
+            moved: Vec::new(),
+            spare: Vec::new(),
             positions,
             cells,
             #[cfg(feature = "parallel")]
@@ -270,22 +294,33 @@ impl Schelling {
     fn unhappy(&self, same: u32, occupied: u32) -> bool {
         100 * same < u32::from(self.threshold) * occupied
     }
+    /// The empty cell that agent `id` asks for.
+    fn wish(&self, random: &RandomStream, id: u32) -> u32 {
+        self.vacant[random.sample(id, self.vacant.len() as u32) as usize]
+    }
     /// Fill `out` with the intended moves of the agents from `first` on.
     fn propose(&self, first: usize, out: &mut [u32]) {
         let random = RandomStream::new(self.seed, self.tick, 2);
-        let vacant = &self.vacant[..];
         for ((id, out), &pos) in (first..).zip(out).zip(&self.positions[first..]) {
             let (s, n) = self.tallied(&self.around, pos);
-            *out = if !self.unhappy(s, n) || vacant.is_empty() {
+            *out = if !self.unhappy(s, n) || self.vacant.is_empty() {
                 NONE
             } else {
-                vacant[random.sample(id as u32, vacant.len() as u32) as usize]
+                self.wish(&random, id as u32)
             };
         }
     }
     /// Fill `proposals` with every agent's intended move.
     fn propose_all(&mut self) {
         let mut proposals = std::mem::take(&mut self.proposals);
+        if self.tracked {
+            let random = RandomStream::new(self.seed, self.tick, 2);
+            for &id in &self.wanting {
+                proposals[id as usize] = self.wish(&random, id);
+            }
+            self.proposals = proposals;
+            return;
+        }
         #[cfg(feature = "parallel")]
         if self.threaded() {
             use rayon::prelude::*;
@@ -299,36 +334,188 @@ impl Schelling {
         self.propose(0, &mut proposals);
         self.proposals = proposals;
     }
-    fn priority(&self, id: u32) -> (u64, std::cmp::Reverse<u32>) {
-        (draw(self.seed, self.tick, id, 3), std::cmp::Reverse(id))
+    /// The most agents that may want to move when steps start to track changes.
+    fn track_limit(&self) -> usize {
+        #[cfg(feature = "parallel")]
+        if self.threaded() {
+            return self.positions.len() / PARALLEL_TRACK_SHARE;
+        }
+        self.positions.len() / TRACK_SHARE
     }
-    fn resolve(&mut self) {
-        for (id, &target) in self.proposals.iter().enumerate() {
-            if target == NONE {
-                continue;
+    /// Start to track changes if few enough agents want to move.
+    fn track(&mut self) {
+        // Counting first keeps this cheap when many agents want to move.
+        let count = self.proposals.iter().filter(|&&t| t != NONE).count();
+        if count > self.track_limit() {
+            return;
+        }
+        self.tracked = true;
+        self.wanting.clear();
+        for ((id, &target), &pos) in (0..).zip(&self.proposals).zip(&self.positions) {
+            self.winners[pos as usize] = id;
+            if target != NONE {
+                self.wanting.push(id);
             }
-            let incumbent = self.winners[target as usize];
-            if incumbent == NONE || self.priority(id as u32) > self.priority(incumbent) {
-                self.winners[target as usize] = id as u32;
+        }
+    }
+    /// Pick one winner per target. The order of the agents does not matter.
+    fn resolve(&mut self) {
+        if !self.tracked {
+            self.track();
+        }
+        let random = RandomStream::new(self.seed, self.tick, 3);
+        let priority = |id: u32| (random.draw(id), std::cmp::Reverse(id));
+        let winners = &mut self.winners[..];
+        let mut claim = |id: u32, target: u32| {
+            let winner = &mut winners[target as usize];
+            if *winner == NONE || priority(id) > priority(*winner) {
+                *winner = id;
+            }
+        };
+        if self.tracked {
+            for &id in &self.wanting {
+                claim(id, self.proposals[id as usize]);
+            }
+        } else {
+            for (id, &target) in (0..).zip(&self.proposals) {
+                if target != NONE {
+                    claim(id, target);
+                }
             }
         }
     }
     fn apply(&mut self) {
         self.moves = 0;
-        for (id, (&target, from)) in self.proposals.iter().zip(&mut self.positions).enumerate() {
-            if target != NONE && self.winners[target as usize] == id as u32 {
-                self.cells.swap(*from as usize, target as usize);
-                *from = target;
-                self.moves += 1;
-                self.winners[target as usize] = NONE;
+        self.moved.clear();
+        if self.tracked {
+            for &id in &self.wanting {
+                let target = self.proposals[id as usize];
+                if target != NONE && self.winners[target as usize] == id {
+                    let from = std::mem::replace(&mut self.positions[id as usize], target);
+                    self.cells.swap(from as usize, target as usize);
+                    self.winners[from as usize] = NONE;
+                    self.moved.push((from, target));
+                }
+            }
+            self.moves = self.moved.len() as u32;
+        } else {
+            for (id, (&target, from)) in (0..).zip(self.proposals.iter().zip(&mut self.positions)) {
+                if target != NONE && self.winners[target as usize] == id {
+                    self.cells.swap(*from as usize, target as usize);
+                    *from = target;
+                    self.moves += 1;
+                    self.winners[target as usize] = NONE;
+                }
             }
         }
         self.tick += 1;
     }
+    /// Bring `around`, `wanting` and `vacant` up to date after the moves of the
+    /// last step, touching only the cells next to them.
+    fn update(&mut self) {
+        let moved = std::mem::take(&mut self.moved);
+        for &(from, to) in &moved {
+            let one = u8::from(self.cells[to as usize] == 1);
+            for cell in self.grid.neighbors(from).unwrap() {
+                let [ones, occupied] = &mut self.around[cell as usize];
+                *ones -= one;
+                *occupied -= 1;
+            }
+            for cell in self.grid.neighbors(to).unwrap() {
+                let [ones, occupied] = &mut self.around[cell as usize];
+                *ones += one;
+                *occupied += 1;
+            }
+        }
+        let wants = |model: &Self, pos: u32| {
+            let (same, occupied) = model.tallied(&model.around, pos);
+            model.unhappy(same, occupied)
+        };
+        let mut wanting = std::mem::take(&mut self.wanting);
+        wanting.retain(|&id| {
+            let keep = wants(self, self.positions[id as usize]);
+            if !keep {
+                self.proposals[id as usize] = NONE;
+            }
+            keep
+        });
+        for &(from, to) in &moved {
+            for near in [from, to] {
+                for cell in self.grid.neighbors(near).unwrap() {
+                    if self.cells[cell as usize] == 0 || !wants(self, cell) {
+                        continue;
+                    }
+                    let id = self.winners[cell as usize];
+                    // Agents already listed still hold their last proposal.
+                    if self.proposals[id as usize] == NONE {
+                        self.proposals[id as usize] = cell;
+                        wanting.push(id);
+                    }
+                }
+            }
+        }
+        self.wanting = wanting;
+        // Above the starting limit, so that a model near it does not switch back
+        // and forth.
+        if self.wanting.len() > self.track_limit() * 3 / 2 {
+            self.untrack();
+        } else if !moved.is_empty() {
+            if moved.len() <= self.cells.len() / MERGE_SHARE {
+                self.merge_vacant(&moved);
+            } else {
+                self.list_all_vacant();
+            }
+        }
+        self.moved = moved;
+    }
+    /// Replace the filled cells in `vacant` by the abandoned ones, in cell order.
+    fn merge_vacant(&mut self, moved: &[(u32, u32)]) {
+        let mut changes: Vec<_> = moved
+            .iter()
+            .flat_map(|&(from, to)| [(from, true), (to, false)])
+            .collect();
+        changes.sort_unstable();
+        self.spare.clear();
+        self.spare.reserve_exact(self.vacant.len());
+        let mut rest = &self.vacant[..];
+        for (cell, empty) in changes {
+            let (before, after) = rest.split_at(rest.partition_point(|&v| v < cell));
+            self.spare.extend_from_slice(before);
+            rest = after;
+            if empty {
+                self.spare.push(cell);
+            } else {
+                rest = &rest[1..];
+            }
+        }
+        self.spare.extend_from_slice(rest);
+        std::mem::swap(&mut self.vacant, &mut self.spare);
+    }
     fn prepare(&mut self) {
+        if self.tracked {
+            self.update();
+        }
+        if !self.tracked {
+            self.recount();
+        }
+    }
+    /// Forget what is known about the last step, so that the next one scans
+    /// every agent.
+    fn untrack(&mut self) {
+        if self.tracked {
+            self.tracked = false;
+            self.winners.fill(NONE);
+        }
+    }
+    /// Derive `around` and `vacant` from the cells alone.
+    fn recount(&mut self) {
+        self.untrack();
         let mut around = std::mem::take(&mut self.around);
         self.count_neighbors(&mut around);
         self.around = around;
+        self.list_all_vacant();
+    }
+    fn list_all_vacant(&mut self) {
         // Agents never leave the grid, so the number of empty cells is fixed.
         self.vacant
             .resize(self.cells.len() - self.positions.len(), 0);
@@ -404,6 +591,7 @@ impl Schelling {
         let mut a = self.clone();
         let mut b = self.clone();
         b.threshold = other_threshold;
+        b.untrack();
         for _ in 0..steps {
             let lhs = a.step_traced();
             let rhs = b.step_traced();
@@ -450,9 +638,11 @@ mod tests {
         assert_eq!(m.observe().unhappy_count, 2);
         assert_eq!(m.first_divergence(20, 10).unwrap().unwrap().1.id, 0);
         m.threshold = 20;
+        m.untrack();
         m.step();
         assert_eq!(m.moves, 0);
         m.threshold = 30;
+        m.untrack();
         m.proposals[..2].fill(6);
         m.resolve();
         m.apply();
@@ -472,6 +662,73 @@ mod tests {
             list_vacant(&cells, 7, &mut out);
             assert_eq!(out, expected);
         }
+    }
+    /// Everything a tracked step keeps must equal what a full scan derives.
+    fn check_tracked(m: &Schelling) {
+        let mut updated = m.clone();
+        updated.update();
+        if !updated.tracked {
+            return;
+        }
+        let mut scanned = m.clone();
+        scanned.recount();
+        assert_eq!(updated.around, scanned.around);
+        assert_eq!(updated.vacant, scanned.vacant);
+        let mut occupants = vec![NONE; m.cells.len()];
+        let mut unhappy = Vec::new();
+        for (id, &pos) in (0..).zip(&m.positions) {
+            occupants[pos as usize] = id;
+            let (same, occupied) = m.counts(pos);
+            if m.unhappy(same, occupied) {
+                unhappy.push(id);
+            }
+        }
+        assert_eq!(updated.winners, occupants);
+        for (id, &proposal) in (0..).zip(&updated.proposals) {
+            assert_eq!(proposal != NONE, unhappy.binary_search(&id).is_ok());
+        }
+        updated.wanting.sort_unstable();
+        assert_eq!(updated.wanting, unhappy);
+    }
+    #[test]
+    fn tracked_steps_match_full_scans() {
+        // Tracked steps that merged or relisted the vacant cells, and switches
+        // back to full scans.
+        let (mut merged, mut listed, mut left) = (0, 0, 0);
+        for (width, height) in [(3, 3), (3, 40), (40, 3), (31, 33), (64, 64)] {
+            for density in [30, 80, 97] {
+                for threshold in [20, 40, 50, 60] {
+                    for seed in 0..2 {
+                        let mut m =
+                            Schelling::new(width, height, density, threshold, seed).unwrap();
+                        let mut full = m.clone();
+                        for _ in 0..40 {
+                            let before = m.tracked;
+                            if before {
+                                check_tracked(&m);
+                                match m.moved.len() {
+                                    0 => {}
+                                    n if n <= m.cells.len() / MERGE_SHARE => merged += 1,
+                                    _ => listed += 1,
+                                }
+                            }
+                            m.step();
+                            left += u32::from(before && !m.tracked);
+                            full.untrack();
+                            full.step();
+                            assert_eq!(m.positions, full.positions);
+                            assert_eq!(m.cells, full.cells);
+                            assert_eq!(m.moves, full.moves);
+                        }
+                        assert_eq!(m.observe(), full.observe());
+                    }
+                }
+            }
+        }
+        assert!(
+            merged > 0 && listed > 0 && left > 0,
+            "{merged} {listed} {left}"
+        );
     }
     #[test]
     fn isolated_and_full() {
