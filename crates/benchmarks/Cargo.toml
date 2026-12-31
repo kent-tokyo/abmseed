@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 abmseed-models = { workspace = true, features = ["parallel", "profiling"] }
 abmseed = { workspace = true, features = ["parallel"] }
+abmseed-core.workspace = true
 abmseed-housing.workspace = true
 abmseed-market.workspace = true
 rayon.workspace = true

@@ -116,6 +116,7 @@ name = "benchmarks"
 version = "0.8.0"
 dependencies = [
  "abmseed",
+ "abmseed-core",
  "abmseed-housing",
  "abmseed-market",
  "abmseed-models",
