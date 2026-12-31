@@ -1,8 +1,9 @@
 //! The search-and-matching tick.
 use crate::config::fraction;
-use crate::{Buyer, Listing, MarketConfig, Price, StepReport, Trade, Withdrawal};
+use crate::{Buyer, Listing, MarketConfig, Price, PriceRule, StepReport, Trade, Withdrawal};
 use abmseed_core::{draw, sample};
-use std::collections::BTreeMap;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap};
 
 /// Random stream that orders buyers within a tick.
 const STREAM_ORDER: u32 = 0x4d4b_0000;
@@ -262,13 +263,38 @@ impl SearchMarket {
         let mut available: Vec<usize> = (0..self.listings.len()).collect();
         let mut sold = vec![false; self.listings.len()];
         let mut count = 0;
+        // Set once every later buyer sees all unsold listings at posted
+        // prices: (ask, index) of each, cheapest first. Indices ascend with
+        // listing IDs, so ties still go to the lower ID.
+        let mut cheapest: Option<BinaryHeap<Reverse<(Price, usize)>>> = None;
+        let breadth = self.config.search_breadth as usize;
         for (_, buyer_id) in order {
-            if available.is_empty() {
+            let n = cheapest.as_ref().map_or(available.len(), BinaryHeap::len);
+            if n == 0 {
                 break;
             }
             let buyer = self.buyers[&buyer_id];
-            let n = available.len();
-            let k = (self.config.search_breadth as usize).min(n);
+            if cheapest.is_none() && rule == PriceRule::PostedPrice && n <= breadth {
+                cheapest = Some(
+                    available
+                        .iter()
+                        .map(|&i| Reverse((self.listings[i].ask, i)))
+                        .collect(),
+                );
+            }
+            if let Some(heap) = &mut cheapest {
+                let Some(&Reverse((price, index))) = heap.peek() else {
+                    break;
+                };
+                if price <= buyer.reservation {
+                    heap.pop();
+                    sold[index] = true;
+                    self.record_trade(tick, index, buyer, price);
+                    count += 1;
+                }
+                continue;
+            }
+            let k = breadth.min(n);
             if k < n {
                 // Partial Fisher-Yates: the first k entries become a uniform
                 // sample without replacement.
@@ -294,22 +320,7 @@ impl SearchMarket {
             };
             let index = available.swap_remove(slot);
             sold[index] = true;
-            let listing = self.listings[index];
-            self.buyers.remove(&buyer_id);
-            self.trades.push(Trade {
-                tick,
-                listing: listing.id,
-                seller: listing.seller,
-                buyer: buyer_id,
-                price,
-                ask: listing.ask,
-                initial_ask: listing.initial_ask,
-                seller_reservation: listing.reservation,
-                buyer_reservation: buyer.reservation,
-                listed_at: listing.listed_at,
-                buyer_arrived_at: buyer.arrived_at,
-                time_on_market: tick - listing.listed_at,
-            });
+            self.record_trade(tick, index, buyer, price);
             count += 1;
         }
         if count > 0 {
@@ -320,6 +331,25 @@ impl SearchMarket {
             });
         }
         count
+    }
+
+    fn record_trade(&mut self, tick: u64, index: usize, buyer: Buyer, price: Price) {
+        let listing = self.listings[index];
+        self.buyers.remove(&buyer.id);
+        self.trades.push(Trade {
+            tick,
+            listing: listing.id,
+            seller: listing.seller,
+            buyer: buyer.id,
+            price,
+            ask: listing.ask,
+            initial_ask: listing.initial_ask,
+            seller_reservation: listing.reservation,
+            buyer_reservation: buyer.reservation,
+            listed_at: listing.listed_at,
+            buyer_arrived_at: buyer.arrived_at,
+            time_on_market: tick - listing.listed_at,
+        });
     }
 
     fn age_listings(&mut self, tick: u64, next: u64) -> (u32, u32) {
@@ -395,7 +425,6 @@ fn markdown(listing: &Listing, config: &MarketConfig) -> Price {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::PriceRule;
 
     #[test]
     fn rejects_invalid_rules_and_participants() {
@@ -565,5 +594,77 @@ mod tests {
             (3, 3, 3)
         );
         assert!(market.withdraw(trade.listing).is_none());
+    }
+
+    /// Posted-price matching by scanning every sampled listing, as the
+    /// specification reads: `(listing, buyer, price)` in sale order.
+    fn scan_matches(market: &SearchMarket) -> Vec<(u32, u32, Price)> {
+        let (seed, tick) = (market.seed, market.tick);
+        let mut order: Vec<(u64, u32)> = market
+            .buyers
+            .keys()
+            .map(|&id| (draw(seed, tick, id, STREAM_ORDER), id))
+            .collect();
+        order.sort_unstable();
+        let mut available: Vec<usize> = (0..market.listings.len()).collect();
+        let mut sales = Vec::new();
+        for (_, buyer) in order {
+            let n = available.len();
+            let k = (market.config.search_breadth as usize).min(n);
+            if k < n {
+                for j in 0..k {
+                    let stream = STREAM_SEARCH + j as u32;
+                    let r = sample(seed, tick, buyer, stream, (n - j) as u32);
+                    available.swap(j, j + r as usize);
+                }
+            }
+            let reservation = market.buyers[&buyer].reservation;
+            let best = available[..k]
+                .iter()
+                .enumerate()
+                .map(|(slot, &i)| (market.listings[i].ask, market.listings[i].id, slot))
+                .filter(|&(ask, ..)| ask <= reservation)
+                .min();
+            if let Some((price, listing, slot)) = best {
+                available.swap_remove(slot);
+                sales.push((listing, buyer, price));
+            }
+        }
+        sales
+    }
+
+    #[test]
+    fn posted_price_matching_equals_a_full_scan() {
+        // Breadths around the listing count cover full search from the start,
+        // switching partway through a tick, and pure sampling.
+        for case in 0..2_000u64 {
+            let next = |stream, bound| sample(0x5ca9, case, 0, stream, bound);
+            let config = MarketConfig {
+                search_breadth: 1 + next(0, 40),
+                markdown_bps: 500,
+                ..Default::default()
+            };
+            let mut market = SearchMarket::new(config, case).unwrap();
+            for tick in 0..4 {
+                let base = 10 + tick * 100;
+                for i in 0..next(base, 30) {
+                    // Few distinct prices, so ties are common.
+                    let ask = 100 + Price::from(next(base + 10 + i, 8));
+                    market.list(i, ask, 50).unwrap();
+                }
+                for i in 0..next(base + 1, 30) {
+                    let reservation = 98 + Price::from(next(base + 50 + i, 12));
+                    market.add_buyer(tick * 100 + i, reservation).unwrap();
+                }
+                let expected = scan_matches(&market);
+                let from = market.trades.len();
+                market.step().unwrap();
+                let actual: Vec<_> = market.trades[from..]
+                    .iter()
+                    .map(|t| (t.listing, t.buyer, t.price))
+                    .collect();
+                assert_eq!(actual, expected, "case {case} tick {tick}");
+            }
+        }
     }
 }
