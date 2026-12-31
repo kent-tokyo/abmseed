@@ -1,6 +1,7 @@
 # abmseed
 
 [![codecov](https://codecov.io/gh/kent-tokyo/abmseed/graph/badge.svg)](https://codecov.io/gh/kent-tokyo/abmseed)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/kent-tokyo/abmseed)
 
 English · [日本語](README_ja.md)
 
