@@ -1,4 +1,6 @@
 //! Use bigint for seeds, Uint8Array for grids, BigUint64Array for seed lists.
+#![forbid(unsafe_code)]
+
 use abmseed_models as m;
 use serde::de::DeserializeOwned;
 use wasm_bindgen::prelude::*;

@@ -1,4 +1,6 @@
 //! The GIL is only needed for conversion, not the actual simulation.
+#![forbid(unsafe_code)]
+
 use abmseed_models as m;
 use m::Model;
 use pyo3::{
