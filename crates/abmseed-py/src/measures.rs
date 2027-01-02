@@ -1,5 +1,5 @@
-//! Native side of `abmseed.inequality` and `abmseed.diversity`.
-use abmseed_core::{diversity as d, inequality as q};
+//! Native side of `abmseed.inequality`, `abmseed.diversity` and `abmseed.timeseries`.
+use abmseed_core::{diversity as d, inequality as q, timeseries as t};
 use pyo3::{exceptions::PyValueError, prelude::*};
 
 type Measure = Result<Option<f64>, &'static str>;
@@ -160,6 +160,92 @@ fn _relative_abundances(py: Python<'_>, values: Vec<f64>) -> PyResult<Option<Vec
     run(py, || d::relative_abundances(&values))
 }
 
+/// Aligned series functions; `count` is their lag, order, window or `ddof`.
+#[pyfunction]
+fn _timeseries(
+    py: Python<'_>,
+    name: &str,
+    values: Vec<f64>,
+    counts: Vec<usize>,
+) -> PyResult<t::Aligned> {
+    let values = &values[..];
+    run(py, || match (name, &counts[..]) {
+        ("difference", &[periods]) => t::difference(values, periods),
+        ("nth_difference", &[order]) => t::nth_difference(values, order),
+        ("percent_change", &[periods]) => t::percent_change(values, periods),
+        ("log_returns", &[periods]) => t::log_returns(values, periods),
+        ("cumulative_sum", []) => t::cumulative_sum(values),
+        ("cumulative_product", []) => t::cumulative_product(values),
+        ("expanding_mean", []) => t::expanding_mean(values),
+        ("rolling_sum", &[window]) => t::rolling_sum(values, window),
+        ("rolling_mean", &[window]) => t::rolling_mean(values, window),
+        ("rolling_variance", &[window, ddof]) => t::rolling_variance(values, window, ddof),
+        ("rolling_std", &[window, ddof]) => t::rolling_std(values, window, ddof),
+        ("rolling_min", &[window]) => t::rolling_min(values, window),
+        ("rolling_max", &[window]) => t::rolling_max(values, window),
+        ("rolling_median", &[window]) => t::rolling_median(values, window),
+        ("zscore", &[ddof]) => t::zscore(values, ddof),
+        ("minmax_scale", []) => t::minmax_scale(values),
+        ("detrend_linear", []) => t::detrend_linear(values),
+        _ => Err("unknown function"),
+    })
+}
+
+#[pyfunction]
+fn _rolling_quantile(
+    py: Python<'_>,
+    values: Vec<f64>,
+    window: usize,
+    probability: f64,
+) -> PyResult<t::Aligned> {
+    run(py, || t::rolling_quantile(&values, window, probability))
+}
+
+#[pyfunction]
+fn _exponential_moving_average(
+    py: Python<'_>,
+    values: Vec<f64>,
+    alpha: f64,
+) -> PyResult<t::Aligned> {
+    run(py, || t::exponential_moving_average(&values, alpha))
+}
+
+#[pyfunction]
+fn _autocovariance(
+    py: Python<'_>,
+    values: Vec<f64>,
+    lag: usize,
+    adjusted: bool,
+) -> PyResult<Option<f64>> {
+    run(py, || t::autocovariance(&values, lag, adjusted))
+}
+
+#[pyfunction]
+fn _autocorrelation(
+    py: Python<'_>,
+    values: Vec<f64>,
+    lag: usize,
+    adjusted: bool,
+) -> PyResult<Option<f64>> {
+    run(py, || t::autocorrelation(&values, lag, adjusted))
+}
+
+#[pyfunction]
+fn _cross_correlation(
+    py: Python<'_>,
+    left: Vec<f64>,
+    right: Vec<f64>,
+    lag: usize,
+) -> PyResult<Option<f64>> {
+    run(py, || t::cross_correlation(&left, &right, lag))
+}
+
+#[pyfunction]
+fn _linear_trend(py: Python<'_>, values: Vec<f64>) -> PyResult<(Option<f64>, Option<f64>)> {
+    let trend = run(py, || t::linear_trend(&values))?;
+    Ok((trend.intercept, trend.slope))
+}
+
 pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(_inequality, module)?)?;
     module.add_function(wrap_pyfunction!(_lorenz_curve, module)?)?;
@@ -171,5 +257,12 @@ pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(_richness, module)?)?;
     module.add_function(wrap_pyfunction!(_shared_richness, module)?)?;
     module.add_function(wrap_pyfunction!(_relative_abundances, module)?)?;
+    module.add_function(wrap_pyfunction!(_timeseries, module)?)?;
+    module.add_function(wrap_pyfunction!(_rolling_quantile, module)?)?;
+    module.add_function(wrap_pyfunction!(_exponential_moving_average, module)?)?;
+    module.add_function(wrap_pyfunction!(_autocovariance, module)?)?;
+    module.add_function(wrap_pyfunction!(_autocorrelation, module)?)?;
+    module.add_function(wrap_pyfunction!(_cross_correlation, module)?)?;
+    module.add_function(wrap_pyfunction!(_linear_trend, module)?)?;
     Ok(())
 }

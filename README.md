@@ -15,7 +15,7 @@ On a 4 vCPU Linux cloud container, abmseed ran a 256×256 Schelling segregation 
 
 The Rust library is pure Rust. `abmseed` and the crates it re-exports compile and link no C, C++ or Fortran code, directly or through a dependency, with any feature on any platform. Their own code contains no `unsafe` blocks (`#![forbid(unsafe_code)]`). CI checks the dependencies on every pull request with [`scripts/check-pure-rust.py`](scripts/check-pure-rust.py).
 
-The Python and WebAssembly packages wrap the same Rust code. They have to call their host's interface, so the Python extension links to Python through PyO3. The Python package also contains some Python code: conversion, tables, plotting, and a few analysis modules (`timeseries`, `geometry2d`, `mixing`, `binary_bayes`, `weighted_sample`, `design`) that are being moved to Rust.
+The Python and WebAssembly packages wrap the same Rust code. They have to call their host's interface, so the Python extension links to Python through PyO3. The Python package also contains some Python code: conversion, tables, plotting, and a few analysis modules (`geometry2d`, `mixing`, `binary_bayes`, `weighted_sample`, `design`) that are being moved to Rust.
 
 ## Run an experiment
 

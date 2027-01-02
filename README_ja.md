@@ -15,7 +15,7 @@ abmseedは、経済・社会を対象とするエージェントベースモデ�
 
 Rustのライブラリはpure Rustです。`abmseed` と再エクスポートしている各クレートは、どのfeatureとプラットフォームでも、依存先を含めてC、C++、Fortranのコードをコンパイルもリンクもしません。自前のコードに `unsafe` ブロックはありません（`#![forbid(unsafe_code)]`）。依存関係はプルリクエストごとにCIの [`scripts/check-pure-rust.py`](scripts/check-pure-rust.py) で確認しています。
 
-Python版とWebAssembly版は同じRustコードを包んだものです。ホスト側のインターフェースを呼ぶ必要があるため、Python拡張はPyO3を通じてPythonにリンクします。Pythonパッケージには、変換、表、描画のほか、Rustへ移行中の分析モジュール（`timeseries`、`geometry2d`、`mixing`、`binary_bayes`、`weighted_sample`、`design`）のPythonコードも含まれます。
+Python版とWebAssembly版は同じRustコードを包んだものです。ホスト側のインターフェースを呼ぶ必要があるため、Python拡張はPyO3を通じてPythonにリンクします。Pythonパッケージには、変換、表、描画のほか、Rustへ移行中の分析モジュール（`geometry2d`、`mixing`、`binary_bayes`、`weighted_sample`、`design`）のPythonコードも含まれます。
 
 ## まず実験を動かす
 

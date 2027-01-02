@@ -26,6 +26,7 @@ mod quantile;
 mod ranking;
 mod statistics;
 mod t_interval;
+pub mod timeseries;
 mod wide;
 pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
 pub use correlation::pearson_correlation;

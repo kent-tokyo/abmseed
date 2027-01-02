@@ -1,43 +1,32 @@
 """Descriptive time-series helpers for regularly sampled numeric observations.
 
 Inputs contain finite values only; undefined or unrepresentable outputs are
-None. Decimal intermediates reduce cancellation before conversion to floats.
+None. The calculations are the Rust module ``abmseed::timeseries``.
 """
 from __future__ import annotations
 
-from decimal import Decimal, localcontext
-import math
-from typing import Any, Callable
+from typing import Any
 
-from ._numeric import _decimal, _out
+from . import abmseed as _native
+from ._numeric import _float, _floats
 
-_MAX_VALUES = 10_000
 _MAX_WORK = 1_000_000
-_LIMIT = Decimal('1e100')
-_ZERO = Decimal(0)
-_ONE = Decimal(1)
 
 
-def _number(value: Any) -> Decimal:
-    if type(value) not in (int, float) or (type(value) is float and not math.isfinite(value)):
-        raise ValueError('values must be finite numbers')
-    if type(value) is int:
-        try:
-            converted = float(value)
-        except OverflowError:
-            raise ValueError('integer is not representable') from None
-        if not math.isfinite(converted) or int(converted) != value:
-            raise ValueError('integer is not exactly representable as a float')
-    result = Decimal(str(value))
-    if result.copy_abs() > _LIMIT:
+def _number(value: Any) -> float:
+    result = _float(value)
+    if result != value:
+        raise ValueError('integer is not exactly representable as a float')
+    if abs(result) > 1e100:
         raise ValueError('value magnitude exceeds 1e100')
     return result
 
 
-def _values(values: list[float]) -> list[Decimal]:
-    if not isinstance(values, list) or not 1 <= len(values) <= _MAX_VALUES:
-        raise ValueError('expected 1 to 10000 values')
-    return [_number(value) for value in values]
+def _values(values: list[float]) -> list[float]:
+    data = _floats(values)
+    if data != values:
+        raise ValueError('integer is not exactly representable as a float')
+    return data
 
 
 def _shift(value: int, n: int, *, minimum: int = 0) -> int:
@@ -60,259 +49,132 @@ def _ddof(value: int) -> int:
     return value
 
 
-def _mean(values: list[Decimal]) -> Decimal:
-    return sum(values, _ZERO) / len(values)
+def _adjusted(value: bool) -> bool:
+    if type(value) is not bool:
+        raise ValueError('adjusted must be boolean')
+    return value
 
 
-def _variance(values: list[Decimal], ddof: int) -> Decimal | None:
-    if len(values) <= ddof:
-        return None
-    mean = _mean(values)
-    return sum(((x - mean) ** 2 for x in values), _ZERO) / (len(values) - ddof)
+def _rolling(name: str, values: list[float], window: int, *ddof: int) -> list[float | None]:
+    data = _values(values)
+    return _native._timeseries(name, data, [_window(window, len(data)), *ddof])
 
 
-def _quantile(values: list[Decimal], q: Decimal) -> Decimal:
-    ordered = sorted(values)
-    position = (len(values) - 1) * q
-    index = int(position)
-    fraction = position - index
-    return ordered[index] if index == len(values) - 1 else ordered[index] + fraction * (ordered[index + 1] - ordered[index])
-
-
-@_decimal
 def lag(values: list[float], periods: int = 1, *, fill: float | None = None) -> list[float | None]:
     data = _values(values)
     k = _shift(periods, len(data))
-    replacement = None if fill is None else _out(_number(fill))
-    return [replacement] * k + [_out(x) for x in data[:len(data) - k]]
+    replacement = None if fill is None else _number(fill)
+    return [replacement] * k + data[:len(data) - k]
 
 
-@_decimal
 def lead(values: list[float], periods: int = 1, *, fill: float | None = None) -> list[float | None]:
     data = _values(values)
     k = _shift(periods, len(data))
-    replacement = None if fill is None else _out(_number(fill))
-    return [_out(x) for x in data[k:]] + [replacement] * k
+    replacement = None if fill is None else _number(fill)
+    return data[k:] + [replacement] * k
 
 
-@_decimal
 def difference(values: list[float], periods: int = 1) -> list[float | None]:
     data = _values(values)
-    k = _shift(periods, len(data), minimum=1)
-    return [None] * k + [_out(data[i] - data[i - k]) for i in range(k, len(data))]
+    return _native._timeseries('difference', data, [_shift(periods, len(data), minimum=1)])
 
 
-@_decimal
 def nth_difference(values: list[float], order: int = 1) -> list[float | None]:
     data = _values(values)
     if type(order) is not int or not 1 <= order <= 10:
         raise ValueError('order must be between 1 and 10')
-    result: list[float | None] = [None] * min(order, len(data))
-    for i in range(order, len(data)):
-        value = sum((Decimal((-1) ** j * math.comb(order, j)) * data[i - j] for j in range(order + 1)), _ZERO)
-        result.append(_out(value))
-    return result
+    return _native._timeseries('nth_difference', data, [order])
 
 
-@_decimal
 def percent_change(values: list[float], periods: int = 1) -> list[float | None]:
     data = _values(values)
-    k = _shift(periods, len(data), minimum=1)
-    return [None] * k + [None if data[i - k] == 0 else _out(100 * (data[i] - data[i - k]) / data[i - k]) for i in range(k, len(data))]
+    return _native._timeseries('percent_change', data, [_shift(periods, len(data), minimum=1)])
 
 
-@_decimal
 def log_returns(values: list[float], periods: int = 1) -> list[float | None]:
     data = _values(values)
-    k = _shift(periods, len(data), minimum=1)
-    result: list[float | None] = [None] * k
-    # Input values are floats or exactly representable integers, so 80 digits
-    # suffice for their significant digits while keeping logarithms practical.
-    with localcontext() as ctx:
-        ctx.prec = 80
-        for i in range(k, len(data)):
-            result.append(None if data[i] <= 0 or data[i - k] <= 0 else _out((data[i] / data[i - k]).ln()))
-    return result
+    return _native._timeseries('log_returns', data, [_shift(periods, len(data), minimum=1)])
 
 
-@_decimal
 def cumulative_sum(values: list[float]) -> list[float | None]:
-    data = _values(values)
-    result, total = [], _ZERO
-    for value in data:
-        total += value
-        result.append(_out(total))
-    return result
+    return _native._timeseries('cumulative_sum', _values(values), [])
 
 
-@_decimal
 def cumulative_product(values: list[float]) -> list[float | None]:
-    data = _values(values)
-    result, total = [], _ONE
-    for value in data:
-        total *= value
-        result.append(_out(total))
-    return result
+    return _native._timeseries('cumulative_product', _values(values), [])
 
 
-@_decimal
 def expanding_mean(values: list[float]) -> list[float | None]:
-    data = _values(values)
-    result, total = [], _ZERO
-    for i, value in enumerate(data, 1):
-        total += value
-        result.append(_out(total / i))
-    return result
+    return _native._timeseries('expanding_mean', _values(values), [])
 
 
-def _rolling(values: list[float], window: int, fn: Callable[[list[Decimal]], Decimal | None]) -> list[float | None]:
-    data = _values(values)
-    size = _window(window, len(data))
-    return [None] * (size - 1) + [_out(fn(data[i - size + 1:i + 1])) for i in range(size - 1, len(data))]
-
-
-@_decimal
 def rolling_sum(values: list[float], window: int) -> list[float | None]:
-    return _rolling(values, window, lambda row: sum(row, _ZERO))
+    return _rolling('rolling_sum', values, window)
 
 
-@_decimal
 def rolling_mean(values: list[float], window: int) -> list[float | None]:
-    return _rolling(values, window, _mean)
+    return _rolling('rolling_mean', values, window)
 
 
-@_decimal
 def rolling_variance(values: list[float], window: int, *, ddof: int = 0) -> list[float | None]:
-    df = _ddof(ddof)
-    return _rolling(values, window, lambda row: _variance(row, df))
+    return _rolling('rolling_variance', values, window, _ddof(ddof))
 
 
-@_decimal
 def rolling_std(values: list[float], window: int, *, ddof: int = 0) -> list[float | None]:
-    df = _ddof(ddof)
-    def compute(row: list[Decimal]) -> Decimal | None:
-        value = _variance(row, df)
-        return None if value is None else value.sqrt()
-    return _rolling(values, window, compute)
+    return _rolling('rolling_std', values, window, _ddof(ddof))
 
 
-@_decimal
 def rolling_min(values: list[float], window: int) -> list[float | None]:
-    return _rolling(values, window, min)
+    return _rolling('rolling_min', values, window)
 
 
-@_decimal
 def rolling_max(values: list[float], window: int) -> list[float | None]:
-    return _rolling(values, window, max)
+    return _rolling('rolling_max', values, window)
 
 
-@_decimal
 def rolling_median(values: list[float], window: int) -> list[float | None]:
-    return _rolling(values, window, lambda row: _quantile(row, Decimal('.5')))
+    return _rolling('rolling_median', values, window)
 
 
-@_decimal
 def rolling_quantile(values: list[float], window: int, probability: float) -> list[float | None]:
-    q = _number(probability)
-    if not 0 <= q <= 1:
-        raise ValueError('probability must be in [0, 1]')
-    return _rolling(values, window, lambda row: _quantile(row, q))
+    data = _values(values)
+    return _native._rolling_quantile(data, _window(window, len(data)), _number(probability))
 
 
-@_decimal
 def exponential_moving_average(values: list[float], alpha: float) -> list[float | None]:
-    data, a = _values(values), _number(alpha)
-    if not 0 < a <= 1:
-        raise ValueError('alpha must be in (0, 1]')
-    mean = data[0]
-    result = [_out(mean)]
-    for value in data[1:]:
-        mean = a * value + (1 - a) * mean
-        result.append(_out(mean))
-    return result
+    return _native._exponential_moving_average(_values(values), _number(alpha))
 
 
-def _autocovariance(data: list[Decimal], lag: int, adjusted: bool) -> Decimal:
-    mean = _mean(data)
-    total = sum(((data[i] - mean) * (data[i + lag] - mean) for i in range(len(data) - lag)), _ZERO)
-    return total / (len(data) - lag if adjusted else len(data))
-
-
-@_decimal
 def autocovariance(values: list[float], lag: int = 0, *, adjusted: bool = False) -> float | None:
     data = _values(values)
-    k = _shift(lag, len(data) - 1)
-    if type(adjusted) is not bool:
-        raise ValueError('adjusted must be boolean')
-    return _out(_autocovariance(data, k, adjusted))
+    return _native._autocovariance(data, _shift(lag, len(data) - 1), _adjusted(adjusted))
 
 
-@_decimal
 def autocorrelation(values: list[float], lag: int = 0, *, adjusted: bool = False) -> float | None:
     data = _values(values)
-    k = _shift(lag, len(data) - 1)
-    if type(adjusted) is not bool:
-        raise ValueError('adjusted must be boolean')
-    variance = _autocovariance(data, 0, adjusted)
-    return None if not variance else _out(_autocovariance(data, k, adjusted) / variance)
+    return _native._autocorrelation(data, _shift(lag, len(data) - 1), _adjusted(adjusted))
 
 
-@_decimal
 def cross_correlation(left: list[float], right: list[float], lag: int = 0) -> float | None:
     """Pearson correlation of left[t] and right[t + lag]."""
     x, y = _values(left), _values(right)
     if len(x) != len(y):
         raise ValueError('series lengths must match')
-    k = _shift(lag, len(x) - 1)
-    x, y = x[:len(x) - k], y[k:]
-    if len(x) < 2:
-        return None
-    mx, my = _mean(x), _mean(y)
-    sx = sum(((v - mx) ** 2 for v in x), _ZERO)
-    sy = sum(((v - my) ** 2 for v in y), _ZERO)
-    if not sx or not sy:
-        return None
-    value = sum(((a - mx) * (b - my) for a, b in zip(x, y)), _ZERO) / (sx * sy).sqrt()
-    return _out(max(-_ONE, min(_ONE, value)))
+    return _native._cross_correlation(x, y, _shift(lag, len(x) - 1))
 
 
-@_decimal
 def zscore(values: list[float], *, ddof: int = 0) -> list[float | None]:
-    data = _values(values)
-    var = _variance(data, _ddof(ddof))
-    if var is None or not var:
-        return [None] * len(data)
-    mean, sd = _mean(data), var.sqrt()
-    return [_out((x - mean) / sd) for x in data]
+    return _native._timeseries('zscore', _values(values), [_ddof(ddof)])
 
 
-@_decimal
 def minmax_scale(values: list[float]) -> list[float | None]:
-    data = _values(values)
-    low, high = min(data), max(data)
-    if low == high:
-        return [None] * len(data)
-    return [_out((x - low) / (high - low)) for x in data]
+    return _native._timeseries('minmax_scale', _values(values), [])
 
 
-def _trend(data: list[Decimal]) -> tuple[Decimal, Decimal]:
-    if len(data) < 2:
-        raise ValueError('at least two values are required')
-    center = Decimal(len(data) - 1) / 2
-    mean = _mean(data)
-    denom = sum(((Decimal(i) - center) ** 2 for i in range(len(data))), _ZERO)
-    slope = sum(((Decimal(i) - center) * (value - mean) for i, value in enumerate(data)), _ZERO) / denom
-    return mean - slope * center, slope
-
-
-@_decimal
 def linear_trend(values: list[float]) -> dict[str, float | None]:
-    intercept, slope = _trend(_values(values))
-    return {'intercept': _out(intercept), 'slope': _out(slope)}
+    intercept, slope = _native._linear_trend(_values(values))
+    return {'intercept': intercept, 'slope': slope}
 
 
-@_decimal
 def detrend_linear(values: list[float]) -> list[float | None]:
-    data = _values(values)
-    intercept, slope = _trend(data)
-    return [_out(value - intercept - slope * i) for i, value in enumerate(data)]
+    return _native._timeseries('detrend_linear', _values(values), [])

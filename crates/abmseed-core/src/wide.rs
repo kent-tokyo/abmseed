@@ -241,6 +241,42 @@ impl Wide {
     }
 }
 
+/// A sum of signed terms that is exactly zero when the terms cancel to within
+/// rounding, as `0.1 + 0.2 - 0.3` does.
+#[derive(Clone, Copy)]
+pub(crate) struct SignedSum {
+    sum: Wide,
+    size: Wide,
+}
+
+impl SignedSum {
+    pub(crate) const EMPTY: Self = Self {
+        sum: Wide::ZERO,
+        size: Wide::ZERO,
+    };
+
+    pub(crate) fn add(&mut self, term: Wide) {
+        self.sum = self.sum + term;
+        self.size = self.size + term.abs();
+    }
+
+    pub(crate) fn value(self) -> Wide {
+        if self.sum.abs() <= self.size * Wide::exact(NOISE) {
+            Wide::ZERO
+        } else {
+            self.sum
+        }
+    }
+
+    pub(crate) fn of(terms: impl IntoIterator<Item = Wide>) -> Wide {
+        let mut sum = Self::EMPTY;
+        for term in terms {
+            sum.add(term);
+        }
+        sum.value()
+    }
+}
+
 /// Sign, digits and power of ten of the shortest decimal form.
 fn decimal_parts(value: f64) -> (bool, u64, i32) {
     let text = format!("{:e}", value.abs());
@@ -446,6 +482,7 @@ mod tests {
     fn decimals_mean_what_they_print() {
         let sum = Wide::decimal(0.1) + Wide::decimal(0.2);
         assert!(sum.minus(Wide::decimal(0.3)).is_zero());
+        assert!(SignedSum::of([0.1, 0.2, -0.3].map(Wide::decimal)).is_zero());
         assert_eq!(split_position(0.1, 30).0, 3);
         assert!(split_position(0.1, 30).1.is_zero());
         assert_eq!(split_position(0.29, 100).0, 29);
