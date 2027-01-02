@@ -13,6 +13,9 @@
 //! | `full` | all of the above | |
 //! | `parallel` | | runs sweeps and large models on the rayon thread pool, in every enabled module |
 //!
+//! The library is pure Rust: no feature compiles or links C, C++ or Fortran
+//! code, directly or through a dependency.
+//!
 //! No feature is enabled by default. The modules are the crates themselves, so
 //! their types are interchangeable with those of a direct dependency on the
 //! same version.

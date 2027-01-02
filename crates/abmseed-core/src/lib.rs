@@ -16,7 +16,9 @@ mod space;
 pub use space::PeriodicSpace2D;
 mod calibration;
 mod correlation;
+pub mod diversity;
 mod experiment;
+pub mod inequality;
 mod model;
 mod online_statistics;
 mod parameter_grid;
@@ -24,6 +26,8 @@ mod quantile;
 mod ranking;
 mod statistics;
 mod t_interval;
+pub mod timeseries;
+mod wide;
 pub use calibration::{ErrorMetrics, WeightedErrorMetrics, error_metrics, weighted_error_metrics};
 pub use correlation::pearson_correlation;
 pub use experiment::{

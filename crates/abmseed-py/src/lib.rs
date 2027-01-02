@@ -1,4 +1,6 @@
 //! The GIL is only needed for conversion, not the actual simulation.
+#![forbid(unsafe_code)]
+
 use abmseed_models as m;
 use m::Model;
 use pyo3::{
@@ -141,6 +143,7 @@ mod calibration;
 mod events;
 mod games;
 mod housing;
+mod measures;
 use events::EventQueue;
 
 mod spatial;
@@ -206,6 +209,7 @@ fn abmseed(module: &Bound<'_, PyModule>) -> PyResult<()> {
     calibration::register(module)?;
     regression::register(module)?;
     housing::register(module)?;
+    measures::register(module)?;
     analytic::register(module)?;
     bulk::register(module)?;
     bulk_more::register(module)?;

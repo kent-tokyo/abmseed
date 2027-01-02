@@ -5,6 +5,7 @@ abmseed is an agent-based modeling (ABM) and simulation library written in Rust,
 - Built-in models: Schelling segregation, Boids, SIR epidemic, Sugarscape, traffic, voter, Ising, Minority Game, double auction and [more](https://kent-tokyo.github.io/abmseed/docs/models/)
 - Your own models in Python: experiments, parameter sweeps and pandas or Polars output
 - Analysis: paired bootstrap intervals, Morris and Sobol sensitivity analysis, ABC-SMC and calibration, linear and logistic regression with fixed effects and cluster-robust errors
+- The simulation engine is pure Rust, with no C, C++ or Fortran libraries; PyO3 connects it to Python
 - The same Rust code also runs natively and in [WebAssembly](https://www.npmjs.com/package/abmseed-wasm)
 
 ## Install

@@ -1,6 +1,6 @@
 # Python time-series analysis
 
-`abmseed.timeseries` provides 25 typed, standard-library helpers for regularly sampled numeric sequences. It ships in the Python wheel and does not alter the simulation engine.
+`abmseed.timeseries` provides 25 typed helpers for regularly sampled numeric sequences. The calculations are the Rust module `abmseed::timeseries` (crate `abmseed-core`), which Rust programs can call directly.
 
 ```python
 from abmseed import timeseries as ts
@@ -47,4 +47,4 @@ Rolling functions return `None` until a complete window is available. Windows mu
 
 Autocovariance uses the full-series mean and divides by `n` by default. With `adjusted=True`, it divides by `n - lag`; the corresponding adjusted autocorrelation can lie outside `[-1, 1]`. Autocorrelation is undefined for a constant series. Cross-correlation computes Pearson correlation over the aligned overlap and is undefined for fewer than two pairs or zero variance. z-scores and min–max scaling return `None` values for a constant series. Trend fitting requires at least two observations and uses indices `0, 1, ...` rather than wall-clock times.
 
-Arithmetic uses high-precision decimal intermediates initialized from Python values' decimal representations, then converts results to Python floats. Logarithms use 80 decimal digits. This reduces cancellation for common large-offset inputs but cannot recover information already lost in a float. This module provides descriptive operations, not trend significance tests, confidence intervals or guarantees about stationarity, independence or causality. Preserve the data source, sampling interval and experiment provenance separately.
+Arithmetic keeps about 32 significant digits and a wide exponent range in the intermediates, which start from the decimal form of each value (`0.1` means one tenth), and returns floats. This reduces cancellation for common large-offset inputs but cannot recover information already lost in a float. A sum whose terms cancel beyond those digits is returned as zero, so a value of 1 is lost next to 1e100. Up to version 0.8.0 the calculations used 450-digit Python decimals; results can differ from that version in the last digits. This module provides descriptive operations, not trend significance tests, confidence intervals or guarantees about stationarity, independence or causality. Preserve the data source, sampling interval and experiment provenance separately.

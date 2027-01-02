@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+abmseed-core.workspace = true
 abmseed-games.workspace = true
 abmseed-calibration = { workspace = true, features = ["parallel"] }
 abmseed-housing = { workspace = true, features = ["parallel"] }

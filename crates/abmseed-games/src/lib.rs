@@ -1,5 +1,7 @@
 //! Simultaneous binary actions. False is cooperation, true is defection.
 //! Payoff rows are CC, CD, DC, DD. Each pair scores left then right.
+#![forbid(unsafe_code)]
+
 use abmseed_core::draw;
 pub type Matrix = [[i32; 2]; 4];
 pub const PRISONERS_DILEMMA: Matrix = [[3, 3], [0, 5], [5, 0], [1, 1]];

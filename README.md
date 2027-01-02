@@ -11,6 +11,12 @@ abmseed is an agent-based modeling (ABM) and simulation library for economic and
 
 On a 4 vCPU Linux cloud container, abmseed ran a 256×256 Schelling segregation model for 100 steps in 31.3 ms, compared with 487 ms for krABMaga 0.6.2 on its own grid. Both timings are medians of 10 serial runs. The two implementations used the same synchronous update rules, and the grid and each agent's position matched at every step. [Benchmark setup and raw data](docs/measurements.md)
 
+## Pure Rust
+
+The Rust library is pure Rust. `abmseed` and the crates it re-exports compile and link no C, C++ or Fortran code, directly or through a dependency, with any feature on any platform. Their own code contains no `unsafe` blocks (`#![forbid(unsafe_code)]`). CI checks the dependencies on every pull request with [`scripts/check-pure-rust.py`](scripts/check-pure-rust.py).
+
+The Python and WebAssembly packages wrap the same Rust code. They have to call their host's interface, so the Python extension links to Python through PyO3. The Python package also contains some Python code: conversion, tables, plotting, and a few analysis modules (`geometry2d`, `mixing`, `binary_bayes`, `weighted_sample`, `design`) that are being moved to Rust.
+
 ## Run an experiment
 
 Use a stable Rust toolchain that supports Edition 2024. The Rust core and models can run on their own.
@@ -196,7 +202,7 @@ python tests/python_smoke.py
 node tests/wasm_smoke.mjs
 ```
 
-The last two commands check the built wheel and WebAssembly module against the Rust reference output. Rust implements the models, experiments, and browser grid rendering. Python and JavaScript are used in examples, tests, and generated bindings.
+The last two commands check the built wheel and WebAssembly module against the Rust reference output. Rust implements the models, experiments, and browser grid rendering. Python and JavaScript are used in the bindings, examples, tests, research tools and [the Python parts listed above](#pure-rust).
 
 - [Documentation index](docs/README.md): every guide, model specification and analysis module. These files describe the main branch; [the web pages](https://kent-tokyo.github.io/abmseed/docs/overview/) describe the latest release
 - [Benchmarks and comparisons (Japanese)](docs/measurements.md)
