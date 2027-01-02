@@ -29,6 +29,8 @@ the same names.
 | Largest grid | 2²⁶ cells (8192²) | 2²⁶ cells | 2²² cells (2048²) |
 | Event queue, grids, graphs, continuous space | `abmseed-core` | `EventQueue`, `PeriodicGrid`, `Graph`, `DirectedGraph`, `PeriodicSpace2D` | same classes |
 | Statistics (online moments, quantiles, errors, bootstrap, correlation) | `abmseed-core` | `OnlineStatistics`, `quantiles`, `error_metrics`, `paired_bootstrap`, `mean_t_interval`, `paired_t_interval`, … | same names (no `bootstrap_mean`) |
+| Inequality and poverty measures | `abmseed-core` (`inequality`) | `abmseed.inequality` | — |
+| Diversity and composition measures | `abmseed-core` (`diversity`) | `abmseed.diversity` | — |
 | Parameter grids and one-at-a-time designs | `abmseed-core` | `ParameterGrid`, `OneAtATime`, `grid_search`, `rank_grid` | same names |
 | Parallel Schelling sweeps | `abmseed-models` | `schelling_sweep` | — |
 | Run records and replay envelopes | `abmseed-models` | `create_record`, `replay_record`, `create_envelope`, `replay_envelope`, `compare` | same names |

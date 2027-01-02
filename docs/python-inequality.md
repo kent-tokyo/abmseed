@@ -1,6 +1,6 @@
 # Python inequality and poverty measures
 
-`abmseed.inequality` provides 30 typed, standard-library operations for nonnegative individual income, wealth or other distributional outcomes. It ships in the Python wheel and does not change the native engine. Every observation has equal population weight; weighted survey estimators and negative wealth or debt are not supported.
+`abmseed.inequality` provides 30 typed operations for nonnegative individual income, wealth or other distributional outcomes. The calculations are the Rust module `abmseed::inequality` (crate `abmseed-core`), which Rust programs can call directly. Every observation has equal population weight; weighted survey estimators and negative wealth or debt are not supported.
 
 ```python
 from abmseed import inequality
@@ -55,4 +55,4 @@ Theil decomposition weights within-group Theil values by each group's outcome sh
 
 Inputs are nonempty Python lists of at most 10,000 finite, nonnegative numbers of magnitude at most 1e100; booleans are rejected. Variance uses `ddof=0` by default or `ddof=1` for sample variance. Ratios with zero denominators, normalized measures for an all-zero population, infinite results and nonzero results that underflow when converted to float are `None`. No observations are silently removed.
 
-Arithmetic uses 450-digit decimal intermediates initialized from Python values' decimal representations and returns floats. This reduces cancellation but cannot recover precision lost before the call; logarithms and fractional powers may be costly for large samples. These descriptive measures do not provide confidence intervals, survey weights, causal interpretation, policy recommendations or empirical validity. Preserve the data source, population definition, units and experiment provenance separately.
+Arithmetic keeps about 32 significant digits and a wide exponent range in the intermediates, which start from the decimal form of each value (`0.1` means one tenth), and returns floats. Integers that a float cannot hold exactly are rounded first. This cannot recover precision lost before the call. Up to version 0.8.0 the calculations used 450-digit Python decimals; results can differ from that version in the last digits. These descriptive measures do not provide confidence intervals, survey weights, causal interpretation, policy recommendations or empirical validity. Preserve the data source, population definition, units and experiment provenance separately.

@@ -1,4 +1,4 @@
-"""High-precision Decimal helpers shared by the statistics modules."""
+"""Input checks and Decimal helpers shared by the statistics modules."""
 
 from __future__ import annotations
 
@@ -27,3 +27,21 @@ def _out(value: Decimal | None) -> float | None:
     except (OverflowError, ValueError):
         return None
     return result if math.isfinite(result) and (result != 0 or value == 0) else None
+
+
+def _float(value: Any) -> float:
+    """Accept a finite int or float, but not a bool or a numeric string."""
+    if type(value) is float and math.isfinite(value):
+        return value
+    if type(value) is int:
+        try:
+            return float(value)
+        except OverflowError:
+            pass
+    raise ValueError('expected a finite number')
+
+
+def _floats(values: Any) -> list[float]:
+    if not isinstance(values, list) or not 1 <= len(values) <= 10_000:
+        raise ValueError('expected a list of 1 to 10000 numbers')
+    return [_float(value) for value in values]

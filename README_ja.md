@@ -11,6 +11,12 @@ abmseedは、経済・社会を対象とするエージェントベースモデ�
 
 4 vCPUのLinuxクラウドコンテナで256×256の分居モデルを100ステップ実行したところ、直列10回の中央値はabmseed 31.3 ms、krABMaga 0.6.2（独自の格子を使う版）487 msでした。各ステップの盤面と個体の位置を照合しています。[計測条件と生データ](docs/measurements.md)
 
+## Pure Rust
+
+Rustのライブラリはpure Rustです。`abmseed` と再エクスポートしている各クレートは、どのfeatureとプラットフォームでも、依存先を含めてC、C++、Fortranのコードをコンパイルもリンクもしません。自前のコードに `unsafe` ブロックはありません（`#![forbid(unsafe_code)]`）。依存関係はプルリクエストごとにCIの [`scripts/check-pure-rust.py`](scripts/check-pure-rust.py) で確認しています。
+
+Python版とWebAssembly版は同じRustコードを包んだものです。ホスト側のインターフェースを呼ぶ必要があるため、Python拡張はPyO3を通じてPythonにリンクします。Pythonパッケージには、変換、表、描画のほか、Rustへ移行中の分析モジュール（`timeseries`、`geometry2d`、`mixing`、`binary_bayes`、`weighted_sample`、`design`）のPythonコードも含まれます。
+
 ## まず実験を動かす
 
 Rust 2024対応の安定版ツールチェーンを使います。RustコアとモデルだけならPythonやNode.jsは不要です。

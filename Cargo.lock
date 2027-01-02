@@ -82,6 +82,7 @@ name = "abmseed-py"
 version = "0.8.0"
 dependencies = [
  "abmseed-calibration",
+ "abmseed-core",
  "abmseed-games",
  "abmseed-housing",
  "abmseed-market",
